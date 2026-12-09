@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),{randomUUID}=require('node:crypto');
 const {registerMetadataHandlers}=require('./metadata-service.cjs');
-const {fingerprint,verifyFile,formatFor}=require('./folders.cjs');
+const {fingerprint,verifyFile,formatFor}=require('./source-file.cjs');
 const MAX=64*1024*1024;
 function registerEditorMetadata(handle,{dialog,getWindow,operations,isBusy}){
  let source=null;

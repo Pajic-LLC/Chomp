@@ -27,3 +27,31 @@
 
 .project-metadata-dialog [data-source-list]{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:6px 14px;margin:12px 0}.project-metadata-dialog [data-source-list] dd{margin:0;overflow-wrap:anywhere}.project-metadata-dialog [data-source-list] dt{color:var(--muted)}
 :root[data-product=editor] .studio-welcome{padding:24px;border:0;background:none;box-shadow:none;max-width:360px;text-align:center}:root[data-product=editor] .studio-welcome strong{font-size:27px;letter-spacing:-.8px;font-weight:650}:root[data-product=editor] .studio-welcome p{line-height:1.5;color:var(--muted);margin:12px 0 20px}
+
+/* Second pass: document-centric controls, calmer hierarchy and live layer thumbnails. */
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-header{padding:7px 14px;gap:8px;min-height:47px;background:var(--bg)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-header>div:first-child{display:block;min-width:0;max-width:180px;flex:1 1 100px}
+:root[data-product=editor] .studio-document-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-product=editor] .studio-workspace .studio-file-group,:root[data-product=editor] .studio-workspace .studio-header-actions{padding:3px;gap:2px;border-radius:22px}
+.studio-view-buttons{display:flex;align-items:center;gap:2px;border-right:1px solid var(--line);padding-right:4px;margin-right:3px}
+.studio-workspace.studio-canvas-only .studio-view-buttons{display:none}
+:root[data-product=editor] .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector){padding:12px 11px 10px;gap:9px}
+:root[data-product=editor] .studio-workspace .studio-body>.studio-tools{padding:5px 4px;align-self:start;max-height:calc(100% - var(--studio-dock-height,36px) - 20px)}
+:root[data-product=editor] .studio-workspace .studio-tool-grid button:is([data-tool],[data-toolbar-command]){border-radius:12px}
+:root[data-product=editor] .studio-workspace .studio-layer-glyph{width:34px;height:34px;flex:0 0 34px;border-radius:7px;overflow:hidden;background:var(--raised);border:1px solid var(--line)}
+.studio-layer-preview img{width:100%;height:100%;object-fit:contain}
+.studio-vector-preview{background:var(--surface)!important}
+:root[data-product=editor] .studio-layer-label strong{font-size:12px;font-weight:600}
+:root[data-product=editor] .studio-layer-label small{font-size:10px}
+.studio-inspector-modes{display:flex;gap:2px;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--ink) 7%,transparent);flex:none}
+.studio-inspector-modes button{flex:1;min-width:0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;padding:6px 3px}
+.studio-inspector-modes button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #0002}
+.studio-inspector[data-inspector-mode=layer]>.studio-options,.studio-inspector[data-inspector-mode=tool]>#s-properties,.studio-inspector[data-inspector-mode=tool]>#s-no-selection{display:none!important}
+:root[data-product=editor] .studio-inspector #s-properties details{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0}
+:root[data-product=editor] .studio-inspector #s-properties summary{font-size:12px;font-weight:650;padding:4px 0}
+:root[data-product=editor] .studio-inspector #s-properties input[type=range]{accent-color:var(--accent)}
+:root[data-product=editor] .studio-workspace .studio-welcome>div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+:root[data-product=editor] .studio-welcome small{display:block;margin-top:18px;color:var(--muted);font-size:11px}
+:root[data-product=editor] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--accent);color:white;border-color:transparent}
+:root[data-product=editor][data-theme=dark] .studio-workspace .studio-welcome [data-welcome=new]{color:#18151f}
+:root[data-product=editor] .studio-workspace[data-native-panels=true] .studio-header{background:transparent}

@@ -46,7 +46,7 @@ try {
   await fs.cp(source, destination, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
   const digest=createHash('sha256').update(await fs.readFile(archive)).digest('hex');
   await fs.writeFile(path.resolve('build/mac-icon-source.sha256'),digest+'\n');
-  console.log('Prepared current layered Icon Composer asset:', destination, digest);
+  console.log('Prepared Chomp editor current layered Icon Composer asset:', destination, digest);
 } finally {
   await fs.rm(temp, { recursive: true, force: true });
 }
