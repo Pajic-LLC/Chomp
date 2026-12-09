@@ -4,7 +4,9 @@ release/
 test-results/
 *.log
 
-build/
+build/*
+!build/entitlements.mac.plist
+!build/entitlements.mac.inherit.plist
 public/icon.png
 
 

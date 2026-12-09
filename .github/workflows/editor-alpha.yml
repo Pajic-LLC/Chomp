@@ -84,6 +84,7 @@ jobs:
       - run: node --check electron/main.cjs
       - if: runner.os == 'macOS'
         run: |
+          plutil -lint build/entitlements.mac.plist build/entitlements.mac.inherit.plist
           node scripts/prepare-mac-icon.mjs
           test "$(cat build/mac-icon-source.sha256)" = "$(shasum -a 256 assets/chomp.icon.zip | cut -d' ' -f1)"
       - run: pnpm run pack
