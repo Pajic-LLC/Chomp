@@ -1,3 +1,4 @@
+import {perceptualMetric,colorCoverage,normalizePaper} from './trace-precision.js';
 import { analyzeTrace, lineArtLayer, quantizeArtwork } from './trace-segmentation.js';
 import { smoothColorContours, smoothCoverageContours } from './smooth-contours.js';
 import { flatLogoLayers } from './logo-trace.js';
@@ -144,11 +145,11 @@ export function traceImageData(image, options = {}) {
   const advanced = normalizeTraceOptions(options.traceOptions);
   const geometry = contourSettings(options.detail, advanced);
   const analysis=analyzeTrace(image);
-  const line=advanced.mode==='lineart'?lineArtLayer(image,options.threshold):null;
+  const line=advanced.mode==='lineart'?lineArtLayer(options.paper?normalizePaper(image,Math.max(5,Math.min(64,Math.round(Math.min(width,height)/12)))):image,options.threshold):null;
   const logo = ['artwork','lineart','photo'].includes(advanced.mode) ? null : flatLogoLayers(image, options.detail, options.matteColor, {
     force: advanced.mode === 'logo', colors: advanced.colors
   });
-  const segmented=!logo&&!line?quantizeArtwork(image,advanced.colors||preset.colors,{photo:advanced.mode==='photo'||advanced.mode==='auto'&&analysis.colors>75,cleanup:advanced.cleanup}):null;
+  const segmented=!logo&&!line?quantizeArtwork(image,advanced.colors||preset.colors,{photo:advanced.mode==='photo'||advanced.mode==='auto'&&analysis.colors>75,cleanup:advanced.cleanup,...(options.precision?{metric:perceptualMetric()}: {})}):null;
   const palette = line?[line.color]:logo ? logo.colors : segmented.palette;
   const indices = line?null:logo ? logo.indices : segmented.indices;
   const docWidth = Math.max(1, Math.round(options.outputWidth || width));
@@ -168,10 +169,10 @@ export function traceImageData(image, options = {}) {
     // When the flat-artwork detector can recover ink coverage, retain the
     // half-pixel geometry of small letters instead of tracing a binary mask.
     // Geometric, transparent and photographic artwork keep the existing tracer.
-    const coverage=line?.coverage||logo?.coverage?.[c];
+    const coverage=line?.coverage||logo?.coverage?.[c]||(options.precision&&segmented?colorCoverage(image,indices,palette,c):null);
     const path = coverage
       ? smoothCoverageContours(coverage, width, height,
-          smallSource?Math.min(geometry.coverageTolerance,.52*geometry.toleranceFactor):geometry.coverageTolerance,
+          options.precision?Math.min(geometry.coverageTolerance,.38*geometry.toleranceFactor):smallSource?Math.min(geometry.coverageTolerance,.52*geometry.toleranceFactor):geometry.coverageTolerance,
           smallSource?geometry.coverageMinArea*.45:geometry.coverageMinArea,
           options.detail === 'detailed' ? (smallSource?.36:.24) : Infinity, geometry.corners, editable)
       : smoothColorContours(indices, width, height, c,

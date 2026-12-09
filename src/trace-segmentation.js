@@ -22,13 +22,13 @@ export function lineArtLayer(image,thresholdOverride=null){
  for(let i=0;i<n;i++){const p=i*4,a=d[p+3]/255,v=lum(d[p],d[p+1],d[p+2]);const coverage=transparent?a:lightInk?clamp(.5+(v-threshold)/Math.max(16,(max-min)*.7),0,1):clamp(.5+(threshold-v)/Math.max(16,(max-min)*.7),0,1);field[i]=Math.round(coverage*255);if(coverage>.8){sr+=d[p]*coverage;sg+=d[p+1]*coverage;sb+=d[p+2]*coverage;weight+=coverage;}}
  return {coverage:field,color:weight?[sr,sg,sb].map(v=>Math.round(v/weight)).concat(255):lightInk?[255,255,255,255]:[0,0,0,255],threshold};
 }
-export function quantizeArtwork(image,count,{photo=false,cleanup=50}={}){
+export function quantizeArtwork(image,count,{photo=false,cleanup=50,metric=alphaDistance}={}){
  const {width:w,height:h,data:d}=image,n=w*h,indices=new Int16Array(n).fill(-1),hist=new Map();let peak=0;for(let i=3;i<d.length;i+=4)peak=Math.max(peak,d[i]);if(!peak)return {palette:[],indices};
  const alphaFloor=Math.max(8,peak*.12),stride=Math.max(1,Math.floor(n/64000));
  // Histogram sampling avoids a fixed-coordinate bias on thin periodic artwork.
  for(let i=0;i<n;i+=stride){const p=i*4,a=d[p+3];if(a<alphaFloor)continue;const key=((d[p]>>3)*32768+(d[p+1]>>3)*1024+(d[p+2]>>3)*32+(a>>3));let b=hist.get(key);if(!b){b=[0,0,0,0,0];hist.set(key,b);}for(let k=0;k<4;k++)b[k]+=d[p+k];b[4]++;}
  const bins=[...hist.values()].map(b=>({c:b.slice(0,4).map(v=>v/b[4]),n:b[4]}));if(!bins.length)return {palette:[],indices};
- const k=Math.min(count,bins.length),distance=alphaDistance;bins.sort((a,b)=>b.n-a.n);const palette=[bins[0].c.slice()],nearest=new Float64Array(bins.length).fill(Infinity);
+ const k=Math.min(count,bins.length),distance=metric;bins.sort((a,b)=>b.n-a.n);const palette=[bins[0].c.slice()],nearest=new Float64Array(bins.length).fill(Infinity);
  // Weighted farthest-point initialization then Lloyd refinement.
  while(palette.length<k){let best=-1,score=-1;const last=palette.at(-1);for(let i=0;i<bins.length;i++){nearest[i]=Math.min(nearest[i],distance(bins[i].c,last));const v=nearest[i]*Math.sqrt(bins[i].n);if(v>score){best=i;score=v;}}if(score<=0)break;palette.push(bins[best].c.slice());}
  const choose=color=>{let best=Infinity,index=0;for(let i=0;i<palette.length;i++){const v=distance(color,palette[i]);if(v<best){best=v;index=i;}}return index;};
