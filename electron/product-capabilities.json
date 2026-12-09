@@ -1,0 +1,41 @@
+{
+  "shared": [
+    "getBrandIcon",
+    "getUpdateState",
+    "checkForUpdates",
+    "downloadUpdate",
+    "installUpdate",
+    "downloadSplitProducts",
+    "openSplitProduct",
+    "skipSplitUpdate",
+    "setProductTrack",
+    "onUpdateStatus",
+    "setUpdateChannel",
+    "aboutDocument",
+    "aboutLink",
+    "getPreferences",
+    "setPreference",
+    "sendFeedback",
+    "onOpenSettings",
+    "getAppearance",
+    "setAppearance",
+    "onAppearance"
+  ],
+  "editor": [
+    "studioSave",
+    "studioSaveProject",
+    "studioDirty",
+    "studioReadClipboard",
+    "studioWriteClipboard",
+    "studioMenuState",
+    "onStudioCommand",
+    "setColorLoupe",
+    "setGlassPanels",
+    "editorMetadataPick",
+    "editorMetadataRead",
+    "editorMetadataOpenSidecar",
+    "editorMetadataSaveEmbedded",
+    "editorMetadataSaveSidecar",
+    "studioOpenPxd"
+  ]
+}

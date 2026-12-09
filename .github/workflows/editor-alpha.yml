@@ -1,0 +1,88 @@
+name: Chomp editor alpha validation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.repository == 'Pajic-LLC/Chomp'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import pinned upstream source once, preserving alpha overlays
+        shell: bash
+        run: |
+          if test -f .baseline-imported; then exit 0; fi
+          git fetch --depth=1 https://github.com/mcbasketball-cranjis/chomp.git 43078be1da280c09d624c3f5fd4a548adfd14d58
+          test "$(git rev-parse FETCH_HEAD)" = "43078be1da280c09d624c3f5fd4a548adfd14d58"
+          mkdir -p "$RUNNER_TEMP/chomp-upstream"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/chomp-upstream"
+          python - <<'PY'
+          import os, pathlib, shutil
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'chomp-upstream'
+          excluded={'src/converter.js','src/converter-shell.js','src/converter-preview.js','converter-preview.html','editor-preview.html','agent.html','scripts/prepare-ffmpeg.mjs','electron/ffmpeg.cjs','electron/video.cjs','electron/media-service.cjs'}
+          for src in root.rglob('*'):
+              if not src.is_file(): continue
+              rel=src.relative_to(root); name=rel.as_posix()
+              if name.startswith('.github/') or name in excluded or name.startswith('electron/agent') or name.startswith('scripts/chomp-mcp'): continue
+              dst=pathlib.Path(rel)
+              if dst.exists(): continue
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(src,dst)
+          pathlib.Path('.baseline-imported').write_text('43078be1da280c09d624c3f5fd4a548adfd14d58\n')
+          PY
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Resolve pinned Photoshop parser and lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Commit imported baseline and lockfile
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'Import exact Beta 3 editor baseline and alpha lockfile'
+            git push origin HEAD:main
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-alpha-renderer
+          path: dist/
+  native-package:
+    needs: bootstrap
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node node_modules/electron/install.js
+      - run: node --check electron/main.cjs
+      - if: runner.os == 'macOS'
+        run: node scripts/prepare-mac-icon.mjs
+      - run: pnpm pack
+      # Build-only validation: do not distribute binary packages before license and store review.

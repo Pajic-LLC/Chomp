@@ -1,0 +1,26 @@
+/* Chomp 3 — canvas-first, platform-adaptive. AppKit material remains native. */
+:root[data-product=editor]{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bg:#e9e9ed;--surface:#f9f9fa;--ink:#26262b;--muted:#6d6d76;--line:#d4d4db;--raised:#eeeeF2;--soft:#e4e1ff;--accent:#6b5ce5;--accent-ink:#5b4acd;--checker:#dedee3}
+:root[data-product=editor][data-theme=dark]{--bg:#1b1b20;--surface:#29292f;--ink:#f2f2f5;--muted:#a6a6af;--line:#414149;--raised:#34343c;--soft:#383353;--accent:#9b90ff;--accent-ink:#b7adff;--checker:#33333a}
+:root[data-product=editor] .app-shell{display:flex!important;grid-template-columns:none!important;flex:1;min-height:0}
+:root[data-product=editor] .app-shell>main{flex:1;min-width:0;width:100%;min-height:0}
+:root[data-product=editor] .chomp-titlebar{height:34px;border:0;padding-right:100px;gap:12px}
+:root[data-product=editor][data-platform=darwin] .chomp-titlebar{padding-left:88px;padding-right:14px}
+.chomp-wordmark{font-size:13px;font-weight:700;letter-spacing:-.3px}
+#editor-status{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-product=editor] #updates-open{margin-left:auto;-webkit-app-region:no-drag;app-region:no-drag;border:0;background:transparent;color:var(--muted);padding:4px 10px;border-radius:8px}
+:root[data-product=editor] #s-nav-toggle{display:none!important}
+:root[data-product=editor] .studio-header{padding:7px 12px;min-height:48px}
+:root[data-product=editor] .studio-header h2{display:none}
+:root[data-product=editor] .studio-header>div:first-child{max-width:180px;min-width:110px}
+:root[data-product=editor] .studio-document-title{font-size:13px;font-weight:600;color:var(--ink)}
+:root[data-product=editor] .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){border-radius:22px;padding-top:10px}
+:root[data-product=editor] .studio-workspace .studio-body>.studio-tools{border-radius:22px;padding:5px}
+:root[data-product=editor] .studio-workspace .studio-layer-row{min-height:46px;border-radius:10px}
+:root[data-product=editor] .studio-workspace .studio-layer-row[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+:root[data-product=editor] .studio-workspace .studio-layer-row[aria-pressed=true] small{color:var(--muted)}
+:root[data-product=editor] .studio-workspace .studio-header button.studio-icon-button{min-width:31px;min-height:31px}
+:root[data-product=editor] .studio-workspace .studio-file-group,:root[data-product=editor] .studio-workspace .studio-header-actions{border-radius:20px}
+:root[data-product=editor]:not([data-platform=darwin]) .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){backdrop-filter:none;background:var(--surface)}
+:root[data-product=editor] .studio-workspace[data-native-panels=true] [data-native-glass-panel]{background:transparent!important;box-shadow:none!important}
+.project-metadata-dialog .extras-body{display:grid;gap:12px}.project-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.project-meta-grid label{display:grid;gap:5px}.project-meta-grid :is(input,textarea){width:100%;min-width:0}.project-meta-grid .wide{grid-column:1/-1}.export-meta-options{display:grid;gap:8px}
+@media(prefers-reduced-transparency:reduce){:root[data-product=editor] .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){background:var(--surface);backdrop-filter:none}}

@@ -1,3 +1,4 @@
-# Chomp
+# Chomp 3.0 — editor alpha
+Pajić LLC development repository. Based on Chomp 2.7 Beta 3, commit 43078be1da280c09d624c3f5fd4a548adfd14d58, with Apache 2.0 notices retained. This is a development alpha, not a commercial release.
 
-Editor development repository. Initial 3.0 alpha will be based on the 2.7 Beta 3 source, with existing license notices retained. No commercial release is authorized by this initialization.
+Standalone desktop raster/vector editor, canvas-first floating panels, AppKit Liquid Glass on macOS 26, independent app identity. CXD preserves current editable layer structures, metadata and bounded undo/redo; legacy .chomp projects remain readable. PSD/PSB import is limited to supported 8-bit RGB raster layers. PXD is an explicit macOS Quick Look preview import only. Export metadata uses XMP for JPEG, PNG and SVG. Video is not part of Chomp. Full iPad native application, PSD fidelity, layered PXD, broader metadata, PDF vector import/export, store entitlement, licensing review, performance and visual QA remain release gates. No public release or updater feed is enabled.

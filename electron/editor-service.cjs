@@ -1,0 +1,49 @@
+'use strict';
+const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
+const {createDocumentImporter}=require('./document-import.cjs');
+const {embedExportMetadata}=require('./editor-export-metadata.cjs');
+// Editor file and clipboard operations are independent of the conversion queue.
+function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow,operations,isBusy}){
+  const importer=createDocumentImporter();
+  async function convertDocument(bytes,kind='pdf'){
+    if(isBusy()||operations.writes||importer.busy)throw Error('Finish the current operation before pasting vector artwork.');
+    operations.writes++;
+    if(!['pdf','eps'].includes(kind)){operations.writes--;throw Error('Unsupported clipboard document.');}
+    let dir;
+    try{dir=await fs.mkdtemp(path.join(os.tmpdir(),'chomp-clipboard-pdf-'));const file=path.join(dir,'clipboard.'+kind);await fs.writeFile(file,bytes,{flag:'wx'});const outputs=await importer.convert(file,{pageArtwork:kind==='pdf'});if(outputs.length!==1)throw Error('Clipboard document must contain one artwork page.');const output=outputs[0],stat=await fs.stat(output);if(stat.size>64*1024*1024)throw Error('Converted clipboard artwork exceeds limits.');const data=await fs.readFile(output);return /\.svg$/i.test(output)?{svg:data.toString('utf8')}:{png:new Uint8Array(data)};}finally{try{await importer.clear();}finally{if(dir)await fs.rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});operations.writes--;}}
+  }
+  require('./studio-clipboard.cjs').registerClipboard(handle,{clipboard,ClipboardItem,nativeImage,convertDocument});
+  handle('studio-open-pxd',async()=>{
+    if(process.platform!=='darwin')throw Error('PXD package preview import currently requires macOS. Export PSD from Pixelmator for layered import.');
+    if(isBusy()||operations.writes)throw Error('Finish the active operation first.');
+    const pick=await dialog.showOpenDialog(getWindow(),{title:'Open Pixelmator Pro package preview',properties:['openDirectory','treatPackageAsDirectory']});
+    if(pick.canceled||!pick.filePaths.length)return null;const chosen=pick.filePaths[0];if(path.extname(chosen).toLowerCase()!=='.pxd')throw Error('Choose a .pxd package.');
+    const root=await fs.realpath(chosen),candidate=path.join(root,'QuickLook','Thumbnail.tiff'),actual=await fs.realpath(candidate);if(!actual.startsWith(root+path.sep))throw Error('Invalid PXD preview path.');const stat=await fs.stat(actual);if(!stat.isFile()||stat.size>32*1024*1024)throw Error('Unsupported preview.');
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'chomp-pxd-'));operations.writes++;try{const output=path.join(dir,'preview.png');await require('node:util').promisify(require('node:child_process').execFile)('/usr/bin/sips',['-s','format','png','-Z','4096',actual,'--out',output],{timeout:15000});const bytes=await fs.readFile(output);if(bytes.length>64*1024*1024)throw Error('Preview too large.');return {name:path.basename(chosen)+'.png',bytes:new Uint8Array(bytes)};}finally{operations.writes--;await fs.rm(dir,{recursive:true,force:true});}
+  });
+  handle('studio-save-project',async bytes=>{
+    if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
+    if(!(bytes instanceof Uint8Array)||bytes.length>128*1024*1024||bytes.length<20)throw Error('Invalid project.');
+    operations.writes++;
+    try{const target=await dialog.showSaveDialog(getWindow(),{title:'Save editable Chomp project',defaultPath:'Artwork.cxd',filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});
+      if(target.canceled||!target.filePath)return false;
+      if(path.extname(target.filePath).toLowerCase()!=='.cxd')throw Error('Choose a .cxd filename.');
+      await fs.writeFile(target.filePath,bytes,{flag:'wx'});return true;
+    }finally{operations.writes--;}
+  });
+  handle('studio-save',async ({format,bytes,metadata}={})=>{
+    if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
+    if(!(bytes instanceof Uint8Array)||bytes.length<8||bytes.length>128*1024*1024)throw Error('Invalid artwork export.');
+    const b=Buffer.from(bytes),formats={png:['PNG image','png'],jpg:['JPEG image','jpg'],webp:['WebP image','webp'],ico:['Windows icon','ico'],svg:['SVG artwork','svg']};
+    if(!Object.hasOwn(formats,format))throw Error('Unsupported export format.');
+    const valid=format==='png'?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):format==='jpg'?b[0]===255&&b[1]===216:format==='webp'?b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP':format==='ico'?b[0]===0&&b[1]===0&&b[2]===1&&b[3]===0&&b.readUInt16LE(4)>0: b.toString('utf8',0,64).startsWith('<svg ');
+    if(!valid)throw Error('Artwork does not match the selected format.');
+    operations.writes++;
+    try{const [name,ext]=formats[format],target=await dialog.showSaveDialog(getWindow(),{title:'Export artwork',defaultPath:'Artwork.'+ext,filters:[{name,extensions:[ext]}]});
+    if(target.canceled||!target.filePath)return false;
+    if(path.extname(target.filePath).toLowerCase()!=='.'+ext)throw Error('Choose a '+ext.toUpperCase()+' filename.');
+    const output=metadata&&Object.keys(metadata).length?embedExportMetadata(b,format,metadata):b;await fs.writeFile(target.filePath,output,{flag:'wx'});return true;}finally{operations.writes--;}
+  });
+
+}
+module.exports={registerEditorHandlers};

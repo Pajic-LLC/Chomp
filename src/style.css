@@ -1,0 +1,7 @@
+@import './styles/foundation.css';
+@import './styles/updates.css';
+@import './styles/workspace-common.css';
+@import './styles/platform.css';
+@import './styles/editor.css';
+@import './styles/mac-settings.css';
+@import './styles/editor-interactions.css';

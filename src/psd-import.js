@@ -1,0 +1,13 @@
+import {readPsd,initializeCanvas} from 'ag-psd';
+const blends={'normal':'source-over','multiply':'multiply','screen':'screen','overlay':'overlay','darken':'darken','lighten':'lighten'};
+export async function readPsdProject(file){
+ if(file.size>64*1024*1024)throw Error('Photoshop import limit: 64 MB.');
+ const buf=await file.arrayBuffer(),v=new DataView(buf);if(v.byteLength<26||v.getUint32(0)!==0x38425053)throw Error('Invalid Photoshop document.');
+ const w=v.getUint32(18),h=v.getUint32(14),depth=v.getUint16(22),mode=v.getUint16(24);if(!w||!h||w>4096||h>4096||w*h>16e6||depth!==8||mode!==3)throw Error('Alpha import supports 8-bit RGB Photoshop documents up to 4096 pixels per side.');
+ initializeCanvas((w,h)=>{if(w<1||h<1||w>16384||h>16384||w*h>16e6)throw Error('Photoshop layer exceeds limits.');const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
+ const meta=readPsd(buf,{skipLayerImageData:true,skipCompositeImageData:true,skipThumbnail:true});let count=0,pixels=0;const warnings=new Set();function inspect(ls,group=false){for(const l of ls||[]){if(l.children){warnings.add('Group structure is flattened; group blend modes may differ.');inspect(l.children,true);continue;}if(++count>16)throw Error('Alpha import supports up to 16 raster layers.');const x=(l.right||0)-(l.left||0),y=(l.bottom||0)-(l.top||0);if(x<0||y<0||x*y>16e6||(pixels+=x*y)>48e6)throw Error('Photoshop layer pixel budget exceeded.');if(l.mask||l.realMask||l.vectorMask||l.effects||l.adjustment||l.text||l.placedLayer||l.vectorFill||l.clipping)warnings.add('Masks, effects, clipping, adjustment layers, text, vector shapes and smart objects are not reconstructed; cached pixels may differ.');if(l.blendMode&&!Object.hasOwn(blends,l.blendMode))warnings.add('Unsupported blend modes are imported as Normal.');}}
+ inspect(meta.children);
+ const p=readPsd(buf,{skipCompositeImageData:true,skipThumbnail:true}),assets=[],layers=[];
+ function collect(ls,hidden=false,opacity=1){for(const l of ls||[]){const alpha=opacity*(l.opacity??1);if(l.children){collect(l.children,hidden||!!l.hidden,alpha);continue;}if(!l.canvas||!l.canvas.width||!l.canvas.height){warnings.add('Layers without a pixel preview were skipped.');continue;}const id=assets.length+1;assets.push({id,canvas:l.canvas});layers.push({type:'image',image:id,name:String(l.name||'Photoshop layer').slice(0,300),x:l.left||0,y:l.top||0,w:l.canvas.width,h:l.canvas.height,opacity:Math.max(0,Math.min(1,alpha)),hidden:hidden||!!l.hidden,blend:blends[l.blendMode]||'source-over',adjust:{}});}}
+ collect(p.children);if(!layers.length)throw Error('No supported editable raster layers were found.');return {width:p.width,height:p.height,assets,layers,warnings:[...warnings]};
+}
