@@ -43,14 +43,22 @@ function handle(name, fn) {
     return fn(...args);
   });
 }
-function registerLocalProtocol(){protocol.handle('chomp', request => {
-    const url = new URL(request.url);
-    if (url.host !== 'app') return new Response('', { status: 403 });
-    const base = path.join(app.getAppPath(), 'dist');
-    const file = path.resolve(base, '.' + decodeURIComponent(url.pathname));
-    if (!file.startsWith(base + path.sep)) return new Response('', { status: 403 });
-    return net.fetch(pathToFileURL(file).toString());
-  });}
+function registerLocalProtocol(){
+  // Read only the trusted, packaged renderer. Explicit MIME avoids file://
+  // fetch failures under custom schemes and keeps ES modules and WASM valid.
+  const base=path.join(__dirname,'..','dist');
+  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.wasm':'application/wasm','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.woff':'font/woff'};
+  protocol.handle('chomp',async request=>{
+    try{
+      const url=new URL(request.url);
+      if(url.host!=='app'||!['GET','HEAD'].includes(request.method))return new Response('',{status:403});
+      const file=path.resolve(base,'.'+decodeURIComponent(url.pathname));
+      if(!file.startsWith(base+path.sep))return new Response('',{status:403});
+      const bytes=await fs.readFile(file);
+      return new Response(request.method==='HEAD'?null:new Uint8Array(bytes),{headers:{'Content-Type':mime[path.extname(file).toLowerCase()]||'application/octet-stream','X-Content-Type-Options':'nosniff'}});
+    }catch(error){console.error('Renderer resource:',error.code||error.message);return new Response('',{status:404});}
+  });
+}
 app.whenReady().then(async () => {
   try { const saved = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'preferences.json'), 'utf8')); if (['system', 'light', 'dark'].includes(saved.theme)) themePreference = saved.theme; Object.assign(preferences,loadOptions(saved)); preferences.updateChannel=saved.updateChannel==='beta'?'beta':'stable'; } catch {}
   nativeTheme.themeSource = themePreference;
@@ -103,7 +111,8 @@ app.whenReady().then(async () => {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', event => event.preventDefault());
     win.on('close', event => { if (operations.writes || false){event.preventDefault();return;} if(studioDirty&&dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard and quit'],defaultId:0,cancelId:0,message:'Your Studio project has unsaved editable changes.'})!==1)event.preventDefault();else studioDirty=false; });
-    win.loadURL('chomp://app/index.html');
+    win.webContents.on('did-fail-load',(_event,code,description,url,main)=>{if(main)console.error('Editor renderer load failed:',code,description,url);});
+    win.loadURL('chomp://app/index.html').catch(error=>console.error('Editor renderer navigation:',error.message));
     win.webContents.once('did-finish-load', () => {if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
     win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>macGlass?.setLoupe(win,null));win.on('resize',()=>macGlass?.setLoupe(win,null));
   }
