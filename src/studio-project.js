@@ -13,7 +13,8 @@ import {validWarp} from './studio-warp.js';
 import {validCurves,validSelective,validEffects} from './studio-color-tools.js';
 import {validateDocumentMetadata,validSourceMetadata} from './project-metadata.js';
 import {validPenSamples} from './studio-stylus.js';
-const MAX_BYTES=128*1024*1024;
+import {packCxd,unpackCxd,isCxd,CXD_MAX} from '../electron/cxd-envelope.mjs';
+const MAX_BYTES=CXD_MAX;
 const bounded=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const integer=(v,min,max)=>Number.isInteger(v)&&bounded(v,min,max);
 const hex=v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v);
@@ -49,8 +50,8 @@ export function validateProject(p){
     if(l.mask!==undefined){if(!Array.isArray(l.mask)||l.mask.length>200)fail();for(const s of l.mask){if(!s||!bool(s.restore)||!bool(s.circular)||!optional(s.opacity,v=>bounded(v,0,1))||!optional(s.hardness,v=>bounded(v,0,100))||!optional(s.smoothing,v=>bounded(v,0,90))||!bounded(s.size,.001,2)||!Array.isArray(s.points)||!s.points.length||s.points.length>5000||!s.points.every(p=>point(p)&&p.every(v=>v>=-2&&v<=3))||!optional(s.stylus,v=>s.circular===true&&validPenSamples(v,s.points)))fail();totalPoints+=s.points.length;}}
     if(totalPoints>150000)fail();
   }
-  if(p.format==='chomp-cxd'){validateDocumentMetadata(p.metadata||{});if(p.name!==undefined&&!str(p.name,300))fail();for(const key of ['history','future']){const history=p[key]||[];if(!Array.isArray(history)||history.length>35)fail();for(const s of history){if(!s||!Array.isArray(s.layers)||!integer(s.selected,-1,Math.max(-1,s.layers.length-1)))fail();validateDocumentMetadata(s.metadata||{});validateProject({format:'chomp-studio',version:1,width:s.width,height:s.height,layers:s.layers,assets:p.assets,referenceGuides:s.referenceGuides,...(s.documentInfo?{documentInfo:s.documentInfo}:{})});}}}
+  if(p.format==='chomp-cxd'){validateDocumentMetadata(p.metadata||{});if(!optional(p.selected,v=>integer(v,-1,Math.max(-1,p.layers.length-1))))fail();if(p.name!==undefined&&!str(p.name,300))fail();for(const key of ['history','future']){const history=p[key]||[];if(!Array.isArray(history)||history.length>35)fail();for(const s of history){if(!s||!Array.isArray(s.layers)||!integer(s.selected,-1,Math.max(-1,s.layers.length-1)))fail();validateDocumentMetadata(s.metadata||{});validateProject({format:'chomp-studio',version:1,width:s.width,height:s.height,layers:s.layers,assets:p.assets,referenceGuides:s.referenceGuides,...(s.documentInfo?{documentInfo:s.documentInfo}:{})});}}}
   return p;
 }
-export function encodeProject(p){const text=JSON.stringify(validateProject(p));const bytes=new TextEncoder().encode(text);if(bytes.length>MAX_BYTES)throw Error('Project exceeds 128 MB.');return bytes;}
-export function decodeProject(bytes){if(!(bytes instanceof Uint8Array)||bytes.length>MAX_BYTES)fail();return validateProject(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}
+export function encodeProject(p){const text=JSON.stringify(validateProject(p));const bytes=new TextEncoder().encode(text);if(bytes.length>MAX_BYTES)throw Error('Project exceeds 128 MB.');return p.format==='chomp-cxd'?packCxd(bytes):bytes;}
+export function decodeProject(bytes){if(!(bytes instanceof Uint8Array)||bytes.length>MAX_BYTES)fail();const raw=isCxd(bytes)?unpackCxd(bytes):bytes;const p=validateProject(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw)));if(isCxd(bytes)&&p.format!=='chomp-cxd')fail();return p;}

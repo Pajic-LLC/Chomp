@@ -31,13 +31,21 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
     const bytes=payload instanceof Uint8Array?payload:payload?.bytes;
     if(!(bytes instanceof Uint8Array)||bytes.length>128*1024*1024||bytes.length<20)throw Error('Invalid project.');
+    const {unpackCxd}=await import('./cxd-envelope.mjs');unpackCxd(bytes);
     operations.writes++;
     let temp;
     try{let file,expected,token=payload?.token;
       if(token){const prior=projectPaths.get(token);if(!prior)throw Error('Project save permission expired. Use Save As.');file=prior.file;expected=prior.stat;if(!same(expected,await safeStat(file)))throw Error('Project changed externally. Use Save As or reopen it.');}
       else{const name=String(payload?.name||'Artwork').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/\.[a-z0-9]{2,5}$/i,'').slice(0,100)||'Artwork';const target=await dialog.showSaveDialog(getWindow(),{title:'Save Chomp Creative Document',defaultPath:name+'.cxd',filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(target.canceled||!target.filePath)return false;file=target.filePath;if(path.extname(file).toLowerCase()!=='.cxd')throw Error('Choose a .cxd filename.');expected=await safeStat(file);if(expected){const confirm=await dialog.showMessageBox(getWindow(),{type:'warning',buttons:['Cancel','Replace'],defaultId:0,cancelId:0,message:'Replace this existing CXD document?'});if(confirm.response!==1)return false;}}
       temp=path.join(path.dirname(file),'.chomp-'+crypto.randomUUID()+'.tmp');const handle=await fs.open(temp,'wx',0o600);try{await handle.writeFile(bytes);await handle.sync();}finally{await handle.close();}
-      const current=await safeStat(file);if(expected?!same(expected,current):!!current)throw Error('Destination changed during save.');if(expected){await fs.rename(temp,file);temp=null;}else{await fs.link(temp,file);await fs.unlink(temp);temp=null;}
+      const check=await fs.readFile(temp);unpackCxd(check);if(!Buffer.from(bytes).equals(check))throw Error('Saved bytes did not pass verification. Original retained.');
+      const current=await safeStat(file);if(expected?!same(expected,current):!!current)throw Error('Destination changed during save.');if(expected){
+        // A recovery copy is stored outside the artwork directory before replacement.
+        const recovery=path.join(require('electron').app.getPath('userData'),'CXD Recovery');await fs.mkdir(recovery,{recursive:true,mode:0o700});const key=crypto.createHash('sha256').update(path.resolve(file)).digest('hex'),backup=path.join(recovery,key+'.cxd'),scratch=backup+'.'+crypto.randomUUID()+'.tmp';
+        try{await fs.copyFile(file,scratch,require('node:fs').constants.COPYFILE_EXCL);const fd=await fs.open(scratch,'r+');try{await fd.sync();}finally{await fd.close();}await fs.rename(scratch,backup);}finally{await fs.unlink(scratch).catch(()=>{});}
+        if(!same(expected,await safeStat(file)))throw Error('Destination changed while creating recovery copy.');await fs.rename(temp,file);temp=null;
+      }else{await fs.link(temp,file);await fs.unlink(temp);temp=null;}
+      if(process.platform!=='win32'){try{const dir=await fs.open(path.dirname(file),'r');try{await dir.sync();}finally{await dir.close();}}catch{ /* some filesystems do not support directory fsync */ }}
       const stat=await safeStat(file);if(token)projectPaths.set(token,{file,stat});else token=grant(file,stat);return {token,name:path.basename(file)};
     }finally{if(temp)await fs.unlink(temp).catch(()=>{});operations.writes--;}
   });
