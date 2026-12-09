@@ -20,3 +20,5 @@ test('SVG exports reversible vector masks and blend styles',async()=>{
  const s=vectorSvg([{type:'path',x:0,y:0,w:100,h:100,originalW:100,originalH:100,d:'M0 0L100 0L100 100Z',color:'#ff0000',opacity:1,blend:'multiply',mask:[{size:.2,points:[[.1,.1],[.5,.5]],restore:false}]}],100,100);
  assert.match(s,/<mask id="chomp-mask-0"/);assert.match(s,/mask="url\(#chomp-mask-0\)"/);assert.match(s,/mix-blend-mode:multiply/);assert.match(s,/stroke="black"/);
 });
+
+test('mixed SVG retains vector markup beside locally embedded raster artwork',async()=>{const {vectorSvg}=await import('../src/studio-export.js');const s=vectorSvg([{type:'image',opacity:1},{type:'rect',x:0,y:0,w:10,h:10,opacity:1,color:'#ff0000'}],100,100,{rasterLayer:()=> 'data:image/png;base64,AAAA'});assert.match(s,/<image width="100"/);assert.match(s,/<rect width="10"/);assert.throws(()=>vectorSvg([{type:'image',clipToBelow:true}],100,100,{rasterLayer:()=> 'data:image/png;base64,AAAA'}),/clipping/);});

@@ -88,6 +88,7 @@ jobs:
           node scripts/prepare-mac-icon.mjs
           test "$(cat build/mac-icon-source.sha256)" = "$(shasum -a 256 assets/chomp.icon.zip | cut -d' ' -f1)"
       - run: pnpm run pack
+      - run: node scripts/verify-editor-package-boundary.mjs
       - run: node -e "require('node:fs').accessSync('dist/index.html')"
       - run: node tests/editor-alpha-desktop.cjs
       - uses: actions/upload-artifact@v4
