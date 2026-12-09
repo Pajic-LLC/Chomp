@@ -71,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
@@ -86,7 +86,8 @@ jobs:
         run: |
           node scripts/prepare-mac-icon.mjs
           test "$(cat build/mac-icon-source.sha256)" = "$(shasum -a 256 assets/chomp.icon.zip | cut -d' ' -f1)"
-      - run: pnpm pack
+      - run: pnpm run pack
+      - run: node -e "require('node:fs').accessSync('dist/index.html')"
       - run: node tests/editor-alpha-desktop.cjs
       - uses: actions/upload-artifact@v4
         if: always()
