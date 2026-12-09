@@ -1,0 +1,1 @@
+const {parentPort,workerData}=require('node:worker_threads');try{const {importPdf}=require('./chomp-pdf.cjs');parentPort.postMessage({pages:importPdf(workerData)});}catch(e){parentPort.postMessage({error:e.message});}
