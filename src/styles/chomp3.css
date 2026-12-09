@@ -57,3 +57,5 @@
 :root[data-product=editor] .studio-workspace[data-native-panels=true] .studio-header{background:transparent}
 
 .studio-board,.studio-board canvas{touch-action:none}.studio-pencil-options{padding:8px 0;border-top:1px solid var(--line);width:100%;flex:none}.studio-pencil-options summary{cursor:pointer;font-size:12px;font-weight:600;margin-bottom:6px}.studio-pencil-options label{margin:5px 0}.studio-pencil-options small{display:block;color:var(--muted);line-height:1.4}
+
+.studio-node-controls{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex:none}.studio-node-controls[hidden]{display:none!important}.studio-node-controls small{color:var(--muted);font-size:11px;line-height:1.4}.studio-node-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.studio-node-controls button{font-size:11px;min-height:28px;border-radius:8px}.studio-node-controls button:disabled{opacity:.4}
