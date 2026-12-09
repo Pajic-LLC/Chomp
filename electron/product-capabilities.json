@@ -38,6 +38,9 @@
     "editorMetadataSaveSidecar",
     "studioOpenPxd",
     "studioOpenProject",
-    "studioImportDocument"
+    "studioImportDocument",
+    "studioAutosave",
+    "studioClearAutosave",
+    "studioOpenRecovery"
   ]
 }
