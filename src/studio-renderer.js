@@ -26,7 +26,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     if(l.type==='shape'){const shape=new Path2D(shapeGeometry(l.shapeKind,l.w,l.h,{...l,points:l.pointsCount}));ctx.lineJoin='round';ctx.lineCap='round';if(!l.noFill&&!isOpenShape(l))ctx.fill(shape);if(l.strokeWidth||isOpenShape(l)){ctx.strokeStyle=isOpenShape(l)?(l.strokeWidth?l.stroke:l.color):l.stroke;ctx.lineWidth=l.strokeWidth||3;ctx.stroke(shape);}}
     if(l.type==='path'){ctx.scale(l.w/l.originalW,l.h/l.originalH);if(l.gradient)ctx.fillStyle=layerGradient(ctx,l);ctx.lineCap=l.lineCap||'butt';ctx.lineJoin='round';ctx.setLineDash((strokeDash[l.lineDash]||[]).map(n=>n*(l.strokeWidth||1)));const path=new Path2D(l.d);if(!l.noFill)ctx.fill(path,l.fillRule||'nonzero');if(l.strokeWidth)ctx.stroke(path);}
     if(l.type==='text'){ctx.font=textFont(l);if(l.textTrack)paintTrack(ctx,l);else if(l.runs||l.underline||l.strike)paintRich(ctx,l);else{ctx.textBaseline='top';const pos=textPosition(l);ctx.textAlign=pos.align;ctx.lineJoin='round';textLines(l).forEach((line,i)=>{if(l.strokeWidth){ctx.lineWidth=l.strokeWidth*2;ctx.strokeText(line,pos.x,i*lineHeight(l));}ctx.fillText(line,pos.x,i*lineHeight(l));});}}
-    if(l.type==='brush'){ctx.scale(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h));ctx.strokeStyle=l.color;ctx.lineWidth=l.size;strokePath(ctx,l.points,l.size,l.color,l.hardness??100,l.tip||'round');}
+    if(l.type==='brush'){ctx.scale(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h));ctx.strokeStyle=l.color;ctx.lineWidth=l.size;strokePath(ctx,l.points,l.size,l.color,l.hardness??100,l.tip||'round',l.stylus);}
     ctx.restore();
   }
   const styleSource=document.createElement('canvas'),styleMask=document.createElement('canvas');
@@ -45,7 +45,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
       const {w,h}=region;for(const c of [layerCanvas,maskCanvas]){if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}
       const lc=layerCanvas.getContext('2d'),mc=maskCanvas.getContext('2d');
       lc.clearRect(0,0,w,h);lc.save();lc.translate(-region.x,-region.y);paintContent(l,lc);lc.restore();mc.clearRect(0,0,w,h);mc.fillStyle='#fff';mc.fillRect(0,0,w,h);mc.save();mc.translate(-region.x,-region.y);transform(l,mc);
-      for(const s of l.mask){mc.save();mc.globalCompositeOperation=s.restore?'source-over':'destination-out';mc.globalAlpha=s.opacity??1;if(s.circular){strokePath(mc,s.points.map(([x,y])=>[x*l.w,y*l.h]),s.size*Math.max(l.w,l.h),'#fff',s.hardness??100,'round');}else{mc.scale(l.w,l.h);strokePath(mc,s.points,s.size,'#fff',100,'round');}mc.restore();}
+      for(const s of l.mask){mc.save();mc.globalCompositeOperation=s.restore?'source-over':'destination-out';mc.globalAlpha=s.opacity??1;if(s.circular){strokePath(mc,s.points.map(([x,y])=>[x*l.w,y*l.h]),s.size*Math.max(l.w,l.h),'#fff',s.hardness??100,'round',s.stylus);}else{mc.scale(l.w,l.h);strokePath(mc,s.points,s.size,'#fff',100,'round');}mc.restore();}
       mc.restore();lc.save();lc.globalCompositeOperation='destination-in';lc.drawImage(maskCanvas,0,0);lc.restore();ctx.drawImage(layerCanvas,0,0);
     }ctx.restore();
   }
