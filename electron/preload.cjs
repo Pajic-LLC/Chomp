@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('desktop', {
   studioSave:bytes=>ipcRenderer.invoke('studio-save',bytes),
   studioSaveProject:bytes=>ipcRenderer.invoke('studio-save-project',bytes),
   studioOpenPxd:()=>ipcRenderer.invoke('studio-open-pxd'),
+  studioOpenProject:()=>ipcRenderer.invoke('studio-open-project'),
   studioDirty:value=>ipcRenderer.invoke('studio-dirty',value),
   studioReadClipboard:()=>ipcRenderer.invoke('studio-read-clipboard'),
   studioWriteClipboard:payload=>ipcRenderer.invoke('studio-write-clipboard',payload),

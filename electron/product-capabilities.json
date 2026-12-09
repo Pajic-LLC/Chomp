@@ -36,6 +36,7 @@
     "editorMetadataOpenSidecar",
     "editorMetadataSaveEmbedded",
     "editorMetadataSaveSidecar",
-    "studioOpenPxd"
+    "studioOpenPxd",
+    "studioOpenProject"
   ]
 }

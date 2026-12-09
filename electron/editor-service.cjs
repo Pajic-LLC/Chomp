@@ -21,15 +21,25 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
     const root=await fs.realpath(chosen),candidate=path.join(root,'QuickLook','Thumbnail.tiff'),actual=await fs.realpath(candidate);if(!actual.startsWith(root+path.sep))throw Error('Invalid PXD preview path.');const stat=await fs.stat(actual);if(!stat.isFile()||stat.size>32*1024*1024)throw Error('Unsupported preview.');
     const dir=await fs.mkdtemp(path.join(os.tmpdir(),'chomp-pxd-'));operations.writes++;try{const output=path.join(dir,'preview.png');await require('node:util').promisify(require('node:child_process').execFile)('/usr/bin/sips',['-s','format','png','-Z','4096',actual,'--out',output],{timeout:15000});const bytes=await fs.readFile(output);if(bytes.length>64*1024*1024)throw Error('Preview too large.');return {name:path.basename(chosen)+'.png',bytes:new Uint8Array(bytes)};}finally{operations.writes--;await fs.rm(dir,{recursive:true,force:true});}
   });
-  handle('studio-save-project',async bytes=>{
+  const projectPaths=new Map(),crypto=require('node:crypto');
+  const identity=s=>({size:s.size,mtimeMs:s.mtimeMs,ino:s.ino,dev:s.dev});
+  const same=(a,b)=>a&&b&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ino===b.ino&&a.dev===b.dev;
+  async function safeStat(file){try{const s=await fs.lstat(file);if(!s.isFile()||s.isSymbolicLink())throw Error('Project destination is not a regular file.');return identity(s);}catch(e){if(e.code==='ENOENT')return null;throw e;}}
+  function grant(file,stat){const token=crypto.randomUUID();projectPaths.set(token,{file,stat});while(projectPaths.size>128)projectPaths.delete(projectPaths.keys().next().value);return token;}
+  handle('studio-open-project',async()=>{if(isBusy()||operations.writes)throw Error('Finish the current operation first.');const pick=await dialog.showOpenDialog(getWindow(),{title:'Open Chomp document',properties:['openFile'],filters:[{name:'Chomp documents',extensions:['cxd','chomp']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0],stat=await safeStat(file);if(!stat||stat.size>128*1024*1024)throw Error('Project exceeds size limit.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Project changed while opening.');return {name:path.basename(file),bytes:new Uint8Array(bytes),token:path.extname(file).toLowerCase()==='.cxd'?grant(file,stat):null};});
+  handle('studio-save-project',async payload=>{
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
+    const bytes=payload instanceof Uint8Array?payload:payload?.bytes;
     if(!(bytes instanceof Uint8Array)||bytes.length>128*1024*1024||bytes.length<20)throw Error('Invalid project.');
     operations.writes++;
-    try{const target=await dialog.showSaveDialog(getWindow(),{title:'Save editable Chomp project',defaultPath:'Artwork.cxd',filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});
-      if(target.canceled||!target.filePath)return false;
-      if(path.extname(target.filePath).toLowerCase()!=='.cxd')throw Error('Choose a .cxd filename.');
-      await fs.writeFile(target.filePath,bytes,{flag:'wx'});return true;
-    }finally{operations.writes--;}
+    let temp;
+    try{let file,expected,token=payload?.token;
+      if(token){const prior=projectPaths.get(token);if(!prior)throw Error('Project save permission expired. Use Save As.');file=prior.file;expected=prior.stat;if(!same(expected,await safeStat(file)))throw Error('Project changed externally. Use Save As or reopen it.');}
+      else{const name=String(payload?.name||'Artwork').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/\.[a-z0-9]{2,5}$/i,'').slice(0,100)||'Artwork';const target=await dialog.showSaveDialog(getWindow(),{title:'Save Chomp Creative Document',defaultPath:name+'.cxd',filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(target.canceled||!target.filePath)return false;file=target.filePath;if(path.extname(file).toLowerCase()!=='.cxd')throw Error('Choose a .cxd filename.');expected=await safeStat(file);if(expected){const confirm=await dialog.showMessageBox(getWindow(),{type:'warning',buttons:['Cancel','Replace'],defaultId:0,cancelId:0,message:'Replace this existing CXD document?'});if(confirm.response!==1)return false;}}
+      temp=path.join(path.dirname(file),'.chomp-'+crypto.randomUUID()+'.tmp');const handle=await fs.open(temp,'wx',0o600);try{await handle.writeFile(bytes);await handle.sync();}finally{await handle.close();}
+      const current=await safeStat(file);if(expected?!same(expected,current):!!current)throw Error('Destination changed during save.');if(expected){await fs.rename(temp,file);temp=null;}else{await fs.link(temp,file);await fs.unlink(temp);temp=null;}
+      const stat=await safeStat(file);if(token)projectPaths.set(token,{file,stat});else token=grant(file,stat);return {token,name:path.basename(file)};
+    }finally{if(temp)await fs.unlink(temp).catch(()=>{});operations.writes--;}
   });
   handle('studio-save',async ({format,bytes,metadata}={})=>{
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');

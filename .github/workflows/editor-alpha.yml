@@ -85,4 +85,11 @@ jobs:
       - if: runner.os == 'macOS'
         run: node scripts/prepare-mac-icon.mjs
       - run: pnpm pack
+      - run: node tests/editor-alpha-desktop.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-alpha-screenshot-${{ runner.os }}
+          path: test-results/editor-alpha.png
+          if-no-files-found: ignore
       # Build-only validation: do not distribute binary packages before license and store review.

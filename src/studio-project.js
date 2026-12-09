@@ -11,7 +11,7 @@ import {validTrack} from './studio-text-track.js';
 import {validLiquify} from './studio-liquify.js';
 import {validWarp} from './studio-warp.js';
 import {validCurves,validSelective,validEffects} from './studio-color-tools.js';
-import {validateDocumentMetadata} from './project-metadata.js';
+import {validateDocumentMetadata,validSourceMetadata} from './project-metadata.js';
 const MAX_BYTES=128*1024*1024;
 const bounded=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const integer=(v,min,max)=>Number.isInteger(v)&&bounded(v,min,max);
@@ -36,7 +36,7 @@ export function validateProject(p){
     if(!bool(l.clipToBelow)||!optional(l.group,g=>!!g&&str(g.id,80)&&str(g.name,80)))fail();
     if(l.gradient!==undefined&&(!['rect','ellipse','shape','path','text'].includes(l.type)||!validGradient(l.gradient)))fail();
     if(l.type==='image'){
-      if(!assetIds.has(l.image)||!optional(l.curves,validCurves)||!optional(l.selective,validSelective)||!optional(l.effects,validEffects)||!optional(l.warp,validWarp)||!optional(l.liquify,validLiquify))fail();
+      if(!optional(l.sourceMetadata,validSourceMetadata)||!assetIds.has(l.image)||!optional(l.curves,validCurves)||!optional(l.selective,validSelective)||!optional(l.effects,validEffects)||!optional(l.warp,validWarp)||!optional(l.liquify,validLiquify))fail();
       if(l.adjust!==undefined){if(!l.adjust||typeof l.adjust!=='object'||Array.isArray(l.adjust))fail();for(const [k,v] of Object.entries(l.adjust))if(!Object.hasOwn(ranges,k)||!bounded(v,...ranges[k]))fail();}
     }else{
       if(!hex(l.color)||!optional(l.stroke,hex)||!optional(l.strokeWidth,v=>bounded(v,0,100))||!optional(l.radius,v=>bounded(v,0,2000)))fail();
