@@ -51,12 +51,11 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
   handle('studio-save',async ({format,bytes,metadata}={})=>{
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
     if(!(bytes instanceof Uint8Array)||bytes.length<8||bytes.length>128*1024*1024)throw Error('Invalid artwork export.');
-    const b=Buffer.from(bytes),formats={png:['PNG image','png'],jpg:['JPEG image','jpg'],webp:['WebP image','webp'],ico:['Windows icon','ico'],svg:['SVG artwork','svg']};
-    if(!Object.hasOwn(formats,format))throw Error('Unsupported export format.');
-    const valid=format==='png'?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):format==='jpg'?b[0]===255&&b[1]===216:format==='webp'?b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP':format==='ico'?b[0]===0&&b[1]===0&&b[2]===1&&b[3]===0&&b.readUInt16LE(4)>0: b.toString('utf8',0,64).startsWith('<svg ');
-    if(!valid)throw Error('Artwork does not match the selected format.');
+    const b=Buffer.from(bytes),{exportFormats,validExport}=await import('./export-formats.mjs');
+    if(!validExport(format,b))throw Error('Artwork does not match a supported export format.');
+    const entry=exportFormats[format];if(metadata&&Object.keys(metadata).length&&!entry.metadata)throw Error('Metadata embedding is not supported for this format.');
     operations.writes++;
-    try{const [name,ext]=formats[format],target=await dialog.showSaveDialog(getWindow(),{title:'Export artwork',defaultPath:'Artwork.'+ext,filters:[{name,extensions:[ext]}]});
+    try{const {label:name,ext}=entry,target=await dialog.showSaveDialog(getWindow(),{title:'Export artwork',defaultPath:'Artwork.'+ext,filters:[{name,extensions:[ext]}]});
     if(target.canceled||!target.filePath)return false;
     if(path.extname(target.filePath).toLowerCase()!=='.'+ext)throw Error('Choose a '+ext.toUpperCase()+' filename.');
     const output=metadata&&Object.keys(metadata).length?embedExportMetadata(b,format,metadata):b;await fs.writeFile(target.filePath,output,{flag:'wx'});return true;}finally{operations.writes--;}

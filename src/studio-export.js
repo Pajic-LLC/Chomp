@@ -17,6 +17,10 @@ export const presets=[
   {id:'icon',label:'Windows app icon · ICO (7 sizes)',format:'ico'},
   {id:'favicon',label:'Website favicon · ICO (3 sizes)',format:'ico',sizes:[16,32,48]},
   {id:'vector',label:'Editable vector artwork · SVG',format:'svg'},
+  {id:'print',label:'Print image · TIFF',format:'tiff'},
+  {id:'avif-web',label:'Modern web image · AVIF',format:'avif',edge:1600,quality:.8},
+  {id:'mac-icon',label:'macOS app icon · ICNS',format:'icns'},
+  {id:'pdf',label:'Document artwork · PDF',format:'pdf'},
   {id:'custom',label:'Custom size and format',format:'png'}
 ];
 export function exportDimensions(p,w,h){

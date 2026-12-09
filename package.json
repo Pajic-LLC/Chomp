@@ -11,7 +11,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "node scripts/icons.mjs && vite build",
     "start": "electron .",
-    "test": "node --test tests/studio-*.test.cjs tests/vector-*.test.cjs tests/cxd.test.cjs tests/editor-export-metadata.test.cjs tests/cxd-integrity.test.cjs tests/trace-segmentation.test.cjs tests/psd-layer-model.test.cjs tests/trace-precision.test.cjs tests/pxd-package.test.cjs tests/cxd-recovery.test.cjs tests/about.test.cjs tests/chomp-pdf.test.cjs",
+    "test": "node --test tests/studio-*.test.cjs tests/vector-*.test.cjs tests/cxd.test.cjs tests/editor-export-metadata.test.cjs tests/cxd-integrity.test.cjs tests/trace-segmentation.test.cjs tests/psd-layer-model.test.cjs tests/trace-precision.test.cjs tests/pxd-package.test.cjs tests/cxd-recovery.test.cjs tests/about.test.cjs tests/chomp-pdf.test.cjs tests/artwork-encoders.test.cjs",
     "test:desktop": "node tests/desktop.cjs",
     "test:vector": "node tests/vector-desktop.cjs",
     "pack": "node scripts/icons.mjs && vite build && electron-builder --dir --publish never",
