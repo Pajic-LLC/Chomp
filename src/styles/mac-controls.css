@@ -348,3 +348,9 @@
  border-radius:0 20px 20px 0;
  position:relative;z-index:1;
 }
+
+/* Four layer actions replace the removed stacking arrows. Header add is a
+   plain glyph, not an extra material bubble. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-four{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+:root[data-product=editor][data-platform=darwin] .studio-layer-header .studio-new-layer{width:26px;height:26px;min-width:26px;min-height:26px;padding:4px;border:0;border-radius:50%;background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-layer-header .studio-new-layer:not([data-native-control]):hover{background:var(--studio-control-hover)}
