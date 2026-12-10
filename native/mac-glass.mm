@@ -136,13 +136,92 @@ static napi_value SetPanels(napi_env env,napi_callback_info info){
   }}return NapiBool(env,false);
 }
 
+// AppKit owns slider drawing and pointer tracking. DOM inputs remain the
+// editor's value/keyboard/accessibility authority and receive target actions.
+static char SlidersKey;
+@interface ChompNativeSlider : NSSlider
+@property(nonatomic,copy) NSString *chompID;
+@property(nonatomic,assign) BOOL chompTracking;
+@property(nonatomic,copy) void (^chompEvent)(ChompNativeSlider *,const char *);
+@end
+@implementation ChompNativeSlider
+- (BOOL)acceptsFirstResponder{return NO;}
+- (void)mouseDown:(NSEvent *)event {
+  if(!self.enabled)return;
+  self.chompTracking=YES;
+  if(self.chompEvent)self.chompEvent(self,"begin");
+  [super mouseDown:event];
+  self.chompTracking=NO;
+  if(self.chompEvent)self.chompEvent(self,"end");
+}
+@end
+@interface ChompSliderHost : NSView
+@property(nonatomic,assign) napi_env env;
+@property(nonatomic,assign) napi_ref callbackRef;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,ChompNativeSlider *> *sliders;
+- (void)emit:(ChompNativeSlider *)sender phase:(const char *)phase;
+@end
+@implementation ChompSliderHost
+- (NSView *)hitTest:(NSPoint)point {NSView *hit=[super hitTest:point];return hit==self?nil:hit;}
+- (void)sliderAction:(ChompNativeSlider *)sender{[self emit:sender phase:"input"];}
+- (void)emit:(ChompNativeSlider *)sender phase:(const char *)phase{
+ if(!self.callbackRef)return;
+ napi_handle_scope scope;if(napi_open_handle_scope(self.env,&scope)!=napi_ok)return;
+ napi_value cb,receiver,args[3],result;
+ if(napi_get_reference_value(self.env,self.callbackRef,&cb)==napi_ok&&napi_get_global(self.env,&receiver)==napi_ok){
+  napi_create_string_utf8(self.env,sender.chompID.UTF8String,NAPI_AUTO_LENGTH,&args[0]);
+  napi_create_double(self.env,sender.doubleValue,&args[1]);napi_create_string_utf8(self.env,phase,NAPI_AUTO_LENGTH,&args[2]);
+  napi_call_function(self.env,receiver,cb,3,args,&result);
+ }
+ napi_close_handle_scope(self.env,scope);
+}
+- (void)dealloc{if(_callbackRef)napi_delete_reference(_env,_callbackRef);}
+@end
+static napi_value SetSliders(napi_env env,napi_callback_info info){
+ if(!Supported()||![NSThread isMainThread])return NapiBool(env,false);
+ size_t argc=4;napi_value argv[4];napi_get_cb_info(env,info,&argc,argv,nullptr,nullptr);
+ if(argc<1)return NapiBool(env,false);void *data=nullptr;size_t len=0;bool isBuffer=false;
+ if(napi_is_buffer(env,argv[0],&isBuffer)!=napi_ok||!isBuffer||napi_get_buffer_info(env,argv[0],&data,&len)!=napi_ok||len!=sizeof(void *))return NapiBool(env,false);
+ void *pointer=nullptr;std::memcpy(&pointer,data,sizeof(pointer));if(!pointer)return NapiBool(env,false);
+ @autoreleasepool{if(@available(macOS 26.0,*)){
+  NSView *handle=(__bridge NSView *)pointer,*container=handle.window.contentView;if(!container)return NapiBool(env,false);
+  ChompSliderHost *host=objc_getAssociatedObject(container,&SlidersKey);
+  if(argc==1||NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency){[host removeFromSuperview];objc_setAssociatedObject(container,&SlidersKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);return NapiBool(env,false);}
+  bool isArray=false,dark=false;uint32_t count=0;napi_valuetype callbackType;
+  if(argc!=4||napi_is_array(env,argv[1],&isArray)!=napi_ok||!isArray||napi_get_array_length(env,argv[1],&count)!=napi_ok||count>96||napi_get_value_bool(env,argv[2],&dark)!=napi_ok||napi_typeof(env,argv[3],&callbackType)!=napi_ok||callbackType!=napi_function)return NapiBool(env,false);
+  NSMutableArray<NSDictionary *> *items=[NSMutableArray array];
+  for(uint32_t i=0;i<count;i++){
+   napi_value item,idValue,disabledValue;NSRect r;double low,high,value;bool disabled=false;char id[80];size_t written=0;
+   if(napi_get_element(env,argv[1],i,&item)!=napi_ok||!ReadRect(env,item,r)||!ReadNumber(env,item,"min",low)||!ReadNumber(env,item,"max",high)||!ReadNumber(env,item,"value",value)||high<=low||value<low||value>high||napi_get_named_property(env,item,"id",&idValue)!=napi_ok||napi_get_value_string_utf8(env,idValue,id,sizeof(id),&written)!=napi_ok||written==0||written>=sizeof(id)-1||napi_get_named_property(env,item,"disabled",&disabledValue)!=napi_ok||napi_get_value_bool(env,disabledValue,&disabled)!=napi_ok)return NapiBool(env,false);
+   NSString *key=[NSString stringWithUTF8String:id];if(!key)return NapiBool(env,false);
+   [items addObject:@{@"id":key,@"frame":[NSValue valueWithRect:ConvertWebRect(handle,container,r)],@"min":@(low),@"max":@(high),@"value":@(value),@"disabled":@(disabled)}];
+  }
+  if(!host){
+   host=[[ChompSliderHost alloc]initWithFrame:container.bounds];host.env=env;host.sliders=[NSMutableDictionary dictionary];napi_ref callbackRef=nullptr;
+   if(napi_create_reference(env,argv[3],1,&callbackRef)!=napi_ok)return NapiBool(env,false);host.callbackRef=callbackRef;
+   host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[container addSubview:host positioned:NSWindowAbove relativeTo:nil];objc_setAssociatedObject(container,&SlidersKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  }
+  host.frame=container.bounds;host.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];
+  NSMutableSet<NSString *> *wanted=[NSMutableSet set];NSColor *tint=dark?[NSColor colorWithSRGBRed:53.0/255 green:210.0/255 blue:182.0/255 alpha:1]:[NSColor colorWithSRGBRed:0 green:123.0/255 blue:104.0/255 alpha:1];
+  for(NSDictionary *item in items){
+   NSString *key=item[@"id"];[wanted addObject:key];ChompNativeSlider *slider=host.sliders[key];
+   if(!slider){slider=[[ChompNativeSlider alloc]initWithFrame:NSZeroRect];slider.chompID=key;slider.continuous=YES;slider.controlSize=NSControlSizeRegular;slider.target=host;slider.action=@selector(sliderAction:);slider.accessibilityElement=NO;__weak ChompSliderHost *weakHost=host;slider.chompEvent=^(ChompNativeSlider *sender,const char *phase){[weakHost emit:sender phase:phase];};host.sliders[key]=slider;[host addSubview:slider];}
+   if(slider.chompTracking)continue;
+   slider.frame=[host convertRect:[item[@"frame"] rectValue] fromView:container];slider.minValue=[item[@"min"] doubleValue];slider.maxValue=[item[@"max"] doubleValue];slider.doubleValue=[item[@"value"] doubleValue];slider.enabled=![item[@"disabled"] boolValue];slider.trackFillColor=tint;
+  }
+  for(NSString *key in host.sliders.allKeys)if(![wanted containsObject:key]&&!host.sliders[key].chompTracking){[host.sliders[key] removeFromSuperview];[host.sliders removeObjectForKey:key];}
+  return NapiBool(env,true);
+ }}return NapiBool(env,false);
+}
+
 NAPI_MODULE_INIT() {
   napi_property_descriptor properties[]={
     {"isSupported",nullptr,IsSupported,nullptr,nullptr,nullptr,napi_default,nullptr},
     {"apply",nullptr,Apply,nullptr,nullptr,nullptr,napi_default,nullptr},
     {"setLoupe",nullptr,SetLoupe,nullptr,nullptr,nullptr,napi_default,nullptr},
-    {"setPanels",nullptr,SetPanels,nullptr,nullptr,nullptr,napi_default,nullptr}
+    {"setPanels",nullptr,SetPanels,nullptr,nullptr,nullptr,napi_default,nullptr},
+    {"setSliders",nullptr,SetSliders,nullptr,nullptr,nullptr,napi_default,nullptr}
   };
-  napi_define_properties(env,exports,4,properties);
+  napi_define_properties(env,exports,5,properties);
   return exports;
 }
