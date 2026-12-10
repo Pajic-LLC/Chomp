@@ -5,7 +5,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export function retouchSegment(data,original,coverage,w,h,a,b,{mode,radius=16,strength=.5,hardness=.55,selection=null,color=[0,0,0,255]}={}){
  if(!retouchTools.includes(mode)||!Number.isFinite(radius)||!a.every(Number.isFinite)||!b.every(Number.isFinite))return {changed:0,x:0,y:0,width:0,height:0};
  radius=clamp(radius,.5,256);strength=clamp(strength,0,1);hardness=clamp(hardness,0,1);
- const pixel=mode==='pixel-paint',smudge=mode==='smudge',local=mode==='soften'||mode==='sharpen',dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),len2=len*len;
+ const pixel=mode==='pixel-paint',smudge=mode==='smudge',local=mode==='soften'||mode==='sharpen';if(pixel){const offset=Math.round(radius*2)%2===0?.5:0;a=[a[0]+offset,a[1]+offset];b=[b[0]+offset,b[1]+offset];}const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),len2=len*len;
  if(smudge&&len<.01)return {changed:0,x:0,y:0,width:0,height:0};
  const extent=pixel?radius*1.42:radius,x0=clamp(Math.floor(Math.min(a[0],b[0])-extent),0,w),y0=clamp(Math.floor(Math.min(a[1],b[1])-extent),0,h),x1=clamp(Math.ceil(Math.max(a[0],b[0])+extent),0,w),y1=clamp(Math.ceil(Math.max(a[1],b[1])+extent),0,h);
  let changed=0;
@@ -14,7 +14,7 @@ export function retouchSegment(data,original,coverage,w,h,a,b,{mode,radius=16,st
   const i=y*w+x,p=i*4;if(selection&&!selection[i])continue;
   const t=len2?clamp(((x+.5-a[0])*dx+(y+.5-a[1])*dy)/len2,0,1):0;
   const ex=x+.5-a[0]-t*dx,ey=y+.5-a[1]-t*dy,dist=pixel?Math.max(Math.abs(ex),Math.abs(ey)):Math.hypot(ex,ey);
-  if(dist>radius)continue;
+  if(pixel?dist>=radius&&!(radius===.5&&dist===0):dist>radius)continue;
   // Hard square blocks for pixel art; smooth falloff for photographic tools.
   const falloff=pixel||dist<=radius*hardness?1:clamp((radius-dist)/Math.max(.001,radius*(1-hardness)),0,1);
   const amount=Math.round(255*strength*falloff);if(!amount||amount<=coverage[i])continue;
