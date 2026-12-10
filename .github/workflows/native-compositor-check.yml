@@ -1,0 +1,29 @@
+name: Native compositor regression
+on:
+  push:
+    branches: ['fix/editor-updater-version-compatibility']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-compositor-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-regression:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Compile native AppKit bridge for both architectures
+        run: node scripts/prepare-mac-glass.mjs
