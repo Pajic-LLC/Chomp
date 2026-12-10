@@ -189,3 +189,12 @@
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome button{min-width:116px;padding:8px 12px;white-space:nowrap;border-radius:999px}
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--studio-active);color:var(--studio-active-ink)}
 @media(max-width:800px){:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:170px minmax(0,1fr)}:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{padding:12px}}
+
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-actions,.studio-inline,.studio-zoom-controls) button.studio-icon-button:not([data-native-control]):not([hidden]){background:transparent!important;border:0!important;box-shadow:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-actions,.studio-inline,.studio-zoom-controls) button.studio-icon-button[aria-pressed=true]:not([data-native-control]):not([hidden]){background:var(--studio-selection)!important;color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-fields label{min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-inline{gap:4px;justify-content:space-between}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-inline button{min-width:32px;flex:1 0 auto;white-space:nowrap;padding:5px 7px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-remove-bg{width:100%;white-space:normal;line-height:1.25}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-nav button[aria-current=true]{background:var(--studio-selection);color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details .new-doc-orientation button[aria-pressed=true]{background:var(--studio-selection);color:var(--accent-ink)}

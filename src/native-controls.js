@@ -8,8 +8,8 @@ export function buttonPresentation(el){
  // The glass rail/group is the material. Its children are glyph controls,
  // not a collection of separate glass surfaces.
  if(el.closest?.('.studio-tool-grid'))return 'tool';
- if(el.closest?.('.studio-new-presets,.new-doc-nav,.preferences-nav'))return null;
- if(el.id!=='s-export'&&!el.classList?.contains('primary')&&el.id!=='editor-update-indicator'&&el.querySelector?.('svg')&&el.closest?.('.studio-file-group,.studio-header-actions,.studio-zoom-controls,.studio-layer-actions,.studio-inline,.studio-transform'))return 'toolbar';
+ if(el.closest?.('.studio-new-presets,.new-doc-nav,.preferences-nav')||['s-new-landscape','s-new-portrait'].includes(el.id))return null;
+ if(el.id!=='s-export'&&!el.classList?.contains('primary')&&el.id!=='editor-update-indicator'&&(el.querySelector?.('svg')&&el.closest?.('.studio-file-group,.studio-header-actions,.studio-layer-actions,.studio-inline,.studio-transform')||el.closest?.('.studio-zoom-controls,#s-photo .studio-inline')))return 'toolbar';
  return 'button';
 }
 export function controlKind(el){

@@ -109,7 +109,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
       b.bezelStyle=sidebar&&!selected?NSBezelStyleAccessoryBar:NSBezelStyleGlass;
       b.bordered=!sidebar||selected;
       b.borderShape=iconOnly&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;
-      BOOL primary=[d[@"primary"] boolValue];b.bezelColor=primary?teal:nil;b.contentTintColor=primary?(dark?ControlColor(@"#102b25"):NSColor.whiteColor):selected?teal:nil;
+      BOOL primary=[d[@"primary"] boolValue];b.tintProminence=primary?NSTintProminencePrimary:NSTintProminenceAutomatic;b.bezelColor=primary?teal:nil;b.contentTintColor=primary?(dark?ControlColor(@"#102b25"):NSColor.whiteColor):selected?teal:nil;
      }
      if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);[image setTemplate:YES];b.image=image;b.imagePosition=iconOnly?NSImageOnly:NSImageLeft;}}
    }else if([view isKindOfClass:NSSwitch.class]){[(NSSwitch *)view setContinuous:NO];[(NSSwitch *)view setState:[d[@"selected"] boolValue]?NSControlStateValueOn:NSControlStateValueOff];}
