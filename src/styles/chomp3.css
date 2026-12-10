@@ -1,61 +1,274 @@
-/* Chomp 3 — canvas-first, platform-adaptive. AppKit material remains native. */
-:root[data-product=editor]{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bg:#e9e9ed;--surface:#f9f9fa;--ink:#26262b;--muted:#6d6d76;--line:#d4d4db;--raised:#eeeeF2;--soft:#e4e1ff;--accent:#6b5ce5;--accent-ink:#5b4acd;--checker:#dedee3}
-:root[data-product=editor][data-theme=dark]{--bg:#1b1b20;--surface:#29292f;--ink:#f2f2f5;--muted:#a6a6af;--line:#414149;--raised:#34343c;--soft:#383353;--accent:#9b90ff;--accent-ink:#b7adff;--checker:#33333a}
+/* Chomp standalone editor — artwork-first presentation.
+   Geometry, tool behavior and movable-panel constraints remain in editor.css.
+   One product material system; no unscreened transparent control surfaces. */
+:root[data-product=editor]{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --bg:#e8e8ec;--surface:#f7f7fa;--raised:#e9e9ef;--ink:#24242b;--muted:#53535f;--faint:#64646f;--line:#d0d0d9;--soft:#dcefe9;--accent:#00aa91;--accent-ink:#006b5a;
+  --checker:#dedee5;--studio-pasteboard:#d5d5dc;--studio-check-a:#eeeeF2;--studio-check-b:#dedee5;--studio-ruler-material:rgba(232,232,237,.82);--studio-ruler-tick:#666671;--studio-ruler-label:#41414b;
+  --studio-glass:rgba(249,249,252,.87);--studio-native-tint:rgba(249,249,252,.24);--studio-control:rgba(35,35,50,.07);
+  --studio-control-hover:rgba(35,35,50,.12);--studio-edge:rgba(43,43,65,.16);--studio-highlight:rgba(255,255,255,.76);--studio-shadow:0 8px 28px rgba(25,25,40,.15),0 1px 3px rgba(25,25,40,.1);
+  --studio-active:#007b68;--studio-active-ink:#ffffff;--studio-selection:rgba(0,170,145,.16);
+}
+:root[data-product=editor][data-theme=dark]{
+  --bg:#1c1c20;--surface:#29292f;--raised:#35353e;--ink:#f5f5f8;--muted:#c5c5ce;--faint:#aaaab6;--line:#484851;--soft:#203c38;--accent:#35d2b6;--accent-ink:#48dcc1;
+  --checker:#34343c;--studio-pasteboard:#24242a;--studio-check-a:#41414a;--studio-check-b:#36363e;--studio-ruler-material:rgba(32,32,38,.82);--studio-ruler-tick:#b0b0bc;--studio-ruler-label:#e1e1e9;
+  --studio-glass:rgba(30,30,37,.82);--studio-native-tint:rgba(24,24,31,.30);--studio-control:rgba(255,255,255,.09);
+  --studio-control-hover:rgba(255,255,255,.15);--studio-edge:rgba(255,255,255,.15);--studio-highlight:rgba(255,255,255,.12);--studio-shadow:0 8px 28px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.24);
+  --studio-active:#35d2b6;--studio-active-ink:#102b25;--studio-selection:rgba(53,210,182,.20);
+}
 :root[data-product=editor] .app-shell{display:flex!important;grid-template-columns:none!important;flex:1;min-height:0}
 :root[data-product=editor] .app-shell>main{flex:1;min-width:0;width:100%;min-height:0}
-:root[data-product=editor] .chomp-titlebar{height:34px;border:0;padding-right:100px;gap:12px}
+:root[data-product=editor] .chomp-titlebar{height:32px;border:0;padding-right:100px;gap:12px;background:var(--bg);color:var(--ink)}
 :root[data-product=editor][data-platform=darwin] .chomp-titlebar{padding-left:88px;padding-right:14px}
-.chomp-wordmark{font-size:13px;font-weight:700;letter-spacing:-.3px}
+.chomp-wordmark{font-size:13px;font-weight:650;letter-spacing:-.2px}
 #editor-status{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:root[data-product=editor] #updates-open{margin-left:auto;-webkit-app-region:no-drag;app-region:no-drag;border:0;background:transparent;color:var(--muted);padding:4px 10px;border-radius:8px}
 :root[data-product=editor] #s-nav-toggle{display:none!important}
-:root[data-product=editor] .studio-header{padding:7px 12px;min-height:48px}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-header{min-height:42px;padding:5px 12px;gap:9px;background:var(--bg);color:var(--ink);border:0}
 :root[data-product=editor] .studio-header h2{display:none}
-:root[data-product=editor] .studio-header>div:first-child{max-width:180px;min-width:110px}
-:root[data-product=editor] .studio-document-title{font-size:13px;font-weight:600;color:var(--ink)}
-:root[data-product=editor] .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){border-radius:22px;padding-top:10px}
-:root[data-product=editor] .studio-workspace .studio-body>.studio-tools{border-radius:22px;padding:5px}
-:root[data-product=editor] .studio-workspace .studio-layer-row{min-height:46px;border-radius:10px}
-:root[data-product=editor] .studio-workspace .studio-layer-row[aria-pressed=true]{background:var(--soft);color:var(--ink)}
-:root[data-product=editor] .studio-workspace .studio-layer-row[aria-pressed=true] small{color:var(--muted)}
-:root[data-product=editor] .studio-workspace .studio-header button.studio-icon-button{min-width:31px;min-height:31px}
-:root[data-product=editor] .studio-workspace .studio-file-group,:root[data-product=editor] .studio-workspace .studio-header-actions{border-radius:20px}
-:root[data-product=editor]:not([data-platform=darwin]) .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){backdrop-filter:none;background:var(--surface)}
-:root[data-product=editor] .studio-workspace[data-native-panels=true] [data-native-glass-panel]{background:transparent!important;box-shadow:none!important}
-.project-metadata-dialog .extras-body{display:grid;gap:12px}.project-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.project-meta-grid label{display:grid;gap:5px}.project-meta-grid :is(input,textarea){width:100%;min-width:0}.project-meta-grid .wide{grid-column:1/-1}.export-meta-options{display:grid;gap:8px}
-@media(prefers-reduced-transparency:reduce){:root[data-product=editor] .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){background:var(--surface);backdrop-filter:none}}
-
-.project-metadata-dialog [data-source-list]{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:6px 14px;margin:12px 0}.project-metadata-dialog [data-source-list] dd{margin:0;overflow-wrap:anywhere}.project-metadata-dialog [data-source-list] dt{color:var(--muted)}
-:root[data-product=editor] .studio-welcome{padding:24px;border:0;background:none;box-shadow:none;max-width:360px;text-align:center}:root[data-product=editor] .studio-welcome strong{font-size:27px;letter-spacing:-.8px;font-weight:650}:root[data-product=editor] .studio-welcome p{line-height:1.5;color:var(--muted);margin:12px 0 20px}
-
-/* Second pass: document-centric controls, calmer hierarchy and live layer thumbnails. */
-:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-header{padding:7px 14px;gap:8px;min-height:47px;background:var(--bg)}
 :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-header>div:first-child{display:block;min-width:0;max-width:180px;flex:1 1 100px}
-:root[data-product=editor] .studio-document-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:root[data-product=editor] .studio-workspace .studio-file-group,:root[data-product=editor] .studio-workspace .studio-header-actions{padding:3px;gap:2px;border-radius:22px}
-.studio-view-buttons{display:flex;align-items:center;gap:2px;border-right:1px solid var(--line);padding-right:4px;margin-right:3px}
-.studio-workspace.studio-canvas-only .studio-view-buttons{display:none}
-:root[data-product=editor] .studio-workspace .studio-body>:is(.studio-layers-panel,.studio-inspector){padding:12px 11px 10px;gap:9px}
-:root[data-product=editor] .studio-workspace .studio-body>.studio-tools{padding:5px 4px;align-self:start;max-height:calc(100% - var(--studio-dock-height,36px) - 20px)}
-:root[data-product=editor] .studio-workspace .studio-tool-grid button:is([data-tool],[data-toolbar-command]){border-radius:12px}
-:root[data-product=editor] .studio-workspace .studio-layer-glyph{width:34px;height:34px;flex:0 0 34px;border-radius:7px;overflow:hidden;background:var(--raised);border:1px solid var(--line)}
-.studio-layer-preview img{width:100%;height:100%;object-fit:contain}
-.studio-vector-preview{background:var(--surface)!important}
+:root[data-product=editor] .studio-document-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--ink)}
+:root[data-product=editor] .studio-workspace :is(.studio-file-group,.studio-header-actions){padding:3px;gap:2px;border-radius:13px;background:var(--studio-control);box-shadow:inset 0 0 0 1px var(--studio-edge)}
+:root[data-product=editor] .studio-workspace .studio-header button.studio-icon-button:not([hidden]){min-width:31px;min-height:31px;border-radius:9px!important;color:var(--ink)}
+:root[data-product=editor] .studio-workspace .studio-header button.studio-icon-button:hover{background:var(--studio-control-hover)!important}
+:root[data-product=editor] .studio-workspace .studio-header button.studio-icon-button[aria-pressed=true]{background:var(--studio-selection)!important;color:var(--accent-ink)}
+:root[data-product=editor] .studio-workspace #s-export:not([hidden]){background:var(--studio-active)!important;color:var(--studio-active-ink)!important;border-radius:9px!important}
+.studio-view-buttons{display:flex;align-items:center;gap:2px;border-right:1px solid var(--studio-edge);padding-right:4px;margin-right:3px}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-viewport,:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-board{background:var(--studio-pasteboard)}
+/* Checker belongs to the artwork only, not the pasteboard or overlay canvases. */
+:root[data-product=editor] .studio-workspace .studio-stage>.studio-canvas-wrap>canvas[aria-label="Artwork canvas"]{background:repeating-conic-gradient(var(--studio-check-a) 0% 25%,var(--studio-check-b) 0% 50%) 50%/16px 16px;box-shadow:none}
+:root[data-product=editor] .studio-workspace[data-checker=light] .studio-stage>.studio-canvas-wrap>canvas[aria-label="Artwork canvas"]{background:#fff}
+:root[data-product=editor] .studio-workspace[data-checker=dark] .studio-stage>.studio-canvas-wrap>canvas[aria-label="Artwork canvas"]{background:#30353b}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-canvas-wrap{outline:1px solid var(--studio-edge);box-shadow:0 4px 22px #0003}
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-native-panels=true] .studio-viewport{background:transparent}
+:root[data-product=editor] .studio-workspace .studio-document-dock{min-height:30px;height:30px;background:var(--bg);border-bottom:1px solid var(--studio-edge)}
+:root[data-product=editor] .studio-workspace .studio-document-tab{margin:2px 3px;border:0;border-radius:7px;font-size:12px}
+:root[data-product=editor] .studio-workspace .studio-document-tab.is-active{background:var(--studio-control-hover);color:var(--ink)}
+:root[data-product=editor] .studio-workspace .studio-document-tab.is-active::after{height:2px;left:8px;right:8px;border-radius:2px}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){
+  color:var(--ink);background:var(--studio-glass);border:1px solid var(--studio-edge);border-radius:13px;box-shadow:var(--studio-shadow),inset 0 1px 0 var(--studio-highlight);
+  backdrop-filter:blur(28px) saturate(135%);-webkit-backdrop-filter:blur(28px) saturate(135%);
+}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector){padding:11px 10px 10px;gap:10px}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{padding:5px 4px;align-self:start;max-height:calc(100% - var(--studio-dock-height,36px) - 20px);border-radius:13px}
+:root[data-product=editor] .studio-workspace .studio-body :is(.studio-layer-header,.studio-panel-heading,.studio-properties-header) h3{font-size:13px;font-weight:650;letter-spacing:-.1px;color:var(--ink)}
+:root[data-product=editor] .studio-workspace :is(.studio-layer-header,.studio-panel-heading) small{font-size:11px;color:var(--muted)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout :is(.studio-layers-panel,.studio-inspector) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select){background:var(--studio-control);border:1px solid var(--studio-edge);color:var(--ink);border-radius:7px;min-height:26px}
+:root[data-product=editor] .studio-workspace input::placeholder{color:var(--muted);opacity:1}
+:root[data-product=editor] .studio-workspace :is(.studio-layer-row,.studio-inspector button,.studio-tool-grid button){color:var(--ink)}
+:root[data-product=editor] .studio-workspace .studio-layer-row{min-height:44px;border-radius:8px;border:1px solid transparent}
+:root[data-product=editor] .studio-workspace .studio-layer-row:hover{background:var(--studio-control)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-layer-row[aria-pressed=true]{background:var(--studio-selection);border:1px solid var(--studio-edge);color:var(--ink)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-layer-row[aria-pressed=true] small{color:var(--muted)}
+:root[data-product=editor] .studio-workspace .studio-layer-glyph{width:32px;height:32px;flex:0 0 32px;border-radius:5px;overflow:hidden;background:var(--studio-control);border:1px solid var(--studio-edge)}
 :root[data-product=editor] .studio-layer-label strong{font-size:12px;font-weight:600}
-:root[data-product=editor] .studio-layer-label small{font-size:10px}
-.studio-inspector-modes{display:flex;gap:2px;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--ink) 7%,transparent);flex:none}
-.studio-inspector-modes button{flex:1;min-width:0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;padding:6px 3px}
-.studio-inspector-modes button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #0002}
-.studio-inspector[data-inspector-mode=layer]>.studio-options,.studio-inspector[data-inspector-mode=tool]>#s-properties,.studio-inspector[data-inspector-mode=tool]>#s-no-selection{display:none!important}
-:root[data-product=editor] .studio-inspector #s-properties details{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0}
+:root[data-product=editor] .studio-layer-label small{font-size:11px;color:var(--muted)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout :is(#s-layer-empty,#s-no-selection){color:var(--muted);font-size:12px;line-height:1.5}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]){color:var(--ink);border-radius:8px;background:transparent;border:1px solid transparent}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:hover:not(:disabled){background:var(--studio-control-hover)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button[aria-pressed=true]:not([hidden]){background:var(--studio-active);color:var(--studio-active-ink);border-color:transparent}
+:root[data-product=editor] .studio-workspace .studio-tool-grid svg{width:19px;height:19px}
+:root[data-product=editor] .studio-workspace button:disabled{opacity:.55}
+:root[data-product=editor] .studio-workspace :is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.studio-inspector-modes{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--studio-control);flex:none}
+.studio-inspector-modes button{flex:1;min-width:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;padding:6px 3px}
+:root[data-product=editor] .studio-inspector-modes button[aria-pressed=true]{background:var(--studio-control-hover);color:var(--ink);box-shadow:0 1px 3px #0002}
+:root[data-product=editor] .studio-inspector #s-properties details{border:0;border-top:1px solid var(--studio-edge);border-radius:0;background:none;padding:10px 0}
 :root[data-product=editor] .studio-inspector #s-properties summary{font-size:12px;font-weight:650;padding:4px 0}
-:root[data-product=editor] .studio-inspector #s-properties input[type=range]{accent-color:var(--accent)}
+:root[data-product=editor] .studio-inspector input[type=range]{accent-color:var(--accent)}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-zoom-controls{background:var(--surface);border-color:var(--studio-edge);border-radius:9px}
+/* Rulers are quiet canvas overlays, not hard opaque strips. Their ends taper
+   into the adjacent workspace; the joined corner retains the same material. */
+:root[data-product=editor] .studio-workspace :is(.studio-ruler,.studio-ruler-corner){
+  background:var(--studio-ruler-material);color:var(--studio-ruler-label);border:0;
+  backdrop-filter:blur(16px) saturate(115%);-webkit-backdrop-filter:blur(16px) saturate(115%);
+}
+:root[data-product=editor] .studio-workspace .studio-ruler-top{
+  height:var(--studio-ruler-size,20px);border-radius:0 6px 0 0;
+  box-shadow:inset 0 -1px 0 var(--studio-edge);
+  mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 12px),transparent 100%);
+}
+:root[data-product=editor] .studio-workspace .studio-ruler-left{
+  width:var(--studio-ruler-size,20px);border-radius:0 0 0 6px;
+  box-shadow:inset -1px 0 0 var(--studio-edge);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 12px),transparent 100%);
+}
+:root[data-product=editor] .studio-workspace .studio-ruler-corner{
+  width:var(--studio-ruler-size,20px);height:var(--studio-ruler-size,20px);
+  border-radius:6px 0 0 0;font-size:10px;font-weight:550;
+}
+:root[data-product=editor] .studio-workspace .studio-guide-marker{width:9px;height:9px;border-radius:3px;box-shadow:0 0 0 1px var(--studio-edge)}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-product=editor] .studio-workspace :is(.studio-ruler,.studio-ruler-corner){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;mask-image:none}
+}
+/* Native glass still supplies refraction. DOM controls need a bounded tint because
+   they do not participate in AppKit vibrancy. The tint also matches drag fallback. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-native-panels=true] :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools,.studio-zoom-controls)[data-native-glass-panel]{
+  background:var(--studio-native-tint)!important;color:var(--ink);border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+:root[data-product=editor] .studio-workspace[data-native-panels=true] .studio-header{background:transparent}
+:root[data-product=editor]:not([data-platform=darwin]) .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-product=editor] .studio-welcome{padding:24px;border:0;background:none;box-shadow:none;max-width:360px;text-align:center}
+:root[data-product=editor] .studio-welcome strong{font-size:27px;letter-spacing:-.8px;font-weight:650}
+:root[data-product=editor] .studio-welcome p{line-height:1.5;color:var(--muted);margin:12px 0 20px}
 :root[data-product=editor] .studio-workspace .studio-welcome>div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 :root[data-product=editor] .studio-welcome small{display:block;margin-top:18px;color:var(--muted);font-size:11px}
-:root[data-product=editor] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--accent);color:white;border-color:transparent}
-:root[data-product=editor][data-theme=dark] .studio-workspace .studio-welcome [data-welcome=new]{color:#18151f}
-:root[data-product=editor] .studio-workspace[data-native-panels=true] .studio-header{background:transparent}
-
+:root[data-product=editor] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--studio-active);color:var(--studio-active-ink);border-color:transparent}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools),
+  :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-native-panels=true] :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools,.studio-zoom-controls)[data-native-glass-panel]{background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+.project-metadata-dialog .extras-body{display:grid;gap:12px}.project-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.project-meta-grid label{display:grid;gap:5px}.project-meta-grid :is(input,textarea){width:100%;min-width:0}.project-meta-grid .wide{grid-column:1/-1}.export-meta-options{display:grid;gap:8px}
+.project-metadata-dialog [data-source-list]{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:6px 14px;margin:12px 0}.project-metadata-dialog [data-source-list] dd{margin:0;overflow-wrap:anywhere}.project-metadata-dialog [data-source-list] dt{color:var(--muted)}
+.studio-workspace.studio-canvas-only .studio-view-buttons{display:none}
+.studio-layer-preview img{width:100%;height:100%;object-fit:contain}
+.studio-vector-preview{background:var(--surface)!important}
+.studio-inspector[data-inspector-mode=layer]>.studio-options,.studio-inspector[data-inspector-mode=tool]>#s-properties,.studio-inspector[data-inspector-mode=tool]>#s-no-selection{display:none!important}
 .studio-board,.studio-board canvas{touch-action:none}.studio-pencil-options{padding:8px 0;border-top:1px solid var(--line);width:100%;flex:none}.studio-pencil-options summary{cursor:pointer;font-size:12px;font-weight:600;margin-bottom:6px}.studio-pencil-options label{margin:5px 0}.studio-pencil-options small{display:block;color:var(--muted);line-height:1.4}
-
 .studio-node-controls{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex:none}.studio-node-controls[hidden]{display:none!important}.studio-node-controls small{color:var(--muted);font-size:11px;line-height:1.4}.studio-node-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.studio-node-controls button{font-size:11px;min-height:28px;border-radius:8px}.studio-node-controls button:disabled{opacity:.4}
+
+/* macOS Tahoe: concentric container geometry, continuous visual hierarchy.
+   Keep neutral materials around artwork. Brand tint is reserved for selection and primary action. */
+:root[data-product=editor][data-platform=darwin]{
+  --mac-panel-radius:22px;--mac-panel-inset:8px;--mac-inner-radius:calc(var(--mac-panel-radius) - var(--mac-panel-inset));--mac-capsule:999px;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector){
+  border-radius:var(--mac-panel-radius);padding:var(--mac-panel-inset);
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{border-radius:var(--mac-capsule);padding:8px 5px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools.studio-toolbar-expanded{border-radius:var(--mac-panel-radius)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-file-group,.studio-header-actions){border-radius:var(--mac-capsule);padding:3px;flex-wrap:nowrap}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header button.studio-icon-button:not([hidden]),
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-export:not([hidden]){border-radius:var(--mac-capsule)!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]){border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid.studio-toolbar-labels button:not([hidden]){border-radius:var(--mac-inner-radius)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-row,
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout :is(.studio-layers-panel,.studio-inspector) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select){border-radius:var(--mac-inner-radius)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-inspector-modes,.studio-inspector-modes button,.studio-select-modes,.studio-select-modes button,.studio-zoom-controls,.studio-document-tab){border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab.is-active::after{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-glyph{border-radius:8px}
+:root[data-product=editor][data-platform=darwin] :is(.mac-settings-overlay,.chomp-dialog){border-radius:var(--mac-panel-radius)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-card{border-radius:var(--mac-inner-radius)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button{border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] :is(.mac-settings-overlay,.chomp-dialog,.studio-welcome) :is(.button,select,input[type=search]){border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav input[type=search]{border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .editor-update-symbol{border-radius:50%}
+
+/* macOS composition: no opaque web root behind the native AppKit material.
+   Clip only the artwork and header to reveal AppKit; keep DOM controls live. */
+:root[data-product=editor][data-platform=darwin][data-glass=native]:has(.studio-workspace[data-native-panels=true]:not([hidden])),
+:root[data-product=editor][data-platform=darwin][data-glass=native]:has(.studio-workspace[data-native-panels=true]:not([hidden])) :is(body,#app,.app-shell,.studio-workspace,.studio-body,.studio-viewport){background:transparent!important}
+:root[data-product=editor][data-platform=darwin] .chomp-titlebar{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header{
+  min-height:48px;padding:6px 10px 6px 88px;gap:8px;flex-wrap:nowrap;app-region:drag;-webkit-app-region:drag;
+}
+:root[data-product=editor][data-platform=darwin] .studio-header .studio-file-actions{order:-1;flex:none}
+:root[data-product=editor][data-platform=darwin] .studio-header :is(button,.studio-file-group,.studio-header-actions){app-region:no-drag;-webkit-app-region:no-drag}
+:root[data-product=editor][data-platform=darwin] .studio-header :is(.studio-file-group,.studio-header-actions){border:1px solid var(--studio-edge);box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){border-color:transparent;box-shadow:0 4px 20px #0002;margin-bottom:8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-row[aria-pressed=true]{border-color:transparent}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-inspector,.studio-layers-panel) :is(button,input:not([type=range]):not([type=color]):not([type=checkbox]),select){border-color:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-glyph{border:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-dock{background:transparent;border:0;padding:2px 8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace[data-single-document=true] .studio-document-dock{display:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-viewport>.studio-zoom-controls{
+ position:absolute;bottom:10px;left:calc(50% + (var(--studio-overlay-left,0px) - var(--studio-overlay-right,0px))/2);transform:translateX(-50%);z-index:3;
+ width:max-content;max-width:max(0px,calc(100% - var(--studio-overlay-left,0px) - var(--studio-overlay-right,0px) - 20px));margin:0;min-height:34px;padding:5px 10px;flex-wrap:nowrap;border:0;
+ border-radius:999px;background:var(--studio-glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:0 3px 14px #0002;
+}
+:root[data-product=editor][data-platform=darwin] .studio-zoom-controls .studio-view-spacer{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-zoom-controls :is(button,input){border-radius:999px;border-color:transparent;background:var(--studio-control)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-ruler{box-shadow:none;background:color-mix(in srgb,var(--surface) 38%,transparent)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-ruler-corner{background:color-mix(in srgb,var(--surface) 38%,transparent)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace[data-native-panels=true] [data-native-glass-panel]{text-shadow:0 1px 2px rgba(0,0,0,.13)}
+:root[data-product=editor][data-platform=darwin][data-theme=dark] .studio-workspace[data-native-panels=true] [data-native-glass-panel]{text-shadow:0 1px 3px rgba(0,0,0,.42)}
+@media(prefers-reduced-transparency:reduce){
+ :root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-ruler,.studio-ruler-corner,.studio-zoom-controls){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab{background:var(--studio-control);border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab.is-active{background:var(--studio-control-hover)}
+
+/* Native-feeling panels: drag the heading or unused chrome, not a visible handle.
+   Object properties stay with the selection; tool and color controls stay right. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace [data-panel-drag-surface]{-webkit-app-region:no-drag;app-region:no-drag}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-header,.studio-panel-heading)[data-panel-drag-surface]{cursor:default;user-select:none;touch-action:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-panel-grip,
+:root[data-product=editor][data-platform=darwin] .toolbar-reorder-grip{display:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layer-details{flex:0 1 auto;min-height:0;max-height:66%;overflow:auto;border:0;border-top:1px solid var(--studio-edge);padding-top:8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layers{flex:1 1 120px;min-height:64px;overflow:auto}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details>summary{font-size:12px;font-weight:650;cursor:pointer;color:var(--ink);padding:5px 0 8px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties:not([hidden]){display:grid;gap:9px;min-width:0;max-width:100%}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details .studio-properties-header h3{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details .studio-properties-header{justify-content:flex-end}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties label{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties :is(input,select,textarea,button){max-width:100%;min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties details{border:0;border-top:1px solid var(--studio-edge);padding:8px 0;background:none}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties details[open]{display:grid;gap:8px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties summary{font-size:12px;font-weight:600;cursor:pointer;margin-bottom:5px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties button{border:0;background:var(--studio-control);color:var(--ink);padding:5px 7px;border-radius:999px;font-size:11px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties button:hover{background:var(--studio-control-hover)}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties button[aria-pressed=true]{background:var(--studio-selection);color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-inspector>#s-photo{border:0;background:var(--studio-control);border-radius:var(--mac-inner-radius);padding:10px;flex:none}
+:root[data-product=editor][data-platform=darwin] .studio-inspector>#s-photo[open]{display:grid;gap:10px}
+:root[data-product=editor][data-platform=darwin] .studio-inspector>#s-photo summary{font-size:12px;font-weight:650}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel #s-no-selection{font-size:12px;color:var(--muted)}
+
+/* Alpha 5: stable unified toolbar and spacious Mac control layout. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header{
+ display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;grid-template-rows:44px;align-items:center;gap:12px;padding:4px 12px 4px 88px;min-height:52px;max-height:none;overflow:hidden;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header>.studio-title-slot{grid-column:2;grid-row:1;display:block;min-width:0;width:100%;max-width:none;overflow:hidden;order:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header>.studio-file-actions{grid-column:1;grid-row:1;order:0;min-width:0;max-width:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header>.studio-header-actions{grid-column:3;grid-row:1;min-width:0;margin:0;max-width:none}
+:root[data-product=editor][data-platform=darwin] .studio-header :is(.studio-file-group,.studio-header-actions){gap:4px;padding:4px;max-width:none;flex-wrap:nowrap}
+:root[data-product=editor][data-platform=darwin] .studio-header .studio-document-title{position:static;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:13px;line-height:20px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-dock{height:36px;min-height:36px;padding:3px 10px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab{flex:1 1 0;max-width:none;min-width:90px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not(.studio-hide-layers):not(.studio-canvas-only){--studio-layer-width:clamp(212px,calc(var(--studio-user-panel-width,248px) - 8px),30vw)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not(.studio-focus):not(.studio-canvas-only){--studio-inspector-width:clamp(220px,var(--studio-user-panel-width,248px),30vw)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not(.studio-hide-tools):not(.studio-canvas-only){--studio-tool-width:60px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:has(.studio-toolbar-expanded):not(.studio-hide-tools):not(.studio-canvas-only){--studio-tool-width:116px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector){padding:14px;gap:13px;width:auto}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{padding:7px 4px;align-self:start}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid:not(.studio-toolbar-labels){align-items:center;gap:5px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){
+ box-sizing:border-box;width:34px;min-width:34px;max-width:34px;height:34px;min-height:34px;max-height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;padding:6px;margin:0 auto
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout.studio-compact-tools .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){width:28px;min-width:28px;max-width:28px;height:28px;min-height:28px;max-height:28px;flex-basis:28px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties:not([hidden]){gap:13px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties label{gap:6px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties :is(.studio-transform,.studio-fields){gap:10px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties :is(.studio-inline,.studio-layer-actions){gap:7px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties button:not(.studio-icon-button),:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector button:not(.studio-panel-close){min-height:28px;padding:6px 10px;border:0;border-radius:999px;background:var(--studio-control);color:var(--ink)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-inspector,.studio-layer-details) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select){min-height:29px;padding:5px 9px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo{padding:14px;gap:14px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo label{gap:6px}
+:root[data-product=editor] .editor-update-indicator{background:var(--studio-active)!important;color:var(--studio-active-ink)!important;border:0!important;border-radius:999px!important;font-size:11px;padding:6px 10px;min-height:29px;white-space:nowrap}
+:root[data-product=editor] .updates-toast{z-index:10001;border-radius:18px;padding:14px 16px}
+@media(max-width:1050px){:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header{gap:6px;padding-right:6px}:root[data-product=editor][data-platform=darwin] .studio-header :is(.studio-file-group,.studio-header-actions){gap:1px;padding:2px}}
+
+/* Settings is one material hierarchy, with a genuine AppKit glass sidebar
+   when the bridge acknowledges it. Older systems use a translucent fallback. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay{
+ border:0;border-radius:24px;background:var(--studio-glass);box-shadow:0 24px 90px #0006;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay #settings-workspace{background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .intro{padding:15px 20px;background:var(--surface);border:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:216px minmax(0,1fr);gap:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{
+ margin:8px;padding:14px 10px;gap:5px;border:0;border-radius:20px;background:color-mix(in srgb,var(--surface) 62%,transparent);backdrop-filter:blur(30px) saturate(145%);-webkit-backdrop-filter:blur(30px) saturate(145%);
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button{min-height:35px;padding:8px 12px;gap:10px;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav input[type=search]{min-height:34px;background:var(--studio-control);border:0;padding:8px 12px;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{background:var(--surface);padding:24px 26px;border-radius:20px 0 0 0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-card{border:0;background:var(--studio-control);border-radius:16px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row{min-height:58px;padding:14px 16px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay :is(.pref-row select,.pref-row input[type=number],.button){border:0;background:var(--studio-control-hover);border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .button.primary{background:var(--studio-active);color:var(--studio-active-ink)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]{background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true] .preferences-nav{background:var(--studio-native-tint);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]::backdrop{backdrop-filter:none;clip-path:var(--native-settings-backdrop-clip,none)}
+:root[data-product=editor][data-platform=darwin]:has(.mac-settings-overlay[data-native-settings-glass=true]) .studio-workspace :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools,.studio-zoom-controls){clip-path:var(--native-settings-panel-clip,none)}
+@media(prefers-reduced-transparency:reduce){
+ :root[data-product=editor][data-platform=darwin] .mac-settings-overlay,:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+}

@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-26-intel]
+        os: [windows-2022, macos-26-intel, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -64,12 +64,24 @@ jobs:
           test "$(cat build/mac-icon-source.sha256)" = "$(shasum -a 256 assets/chomp.icon.zip | cut -d' ' -f1)"
       - run: pnpm run pack
       - run: node scripts/verify-editor-package-boundary.mjs
+      - if: runner.os == 'macOS'
+        name: Sign disposable PR fixture and test updater replacement
+        shell: bash
+        run: |
+          bundle="$(node -p 'process.arch === "arm64" ? "release/mac-arm64/Chomp.app" : "release/mac/Chomp.app"')"
+          if ! codesign --verify --deep --strict "$bundle"; then codesign --force --deep --sign - "$bundle"; fi
+          codesign --verify --deep --strict "$bundle"
+          node scripts/test-mac-updater.mjs
       - run: node -e "require('node:fs').accessSync('dist/index.html')"
-      - run: node tests/editor-alpha-desktop.cjs
+      - name: Exercise packaged editor
+        shell: bash
+        run: |
+          export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path"); process.platform==="win32"?p.resolve("release/win-unpacked/Chomp.exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/MacOS/Chomp")')"
+          node tests/editor-alpha-desktop.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editor-alpha-screenshot-${{ runner.os }}
-          path: test-results/editor-alpha.png
+          name: editor-alpha-screenshot-${{ matrix.os }}
+          path: test-results/editor-*.png
           if-no-files-found: ignore
       # Build-only validation: do not distribute binary packages before license and store review.

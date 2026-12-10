@@ -17,6 +17,6 @@ MuPDF.js and Ghostscript WASM are no longer bundled or invoked by the editor. Th
 
 ## Legacy Chomp source and editor alpha
 
-The editor incorporates previously released Apache-2.0 Chomp source, including the original copyright attribution to jamsinclair and subsequent contributors. The complete historical license is reproduced in `licenses/legacy-chomp-apache-2.0.txt`. New Pajić LLC-owned proprietary changes are governed prospectively by the root `LICENSE`; existing license grants remain intact. Modified source files and their history must retain applicable attribution and modification notices.
+The editor incorporates previously released Apache-2.0 Chomp source, including the original copyright attribution to jamsinclair and subsequent contributors. The complete historical license is reproduced in `licenses/legacy-chomp-apache-2.0.txt`. New Pajic LLC-owned proprietary changes are governed prospectively by the root `LICENSE`; existing license grants remain intact. Modified source files and their history must retain applicable attribution and modification notices.
 
 Photoshop parsing uses ag-psd 34.2.4 (MIT), base64-js and pako; retain their license notices before distribution. The editor now uses its own limited document importer; complete licensing review remains a release gate. FFmpeg is not bundled in the editor.
