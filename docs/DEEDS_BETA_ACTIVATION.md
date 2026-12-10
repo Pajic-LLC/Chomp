@@ -54,3 +54,7 @@ The operator can run `bash scripts/build-private-mac-beta.sh` on their Mac with 
 ## Private evaluation candidate release
 
 The editor-beta-evaluation.yml workflow builds the production-pinned installers for all three supported platforms and checks the locked UI. It stages short-retention Actions artifacts and a GitHub draft prerelease for owner evaluation, never a public release or updater entry. The Mac candidates are ad hoc signed (not notarized), and the Windows candidate is unsigned. These are not commercial distribution packages. The separate signed-candidate workflow and physical hardware validation remain release gates.
+
+## Beta 2 Mac activation repair
+
+Beta 1 ad hoc signing is incompatible with the restricted data-protection Keychain enrollment path on some Macs. Beta 2 uses a separate native CryptoKit Secure Enclave helper and locally stores only the encrypted device-bound representation; no software-key fallback. Existing locator formats remain supported. The OS protected-state checks remain in place. The activation window now uses the editor's actual app icon, neutral surfaces, system type and pill controls, retaining official ID branding. New diagnostics distinguish issuer rejection, network, hardware enrollment, protected state and local verification. A physical Mac must still validate enrollment, signing, renewal and restart before release.

@@ -1,4 +1,4 @@
-name: Chomp Beta 1 private evaluation candidates
+name: Chomp Beta 2 private evaluation candidates
 on:
   push:
     branches: [editor-beta-activation]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: beta-1-evaluation-candidates
+  group: beta-2-evaluation-candidates
   cancel-in-progress: true
 jobs:
   build:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Pajic-LLC/DADE
-          ref: 0b2406b04d39e8b7202b2f98eba26f83ed1fcb69
+          ref: fb83c5950bea8b7db70dea4b386cc321d2c064ba
           path: dade-source
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
@@ -89,7 +89,7 @@ jobs:
           set -euo pipefail
           node --input-type=module -e '
             import fs from "node:fs";import path from "node:path";import assert from "node:assert/strict";
-            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.1");
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.2");
             const arch=process.arch;const root=process.platform==="win32"?path.resolve("release/win-unpacked/resources"):path.resolve("release",arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/Resources");
             const cfg=JSON.parse(fs.readFileSync(path.join(root,"deeds/config.json"),"utf8"));
             assert.deepEqual(cfg,JSON.parse(fs.readFileSync("config/deeds-production.json","utf8")));
@@ -103,19 +103,20 @@ jobs:
           if [[ "$RUNNER_OS" == macOS ]]; then
             app="$(dirname "$(dirname "$(dirname "$CHOMP_TEST_EXECUTABLE")")")"
             codesign --verify --deep --strict "$app"
+            codesign --verify --strict "$app/Contents/Resources/deeds/dade-mac-enclave"
           fi
       - name: Prepare evaluation-only files
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p beta-candidates
-          for file in release/*3.0.0-beta.1*.exe release/*3.0.0-beta.1*.dmg release/*3.0.0-beta.1*.zip; do
+          for file in release/*3.0.0-beta.2*.exe release/*3.0.0-beta.2*.dmg release/*3.0.0-beta.2*.zip; do
             if [[ -f "$file" ]]; then cp "$file" beta-candidates/; fi
           done
           tar -czf "beta-candidates/editor-licenses-$RUNNER_OS-$(node -p 'process.arch').tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
       - uses: actions/upload-artifact@v4
         with:
-          name: evaluation-beta1-${{ matrix.os }}
+          name: evaluation-beta2-${{ matrix.os }}
           path: beta-candidates/
           if-no-files-found: error
           retention-days: 3
@@ -129,7 +130,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: beta-assets
-          pattern: evaluation-beta1-*
+          pattern: evaluation-beta2-*
           merge-multiple: true
       - name: Create a draft release for owner evaluation only
         env:
@@ -138,18 +139,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag=v3.0.0-beta.1
+          tag=v3.0.0-beta.2
           test "$(gh api "repos/$GH_REPO/git/ref/heads/editor-beta-activation" --jq .object.sha)" = "$GITHUB_SHA"
           cd beta-assets
-          for file in Chomp-3.0.0-beta.1-win-x64-Setup.exe Chomp-3.0.0-beta.1-mac-x64.dmg Chomp-3.0.0-beta.1-mac-arm64.dmg Chomp-3.0.0-beta.1-mac-x64.zip Chomp-3.0.0-beta.1-mac-arm64.zip; do
+          for file in Chomp-3.0.0-beta.2-win-x64-Setup.exe Chomp-3.0.0-beta.2-mac-x64.dmg Chomp-3.0.0-beta.2-mac-arm64.dmg Chomp-3.0.0-beta.2-mac-x64.zip Chomp-3.0.0-beta.2-mac-arm64.zip; do
             test -s "$file"
           done
-          sha256sum Chomp-3.0.0-beta.1-* > SHA256SUMS.txt
+          sha256sum Chomp-3.0.0-beta.2-* > SHA256SUMS.txt
           if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/beta-existing.json" 2>/dev/null; then
             test "$(jq -r .isDraft "$RUNNER_TEMP/beta-existing.json")" = true
             test "$(jq -r .targetCommitish "$RUNNER_TEMP/beta-existing.json")" = "$GITHUB_SHA"
           else
-            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 1 — private evaluation" --notes "Private evaluation build for Pajic LLC. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Physical hardware and release signing validation remain outstanding. Do not publish or expose to the updater until the release gates have passed. Back up existing work before testing."
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 2 — private evaluation" --notes "Private evaluation build for Pajic LLC. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Physical hardware and release signing validation remain outstanding. Do not publish or expose to the updater until the release gates have passed. Back up existing work before testing."
           fi
-          gh release upload "$tag" Chomp-3.0.0-beta.1-* editor-licenses-*.tar.gz SHA256SUMS.txt
+          gh release upload "$tag" Chomp-3.0.0-beta.2-* editor-licenses-*.tar.gz SHA256SUMS.txt
           gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft and .isPrerelease)|.url'

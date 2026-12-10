@@ -49,7 +49,24 @@ function helper(executable,request){
     child.on('error',()=>finish(Error('Native activation unavailable.')));
     child.stdin.on('error',()=>finish(Error('Native activation unavailable.')));
     child.stdout.on('data',chunk=>{bytes+=chunk.length;if(bytes>1_000_000){child.kill();finish(Error('Invalid activation response.'));}else chunks.push(chunk);});
-    child.on('close',code=>{if(code!==0)return finish(Error('Secure device activation failed.'));try{finish(null,JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{finish(Error('Invalid activation response.'));}});
+    child.on('close',code=>{
+      let data;try{data=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{}
+      if(code!==0){
+        const known={
+          'hardware-unavailable':'This Mac does not have an available Secure Enclave.',
+          'enrollment-failed':'macOS could not create the secure device key.',
+          'restore-failed':'macOS could not restore the secure device key.',
+          'signing-failed':'macOS could not sign the activation challenge.',
+          'helper-unavailable':'The native device helper is missing or could not launch.',
+          'protected-state-failed':'The operating system could not access protected activation state.',
+          'native-verification-failed':'The native activation verifier rejected the operation.'
+        };
+        const reason=typeof data?.error==='string'&&Object.hasOwn(known,data.error)?data.error:'native-verification-failed';
+        const e=Error((known[reason])+' ['+reason+']');e.activationReason=reason;return finish(e);
+      }
+      if(!data||typeof data!=='object')return finish(Error('Invalid activation response.'));
+      finish(null,data);
+    });
     child.stdin.end(JSON.stringify(request));
   });
 }
@@ -63,12 +80,13 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   async function config(){return configPromise??=(fs.readFile(path.join(resource,'config.json'),'utf8').then(JSON.parse).then(validateConfig));}
   async function native(operation,fields={}){
     const c=await config();
-    return runHelper(executable,{...fields,operation,home:operation.endsWith('-owned')?ownedHome:home,issuer:c.issuer,asset:ASSET});
+    try{return await runHelper(executable,{...fields,operation,home:operation.endsWith('-owned')?ownedHome:home,issuer:c.issuer,asset:ASSET});}
+    catch(error){const e=Error((operation==='prepare'?'Device setup':operation==='install'?'Local verification':'Device access')+': '+(error.activationReason?error.message:'Native helper could not complete the operation.'));e.activationReason=error.activationReason||'native-operation-failed';throw e;}
   }
   async function request(route,body,token){
     const c=await config();
-    const response=await fetchImpl(c.endpoint+route,{method:'POST',redirect:'error',cache:'no-store',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
-    if(!response.ok){const error=Error(response.status===429?'Too many attempts. Try again later.':response.status===400?'Access could not be verified. Check the key or contact the issuer.':'Activation service unavailable.');error.status=response.status;throw error;}
+    let response;try{response=await fetchImpl(c.endpoint+route,{method:'POST',redirect:'error',cache:'no-store',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}catch{throw Error('Could not reach the activation service. Check your connection and retry. [network]');}
+    if(!response.ok){const error=Error(response.status===429?'Too many attempts. Try again later.':response.status===400?(route.endsWith('/challenge')?'Invitation or access is unavailable. Check its expiry and status. [challenge-400]':'The issuer rejected device authorization. Check the invitation platform and device limit. [activate-400]'):'Activation service unavailable. [HTTP '+response.status+']');error.status=response.status;throw error;}
     const reader=response.body.getReader();let n=0;const chunks=[];
     try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>1_000_000)throw Error('Invalid server response.');chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -131,7 +149,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
         const v=result[k];if(typeof v!=='string'||v.length>131072||v.length%2||!HEX.test(v))throw Error('Invalid signed credential.');fields[k]=v;
       }
       const verified=await native('install',{root:c.root,...fields});
-      if(!accepted(verified))throw Error('This invitation could not be verified on this device.');
+      if(!accepted(verified))throw Error('The signed invitation could not be verified on this device. [local-decision-'+(Number.isSafeInteger(verified?.decision)?verified.decision:'unknown')+']');
       lastRenew=Date.now();return true;
     })();
     try{return await inFlight;}finally{inFlight=null;}
@@ -173,7 +191,9 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     let done=false,busy=false;
     const file=path.join(__dirname,'deeds-activation.html');
     const url=pathToFileURL(file).href;
-    const win=new BrowserWindow({width:540,height:650,resizable:false,title:'Activate Chomp',autoHideMenuBar:true,
+    const mac=process.platform==='darwin';
+    const win=new BrowserWindow({width:460,height:680,minWidth:420,minHeight:580,resizable:mac,title:'Activate Chomp',autoHideMenuBar:true,show:false,
+      ...(mac?{titleBarStyle:'hiddenInset',trafficLightPosition:{x:18,y:18},backgroundColor:require('electron').nativeTheme.shouldUseDarkColors?'#1c1c20':'#e8e8ec'}:{}),
       webPreferences:{preload:path.join(__dirname,'deeds-activation-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
     win.setMenu(null);
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
@@ -215,6 +235,7 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     for(const [channel,method] of [['deeds-update-check','check'],['deeds-update-download','download'],['deeds-update-install','install']])
       ipcMain.handle(channel,event=>{if(!trusted(event))throw Error('Unauthorized.');return updates[method]();});
     win.on('closed',()=>cleanup(false));
+    win.once('ready-to-show',()=>win.show());
     win.loadFile(file).catch(()=>{cleanup(false);win.destroy();});
   });
 }

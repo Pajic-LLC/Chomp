@@ -12,4 +12,6 @@ if(new URL(config.endpoint).hostname.endsWith('.invalid')&&raw.staging!==true)th
 const filename=path.join(root,process.platform==='win32'?'dade-beta.exe':'dade-beta');
 const info=await fs.stat(filename);
 if(!info.isFile()||info.size<4096)throw Error('Native Deeds beta helper is missing.');
+if(process.platform==='darwin'){const info=await fs.stat(path.join(root,'dade-mac-enclave'));if(!info.isFile()||info.size<4096)throw Error('Native CryptoKit bridge is missing.');}
+await fs.access(path.resolve('electron/chomp-activation-icon.png'));
 console.log('Deeds resources present. Production trust and code signing are separate release gates.');

@@ -10,8 +10,8 @@ node -e 'if(Number(process.versions.node.split(".")[0])<24){console.error("Node 
 sdk="$(xcrun --sdk macosx --show-sdk-version)"
 [[ "${sdk%%.*}" -ge 26 ]] || { echo "Xcode 26 SDK required for the native Liquid Glass bridge."; exit 1; }
 if [[ ! -d dade-source ]]; then git clone https://github.com/Pajic-LLC/DADE.git dade-source; fi
-git -C dade-source fetch origin main
-git -C dade-source checkout --detach 0b2406b04d39e8b7202b2f98eba26f83ed1fcb69
+git -C dade-source fetch origin mac-enclave-wrapped-beta
+git -C dade-source checkout --detach fb83c5950bea8b7db70dea4b386cc321d2c064ba
 cargo build --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml
 npx --yes pnpm@11.25.0 install --frozen-lockfile
 node scripts/stage-deeds-production.mjs
