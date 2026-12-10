@@ -36,7 +36,7 @@ export function mountLayerDrag(list,{canStart,onCommit,onPreview,onCancel}){
   else{for(const r of d.original)if(r.isConnected)list.append(r);if(!commit)list.scrollTop=d.scroll;onCancel?.();}
  }
  list.addEventListener('dragstart',e=>{if(e.target.closest('.studio-layer-row'))e.preventDefault();});
- list.addEventListener('pointerdown',e=>{suppress=false;if(drag||e.button!==0||e.isPrimary===false||e.shiftKey)return;const row=e.target.closest('.studio-layer-row');if(!row||rows().length<2||list.inert)return;drag={id:e.pointerId,row,y:e.clientY,start:e.clientY,grab:e.clientY-row.getBoundingClientRect().top,active:false};});
+ list.addEventListener('pointerdown',e=>{suppress=false;if(drag||e.button!==0||e.isPrimary===false||e.shiftKey||e.metaKey||e.ctrlKey)return;const row=e.target.closest('.studio-layer-row');if(!row||rows().length<2||list.inert)return;drag={id:e.pointerId,row,y:e.clientY,start:e.clientY,grab:e.clientY-row.getBoundingClientRect().top,active:false};});
  window.addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!==d.id)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){finish(false);return;}d.y=e.clientY;if(!d.active){if(Math.abs(d.y-d.start)<5)return;if(!canStart()||!d.row.isConnected||list.inert){drag=null;return;}for(const r of rows())cancelAnimation(r);d.original=rows();d.scroll=list.scrollTop;d.active=true;list.classList.add('is-layer-reordering');d.row.classList.add('layer-dragging');try{list.setPointerCapture(d.id);}catch{finish(false);return;}frame=requestAnimationFrame(tick);}e.preventDefault();arrange();},{passive:false});
  window.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)finish(true);});
  window.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)finish(false);});

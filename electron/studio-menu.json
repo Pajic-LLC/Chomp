@@ -84,12 +84,12 @@
       [
         "duplicate",
         "Duplicate Layer",
-        "unlocked"
+        "deletable"
       ],
       [
         "delete",
         "Delete Layer",
-        "unlocked"
+        "deletable"
       ]
     ]
   },
@@ -216,8 +216,13 @@
       ],
       [
         "group-range",
-        "Group Selected Layers…",
-        "range"
+        "Group Selected Layers",
+        "groupable"
+      ],
+      [
+        "merge-selected",
+        "Merge Selected Layers",
+        "mergeable"
       ],
       [
         "ungroup",
