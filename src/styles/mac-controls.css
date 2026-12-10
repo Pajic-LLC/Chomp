@@ -105,3 +105,5 @@
 :root[data-product=editor][data-platform=darwin] [data-native-control="segments"]>button{opacity:0!important}
 :root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;opacity:1!important}
 :root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible:not([data-native-control="segments"]){color:transparent!important}
+
+:root[data-product=editor][data-platform=darwin] [data-native-control]:is(textarea,summary){opacity:0!important}

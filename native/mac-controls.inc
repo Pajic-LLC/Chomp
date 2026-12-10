@@ -1,10 +1,10 @@
 // Included by mac-glass.mm. Native control host, using only public AppKit APIs.
 static char ControlsKey,ControlIDKey;
-@interface ChompControlHost : NSView <NSTextFieldDelegate>
+@interface ChompControlHost : NSView <NSTextFieldDelegate,NSTextViewDelegate>
 @property(nonatomic,assign) napi_env env;
 @property(nonatomic,assign) napi_ref callbackRef;
 @property(nonatomic,strong) NSMutableDictionary<NSString *,NSView *> *controls;
-@property(nonatomic,weak) NSTextField *editing;
+@property(nonatomic,weak) NSView *editing;
 - (void)emit:(NSView *)sender value:(NSString *)value phase:(const char *)phase;
 @end
 @implementation ChompControlHost
@@ -31,6 +31,9 @@ static char ControlsKey,ControlIDKey;
 - (void)controlTextDidBeginEditing:(NSNotification *)n {self.editing=n.object;[self emit:n.object value:[n.object stringValue] phase:"begin"];}
 - (void)controlTextDidChange:(NSNotification *)n {[self emit:n.object value:[n.object stringValue] phase:"input"];}
 - (void)controlTextDidEndEditing:(NSNotification *)n {self.editing=nil;[self emit:n.object value:[n.object stringValue] phase:"end"];}
+- (void)textDidBeginEditing:(NSNotification *)n {NSTextView *t=n.object;self.editing=t.enclosingScrollView;[self emit:t.enclosingScrollView value:t.string phase:"begin"];}
+- (void)textDidChange:(NSNotification *)n {NSTextView *t=n.object;[self emit:t.enclosingScrollView value:t.string phase:"input"];}
+- (void)textDidEndEditing:(NSNotification *)n {NSTextView *t=n.object;self.editing=nil;[self emit:t.enclosingScrollView value:t.string phase:"end"];}
 - (void)dealloc{if(_callbackRef)napi_delete_reference(_env,_callbackRef);}
 @end
 @interface ChompActionButton:NSButton
@@ -72,6 +75,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     else if([kind isEqual:@"segments"])view=[[NSSegmentedControl alloc]initWithFrame:NSZeroRect];
     else if([kind isEqual:@"search"])view=[[NSSearchField alloc]initWithFrame:NSZeroRect];
     else if([kind isEqual:@"text"]||[kind isEqual:@"number"])view=[[NSTextField alloc]initWithFrame:NSZeroRect];
+    else if([kind isEqual:@"multiline"]){NSScrollView *scroll=[[NSScrollView alloc]initWithFrame:NSZeroRect];scroll.hasVerticalScroller=YES;scroll.borderType=NSBezelBorder;NSTextView *t=[[NSTextView alloc]initWithFrame:NSZeroRect];t.richText=NO;t.verticallyResizable=YES;t.horizontallyResizable=NO;t.autoresizingMask=NSViewWidthSizable;t.textContainer.widthTracksTextView=YES;t.textContainerInset=NSMakeSize(6,6);t.font=[NSFont systemFontOfSize:NSFont.systemFontSize];t.delegate=host;[t setAccessibilityElement:NO];scroll.documentView=t;view=scroll;}
     else if([kind isEqual:@"color"])view=[[NSColorWell alloc]initWithFrame:NSZeroRect];
     else if([kind isEqual:@"progress"])view=[[NSProgressIndicator alloc]initWithFrame:NSZeroRect];
     if(!view)continue;
@@ -87,13 +91,14 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
    if([view isKindOfClass:NSButton.class]){
     NSButton *b=(NSButton *)view;BOOL selected=[d[@"selected"] boolValue],icon=[d[@"image"] length]>0; BOOL iconOnly=[d[@"iconOnly"] boolValue],sidebar=[d[@"sidebar"] boolValue];b.title=iconOnly?@"":label;b.image=nil;b.alignment=sidebar?NSTextAlignmentLeft:NSTextAlignmentCenter;
     if([kind isEqual:@"check"]||[kind isEqual:@"radio"]){[b setButtonType:[kind isEqual:@"radio"]?NSButtonTypeRadio:NSButtonTypeSwitch];b.title=@"";b.state=selected?NSControlStateValueOn:NSControlStateValueOff;b.contentTintColor=teal;}
-    else if([kind isEqual:@"disclosure"]){[b setButtonType:NSButtonTypePushOnPushOff];b.bezelStyle=NSBezelStyleDisclosure;b.title=@"";b.state=selected?NSControlStateValueOn:NSControlStateValueOff;}
+    else if([kind isEqual:@"disclosure"]){[b setButtonType:NSButtonTypePushOnPushOff];b.bezelStyle=NSBezelStyleDisclosure;b.title=label;b.state=selected?NSControlStateValueOn:NSControlStateValueOff;}
     else{[b setButtonType:NSButtonTypeMomentaryPushIn];b.bezelStyle=sidebar&&!selected?NSBezelStyleAccessoryBar: NSBezelStyleGlass;b.bordered=!sidebar||selected;b.borderShape=iconOnly&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;b.contentTintColor=selected||[d[@"primary"] boolValue]?teal:nil;
      if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);[image setTemplate:YES];b.image=image;b.imagePosition=iconOnly?NSImageOnly:NSImageLeft;}}
    }else if([view isKindOfClass:NSSwitch.class]){[(NSSwitch *)view setContinuous:NO];[(NSSwitch *)view setState:[d[@"selected"] boolValue]?NSControlStateValueOn:NSControlStateValueOff];}
    else if([view isKindOfClass:NSPopUpButton.class]){NSPopUpButton *p=(NSPopUpButton *)view;[p removeAllItems];p.autoenablesItems=NO;for(NSDictionary *opt in d[@"options"]){NSMenuItem *item=[[NSMenuItem alloc]initWithTitle:opt[@"label"] action:nil keyEquivalent:@""];item.enabled=![opt[@"disabled"] boolValue];[p.menu addItem:item];}[p selectItemAtIndex:value.integerValue];}
    else if([view isKindOfClass:NSSegmentedControl.class]){NSSegmentedControl *p=(NSSegmentedControl *)view;NSArray *opts=d[@"options"];p.segmentCount=opts.count;p.segmentStyle=NSSegmentStyleAutomatic;p.trackingMode=NSSegmentSwitchTrackingSelectOne;for(NSUInteger i=0;i<opts.count;i++){[p setLabel:opts[i][@"label"] forSegment:i];[p setEnabled:![opts[i][@"disabled"] boolValue] forSegment:i];}p.selectedSegment=value.integerValue;p.selectedSegmentBezelColor=teal;}
    else if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.stringValue=value?:@"";f.placeholderString=d[@"placeholder"];f.editable=![d[@"readonly"] boolValue];}
+   else if([view isKindOfClass:NSScrollView.class]){NSScrollView *sc=(NSScrollView *)view;NSTextView *t=(NSTextView *)sc.documentView;t.string=value?:@"";t.editable=![d[@"readonly"] boolValue]&&![d[@"disabled"] boolValue];t.selectable=YES;t.frame=NSMakeRect(0,0,sc.contentSize.width,MAX(sc.contentSize.height,t.frame.size.height));}
    else if([view isKindOfClass:NSColorWell.class]){NSColor *c=ControlColor(value);if(c)[(NSColorWell *)view setColor:c];}
    else if([view isKindOfClass:NSProgressIndicator.class]){NSProgressIndicator *p=(NSProgressIndicator *)view;p.indeterminate=NO;p.minValue=0;p.maxValue=1;p.doubleValue=value.doubleValue;p.style=NSProgressIndicatorStyleBar;}
    [accepted addObject:key];

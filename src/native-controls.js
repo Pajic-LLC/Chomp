@@ -1,11 +1,13 @@
 // Native AppKit is the visual and pointer-interaction layer. The editor DOM
 // retains the document model, keyboard navigation, form validity and handlers.
-const selector='button,input:not([type=range]),select,progress';
+const selector='button,input:not([type=range]),select,progress,textarea,details > summary';
 const groups='.studio-select-modes,.studio-inspector-modes';
 const textTypes=new Set(['text','number','search','email','url','tel']);
 const plain=s=>String(s??'').trim().slice(0,4096);
 export function controlKind(el){
  if(el.tagName==='BUTTON')return 'button';
+ if(el.tagName==='SUMMARY')return 'disclosure';
+ if(el.tagName==='TEXTAREA')return 'multiline';
  if(el.tagName==='SELECT')return el.multiple||el.size>1?null:'select';
  if(el.tagName==='PROGRESS')return el.hasAttribute('value')?'progress':null;
  if(el.tagName!=='INPUT')return null;
@@ -44,16 +46,17 @@ export function installNativeControls(api,root=document.documentElement){
   // Rich canvas widgets and drag surfaces cannot be flattened into generic
   // buttons without losing their interaction semantics.
   if(el.matches('[draggable=true],.studio-layer-row,.studio-document-tab,.studio-panel-grip')||el.closest('.studio-layer-row,.studio-document-tab,[contenteditable=true]'))return null;
-  if(kind==='button'&&(el.matches('[type=submit]')||el.querySelector('img,canvas,video')))return null;
-  if(['text','number','search'].includes(kind)&&document.activeElement===el&&editing!==ids.get(el)?.id)return null;
+  if(kind==='button'&&(el.querySelector('img,canvas,video')))return null;
+  if(['text','number','search','multiline'].includes(kind)&&document.activeElement===el&&editing!==ids.get(el)?.id)return null;
   let label=plain(el.getAttribute('aria-label')||el.title||el.textContent),value='',image='',options=[],selected=!!el.checked||el.getAttribute('aria-pressed')==='true',primary=el.classList.contains('primary'),readonly=!!el.readOnly,iconOnly=false,sidebar=!!el.closest('.preferences-nav');
+  if(kind==='disclosure'){label=plain(el.textContent);selected=!!el.parentElement.open;}
   if(kind==='button'){
    const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
    if(!image&&!label)return null;
   }else if(kind==='select'){options=[...el.options].map(o=>({label:plain(o.label).slice(0,512),disabled:o.disabled||!!o.closest('optgroup:disabled')}));if(options.length>2048)return null;value=String(el.selectedIndex);}
   else if(kind==='segments'){options=buttons.map(b=>({label:plain(b.textContent).slice(0,512),disabled:b.disabled}));value=String(buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'));}
   else if(kind==='progress')value=String(Math.max(0,Math.min(1,el.value/el.max)));
-  else if(['text','number','search','color'].includes(kind)){value=String(el.value??'');if(value.length>4096)return null;}
+  else if(['text','number','search','multiline','color'].includes(kind)){value=String(el.value??'');if(value.length>4096)return null;}
   return {...r,id:id(el,kind),kind,label,value,image,options,selected,primary,readonly,iconOnly,sidebar,disabled:!!el.disabled,placeholder:plain(el.placeholder)};
  }
  async function sync(){
@@ -80,14 +83,14 @@ export function installNativeControls(api,root=document.documentElement){
  api.onNativeControlAction?.(({id,value,phase})=>{
   const item=nodes.get(id);if(!item||!item.el.isConnected||item.el.disabled)return;
   const {el,kind}=item;
-  if(['text','number','search'].includes(kind)){
+  if(['text','number','search','multiline'].includes(kind)){
    if(phase==='begin'){editing=id;initial=el.value;return;}
    if(editing!==id)return;
    if(phase==='input'||phase==='end'){const old=el.value;el.value=value;if(old!==el.value)emit(el,'input');if(phase==='end'){editing=null;if(el.value!==initial)emit(el,'change');last='';schedule();}}return;
   }
   if(phase==='context'&&kind==='button'){const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));}
   else if(phase==='action'){
-   if(kind==='button'||kind==='check'||kind==='radio'||kind==='switch')el.click();
+   if(kind==='button'||kind==='check'||kind==='radio'||kind==='switch'||kind==='disclosure')el.click();
    else if(kind==='select'){const i=Number(value);if(Number.isInteger(i)&&el.options[i]&&!el.options[i].disabled){el.selectedIndex=i;emit(el,'input');emit(el,'change');}}
    else if(kind==='segments'){item.buttons?.[Number(value)]?.click();}
    else if(kind==='color'&&/^#[0-9a-f]{6}$/i.test(value)){el.value=value;emit(el,'input');emit(el,'change');}
