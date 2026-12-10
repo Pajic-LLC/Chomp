@@ -46,3 +46,7 @@ The manual workflow editor-beta-signed-candidates.yml requires a protected GitHu
 ## Production public issuer configuration
 
 The AWS issuer was provisioned by the operator in us-east-1, with health reported available. The independently checked public P-256 root and its issuer pin are committed in config/deeds-production.json; these are not secrets. Production packaging uses that reviewed file and rejects divergent overrides. The private admin token remains outside Git. Health alone does not establish successful redemption or ID activation. Real signed activation, Cloudflare integration, database migrations and physical-device testing remain required.
+
+## Local private Mac evaluation
+
+The operator can run `bash scripts/build-private-mac-beta.sh` on their Mac with Node 24+, Rust and Xcode 26 SDK. It builds a local ad-hoc signed application using the reviewed live issuer pin; it neither publishes nor installs over an existing application. The app uses the existing Chomp Editor 3 user-data directory. Close other Chomp instances and back up existing work before launching. Developer ID notarization and real hardware tests remain release gates. This script does not disable Gatekeeper or create a shipping artifact.
