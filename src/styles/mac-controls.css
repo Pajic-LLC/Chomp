@@ -1,0 +1,380 @@
+/* macOS control language — scoped to the standalone editor.
+   Real form controls retain their semantics and application bindings. */
+:root[data-product=editor][data-platform=darwin]{
+ --mac-control-track:rgba(0,0,0,.18);--mac-control-fill:#007b68;--mac-control-thumb:#fff;
+ --mac-control-knob-shadow:0 1px 3px #0003,0 0 0 .5px #0002;
+ --mac-control-surface:rgba(0,0,0,.07);--mac-control-hover:rgba(0,0,0,.12);
+}
+:root[data-product=editor][data-platform=darwin][data-theme=dark]{
+ --mac-control-track:rgba(255,255,255,.20);--mac-control-fill:#35d2b6;--mac-control-thumb:#f5f5f7;
+ --mac-control-knob-shadow:0 1px 3px #0006,0 0 0 .5px #fff2;
+ --mac-control-surface:rgba(255,255,255,.10);--mac-control-hover:rgba(255,255,255,.17);
+}
+:root[data-product=editor][data-platform=darwin] input[type=range]{
+ appearance:none;-webkit-appearance:none;display:block;height:22px;min-height:22px;
+ min-width:0;padding:0;border:0;border-radius:999px;background:transparent;box-shadow:none;
+ accent-color:var(--accent);cursor:pointer;touch-action:pan-y;
+}
+:root[data-product=editor][data-platform=darwin] input[type=range]::-webkit-slider-runnable-track{
+ height:4px;border-radius:999px;border:0;
+ background:linear-gradient(to right,var(--mac-control-fill) 0,var(--mac-control-fill) var(--mac-slider-fill,0%),var(--mac-control-track) var(--mac-slider-fill,0%),var(--mac-control-track) 100%);
+}
+:root[data-product=editor][data-platform=darwin] input[type=range]::-webkit-slider-thumb{
+ -webkit-appearance:none;appearance:none;width:10px;height:16px;margin-top:-6px;
+ border:0;border-radius:999px;background:var(--mac-control-thumb);box-shadow:var(--mac-control-knob-shadow);
+ transition:box-shadow .12s,transform .12s;
+}
+:root[data-product=editor][data-platform=darwin] input[type=range]:active::-webkit-slider-thumb{
+ transform:scale(1.2);background:color-mix(in srgb,var(--mac-control-thumb) 88%,transparent);
+ box-shadow:0 2px 6px #0003,inset 0 1px 1px #fff9;
+}
+:root[data-product=editor][data-platform=darwin] input[type=range]:disabled{opacity:.4;cursor:default}
+:root[data-product=editor][data-platform=darwin] :is(input[type=checkbox],input[type=radio]){accent-color:var(--mac-control-fill)}
+/* Reserve switches for settings and explicitly switch-like controls. Checkboxes
+   and radio groups retain their familiar system choice semantics. */
+:root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch],
+:root[data-product=editor][data-platform=darwin] .pref-row input[role=switch]{
+ appearance:none;-webkit-appearance:none;display:inline-block;position:relative;
+ width:34px;height:20px;min-width:34px;min-height:20px;flex:0 0 34px;
+ margin:0;padding:0;border:0;border-radius:999px;background:var(--mac-control-track);
+ vertical-align:middle;cursor:pointer;box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]::after,
+:root[data-product=editor][data-platform=darwin] .pref-row input[role=switch]::after{
+ content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;
+ background:var(--mac-control-thumb);box-shadow:var(--mac-control-knob-shadow);transition:transform .15s,box-shadow .12s;
+}
+:root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]:checked{background:var(--mac-control-fill)}
+:root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]:checked::after,
+:root[data-product=editor][data-platform=darwin] .pref-row input[role=switch]:checked::after{transform:translateX(14px)}
+:root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]:active::after{box-shadow:0 1px 5px #0005,inset 0 1px 1px #fff9}
+:root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]:disabled{opacity:.45;cursor:default}
+:root[data-product=editor][data-platform=darwin] :is(.studio-workspace,.mac-settings-overlay,.chomp-dialog) :is(.studio-inspector-modes,.studio-select-modes,.studio-text-style){
+ gap:2px;border-radius:999px;
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-inspector-modes,.studio-select-modes){
+ padding:3px;background:var(--mac-control-surface);border:0;box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-inspector-modes,.studio-select-modes) button{
+ min-height:24px;border:0;border-radius:999px;background:transparent;color:var(--muted);box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-inspector-modes,.studio-select-modes) button[aria-pressed=true]{
+ background:var(--mac-control-hover);color:var(--ink);box-shadow:0 1px 3px #0002;
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-workspace,.mac-settings-overlay,.chomp-dialog) select{
+ appearance:auto;min-height:26px;border-radius:999px;color:var(--ink);
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-workspace,.mac-settings-overlay,.chomp-dialog) input[type=number]{
+ min-height:26px;border-radius:8px;font-variant-numeric:tabular-nums;
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-workspace,.mac-settings-overlay,.chomp-dialog) input[type=search]{border-radius:999px}
+:root[data-product=editor][data-platform=darwin] :is(.studio-workspace,.mac-settings-overlay,.chomp-dialog) input[type=color]{
+ appearance:none;-webkit-appearance:none;padding:2px;border:1px solid var(--studio-edge);border-radius:999px;background:var(--mac-control-surface);min-height:24px;cursor:pointer;
+}
+:root[data-product=editor][data-platform=darwin] input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+:root[data-product=editor][data-platform=darwin] input[type=color]::-webkit-color-swatch{border:0;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] :is(.studio-workspace,.mac-settings-overlay,.chomp-dialog) :is(button,input,select):focus-visible{
+ outline:2px solid var(--accent);outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-product=editor][data-platform=darwin] input[type=range]::-webkit-slider-thumb,
+ :root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]::after{transition:none;transform:none}
+ :root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]:checked::after{transform:translateX(14px)}
+}
+@media(forced-colors:active){
+ :root[data-product=editor][data-platform=darwin] input[type=range],
+ :root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto}
+ :root[data-product=editor][data-platform=darwin] input[type=range]::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto}
+ :root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]::after{display:none}
+}
+
+/* Native AppKit supplies the actual lens and interaction. The DOM input is
+   still focusable; hide only its redundant paint after native acknowledgement. */
+:root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]::-webkit-slider-runnable-track{background:transparent}
+:root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]::-webkit-slider-thumb{background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]:active::-webkit-slider-thumb{background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] input[type=range]{height:26px;min-height:26px}
+:root[data-product=editor][data-platform=darwin] input[type=range]:not([data-native-slider])::-webkit-slider-thumb{width:13px;height:19px;margin-top:-7.5px}
+
+/* Keep DOM geometry/accessibility intact while native views supply the paint.
+   Focused keyboard fields can return to DOM rendering without moving layout. */
+:root[data-product=editor][data-platform=darwin] [data-native-control]{
+ opacity:1!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important;
+}
+:root[data-product=editor][data-platform=darwin] [data-native-control]:is(button,select,input,progress){opacity:0!important}
+:root[data-product=editor][data-platform=darwin] [data-native-control="segments"]>button{opacity:0!important}
+:root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;opacity:1!important}
+:root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible:not([data-native-control="segments"]){color:transparent!important}
+
+:root[data-product=editor][data-platform=darwin] [data-native-control]:is(textarea,summary){opacity:0!important}
+
+/* Pixelmator reference: a single glass rail, unframed glyphs and a solid
+   neutral selection disc. Match the native borderless AppKit path on fallback. */
+:root[data-product=editor][data-platform=darwin]{--mac-tool-selection:#333438;--mac-tool-selection-ink:#fff}
+:root[data-product=editor][data-platform=darwin][data-theme=dark]{--mac-tool-selection:#f5f5f5;--mac-tool-selection-ink:#292a2c}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]){
+ background:transparent;border:0;box-shadow:none;color:var(--ink)
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control])[aria-pressed=true]{
+ background:var(--mac-tool-selection);color:var(--mac-tool-selection-ink);border:0;box-shadow:none
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]):not([aria-pressed=true]):hover{background:var(--studio-control-hover)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header :is(.studio-file-group,.studio-header-actions) button.studio-icon-button:not([hidden]):not(.primary):not([data-native-control]),
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]):not([data-native-control]){background:transparent;border:0;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header :is(.studio-file-group,.studio-header-actions) button.studio-icon-button:not([hidden]):not(.primary):not([data-native-control])[aria-pressed=true],
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]):not([data-native-control])[aria-pressed=true]{background:var(--mac-tool-selection);color:var(--mac-tool-selection-ink)}
+
+/* A single strip with centered document titles and only one selected surface. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-viewport>.studio-document-dock:not([hidden]){height:32px;min-height:32px;padding:3px 8px;box-sizing:border-box;background:var(--bg)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tabs{gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab{flex:1 0 140px;min-width:140px;max-width:none;height:26px;margin:0;border:1px solid transparent;border-radius:999px;background:transparent;position:relative;box-sizing:border-box}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab.is-active{background:var(--studio-control-hover);border-color:var(--studio-edge)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab .studio-tab-select{display:flex;justify-content:center;width:100%;max-width:none;min-width:0;padding:0 31px;gap:6px;height:100%;border:0;background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab .studio-tab-name{font-size:12px;line-height:18px;min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab .studio-tab-close{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:20px;height:20px;margin:0;padding:3px;border:0;background:transparent;box-shadow:none;border-radius:50%!important}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog{width:min(1120px,94vw);border:0;border-radius:24px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-layout{grid-template-columns:160px minmax(0,1fr) 285px;height:min(560px,calc(90vh - 135px))}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-nav{padding:12px 8px;border:0;background:color-mix(in srgb,var(--surface) 74%,transparent)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-nav button{min-height:32px;text-align:left;padding:6px 12px;border:0;border-radius:8px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-browser{padding:18px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .studio-new-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;align-content:start}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .studio-new-presets button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:10px 6px;border-radius:12px;border:1px solid transparent;background:var(--studio-control);min-width:0;height:auto;white-space:normal}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .studio-new-presets button[aria-pressed=true]{border-color:var(--accent);background:var(--studio-selection)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details{padding:16px;gap:10px;border:0}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details label{font-size:12px;gap:5px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details :is(input,select){min-height:30px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer p{flex:1;min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer .button{flex:0 0 auto;min-width:96px;width:auto}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer .button.primary{background:var(--studio-active);color:var(--studio-active-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-orientation button{width:30px;height:30px;border-radius:50%;padding:0}
+@media(max-width:950px){:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-layout{grid-template-columns:120px minmax(0,1fr) 235px}}
+
+/* A settings sheet has its own neutral backdrop, not a hole onto the document.
+   The native glass bridge supplies the single sidebar material. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay{isolation:isolate;width:min(920px,calc(100vw - 40px));height:min(690px,calc(100vh - 56px));border-radius:24px;background:var(--surface)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]{background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]::before{content:'';position:absolute;inset:0;background:var(--surface);clip-path:var(--native-settings-surface-clip,none);z-index:-1;pointer-events:none;border-radius:inherit}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .intro{min-height:56px;padding:12px 20px;background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .intro .button{min-width:82px;width:auto;flex:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:212px minmax(0,1fr);gap:8px;padding:0 10px 10px;overflow:hidden}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{margin:0;min-height:0;overflow-y:auto;padding:12px 10px;gap:3px;border:0;border-radius:18px;background:color-mix(in srgb,var(--surface) 75%,transparent)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true] .preferences-nav{background:var(--studio-native-tint)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button{min-height:34px;flex:none;justify-content:flex-start;text-align:left;gap:10px;padding:7px 10px;border:0;border-radius:9px;background:transparent;box-shadow:none;color:var(--ink)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button.active{background:var(--studio-selection);color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button svg{width:17px;height:17px;flex:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button span{white-space:normal;min-width:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{padding:12px 22px 24px;min-width:0;border-radius:14px;background:var(--surface);overflow:auto}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-card{border:0;background:var(--studio-control);border-radius:14px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row{min-height:48px;padding:11px 14px;gap:12px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row>span:first-child{flex:1;min-width:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row :is(select,input[type=number]){min-width:100px;max-width:48%;flex:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row button{flex:none;white-space:normal;min-height:30px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .settings-nav-group{padding:10px 10px 3px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layers{flex:0 1 auto;min-height:72px;max-height:42%;overflow:auto}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layer-details{flex:1 1 auto;max-height:none;min-height:0;overflow:auto}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties:not([hidden]){gap:9px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties label{gap:4px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties :is(.studio-inline,.studio-layer-actions){display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-details,.studio-inspector) .studio-icon-button:not([hidden]):not([data-native-control]){width:30px!important;height:30px!important;min-width:30px!important;max-width:30px!important;border-radius:50%!important;padding:6px!important;background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-reset-transform{width:100%;white-space:normal;line-height:1.3;min-height:30px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo[open]{gap:8px;padding:10px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo label{gap:2px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo input[type=range]{height:22px;min-height:22px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]){flex:none;white-space:nowrap;min-width:30px;padding:5px 9px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls :is(#s-zoom-out,#s-zoom-in){width:28px;height:28px;min-width:28px;padding:0;border-radius:50%}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls #s-immersive{min-width:94px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls #s-actual{min-width:54px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome>div{width:100%;gap:8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome button{min-width:116px;padding:8px 12px;white-space:nowrap;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--studio-active);color:var(--studio-active-ink)}
+@media(max-width:800px){:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:170px minmax(0,1fr)}:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{padding:12px}}
+
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-actions,.studio-inline,.studio-zoom-controls) button.studio-icon-button:not([data-native-control]):not([hidden]){background:transparent!important;border:0!important;box-shadow:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-actions,.studio-inline,.studio-zoom-controls) button.studio-icon-button[aria-pressed=true]:not([data-native-control]):not([hidden]){background:var(--studio-selection)!important;color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-fields label{min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-inline{gap:4px;justify-content:space-between}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-inline button{min-width:32px;flex:1 0 auto;white-space:nowrap;padding:5px 7px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-remove-bg{width:100%;white-space:normal;line-height:1.25}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-nav button[aria-current=true]{background:var(--studio-selection);color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details .new-doc-orientation button[aria-pressed=true]{background:var(--studio-selection);color:var(--accent-ink)}
+
+/* Alpha 7: semantic action rows and a single menu material. Never let
+   intrinsic button padding decide where six known icon actions wrap. */
+:root[data-product=editor][data-platform=darwin]{
+ --mac-action-size:28px;--mac-action-gap:3px;--mac-field-gap:7px;--mac-section-gap:12px;
+ --mac-menu-surface:rgba(249,249,252,.88);--mac-menu-hover:rgba(0,0,0,.08);
+}
+:root[data-product=editor][data-platform=darwin][data-theme=dark]{--mac-menu-surface:rgba(38,38,42,.88);--mac-menu-hover:rgba(255,255,255,.12)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-grid{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--mac-action-gap);align-items:center;justify-items:center;width:100%;min-width:0;margin:2px 0;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-three{
+ grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,calc(3 * var(--mac-action-size) + 2 * var(--mac-action-gap)));
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-grid button:not([hidden]){
+ box-sizing:border-box;display:grid!important;place-items:center!important;width:min(100%,var(--mac-action-size))!important;min-width:0!important;max-width:var(--mac-action-size)!important;height:auto!important;min-height:0!important;max-height:var(--mac-action-size)!important;aspect-ratio:1;flex:none!important;margin:0!important;padding:4px!important;border-radius:50%!important;line-height:1!important;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-grid button svg{width:17px;height:17px;max-width:100%;max-height:100%;flex:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-grid button:not([data-native-control]){border:0!important;background:transparent!important;box-shadow:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-grid button:not([data-native-control]):hover{background:var(--studio-control-hover)!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties:not([hidden]){gap:var(--mac-field-gap)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties details{margin-top:4px;padding:var(--mac-section-gap) 0 4px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties details[open]{gap:var(--mac-field-gap)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties details summary{margin:0 0 3px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-fields{gap:7px 8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties #s-reset-transform{justify-self:start;width:auto;max-width:100%;min-height:28px;padding:5px 10px;white-space:normal;text-align:left;margin-top:3px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo[open]{gap:9px;padding:12px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo label{gap:3px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-photo-action-row{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) var(--mac-action-size);gap:2px;align-items:center;min-width:0;margin-top:5px;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-photo-action-row button:not([hidden]){
+ min-width:0!important;width:100%!important;max-width:100%!important;min-height:27px;height:27px;padding:3px 2px!important;white-space:nowrap;font-size:11px;line-height:1.1;border:0;box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-photo-action-row button:not([data-native-control]){background:transparent}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo .studio-photo-action-row button:not([data-native-control]):hover{background:var(--studio-control-hover)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-photo #s-remove-bg{min-height:28px;margin-top:3px}
+/* Native menus are presented by Electron on Mac. These are the fallback
+   list surfaces, never independently glazed buttons. */
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker):not([hidden]){
+ display:flex;flex-direction:column;gap:1px;min-width:218px;max-width:min(340px,95vw);padding:5px;border:1px solid var(--studio-edge);border-radius:13px;background:var(--mac-menu-surface);backdrop-filter:blur(30px) saturate(145%);-webkit-backdrop-filter:blur(30px) saturate(145%);box-shadow:0 12px 36px #0004;color:var(--ink);
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker) button:not([hidden]){
+ display:flex!important;align-items:center;justify-content:flex-start;gap:8px;flex:none;width:100%;min-height:27px;height:auto;padding:5px 9px;box-sizing:border-box;background:transparent!important;border:0!important;border-radius:7px!important;box-shadow:none!important;text-align:left;font-size:13px;font-weight:400;line-height:1.35;white-space:normal;color:var(--ink);
+}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker) button:not(:disabled):is(:hover,:focus-visible){background:var(--mac-menu-hover)!important;outline:none}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker) button:disabled{opacity:.42}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup) [role=separator]{height:1px;flex:none;background:var(--studio-edge);margin:4px 6px}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup) button::before{content:'';width:15px;flex:0 0 15px;color:var(--ink)}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup) button[aria-checked=true]::before{content:'✓';font-weight:650}
+:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup) button[aria-haspopup=menu] span{margin-left:auto}
+:root[data-product=editor][data-platform=darwin] :is(.studio-shape-menu,.studio-selection-picker) button svg{width:18px;height:18px;flex:none}
+:root[data-product=editor][data-platform=darwin] :is(.studio-shape-menu,.studio-selection-picker) button::after{content:'';width:14px;margin-left:auto}
+:root[data-product=editor][data-platform=darwin] :is(.studio-shape-menu,.studio-selection-picker) button[aria-pressed=true]::after{content:'✓'}
+@media(prefers-reduced-transparency:reduce){:root[data-product=editor][data-platform=darwin] :is(.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker):not([hidden]){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Full-height Mac Settings split. Only the detail column owns a sheet
+   background. The sidebar never has an opaque dialog or settings workspace
+   behind it: AppKit samples the underlying artwork mirror, not a fake sheet. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split{
+ --settings-sidebar-width:224px;
+ width:min(940px,calc(100vw - 40px));height:min(700px,calc(100vh - 48px));
+ max-width:none;max-height:none;padding:0;border:0;border-radius:20px;
+ outline:none;background:transparent!important;overflow:hidden;
+ box-shadow:0 24px 80px #0006;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split:focus,
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split:focus-visible{outline:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split::before{content:none!important;background:none!important}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split #settings-workspace{
+ display:grid;grid-template-columns:var(--settings-sidebar-width) minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr);align-items:stretch;gap:0;padding:0;margin:0;
+ width:100%;height:100%;min-height:0;overflow:hidden;background:transparent!important;border:0;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav{
+ grid-column:1;grid-row:1;align-self:stretch;box-sizing:border-box;
+ width:100%;height:100%;min-height:0;margin:0;padding:20px 12px 14px;
+ gap:3px;border:0;border-radius:20px;overflow:auto;
+ background:color-mix(in srgb,var(--surface) 56%,transparent);
+ backdrop-filter:blur(34px) saturate(155%);-webkit-backdrop-filter:blur(34px) saturate(155%);
+ box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split[data-native-settings-glass=true] .preferences-nav[data-native-glass-panel]{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ box-shadow:none!important;border:0!important;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-sidebar-heading{
+ flex:none;padding:2px 10px 10px;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-sidebar-heading h1{
+ font-size:19px;font-weight:700;letter-spacing:-.45px;line-height:1.25;margin:0;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav input[type=search]{
+ flex:none;min-height:32px;margin:0 0 7px;border:0;border-radius:999px;padding:7px 11px;background:var(--studio-control);
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav button{
+ min-height:32px;padding:6px 10px;gap:10px;border-radius:8px;
+ font-size:13px;font-weight:500;line-height:18px;box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav button.active{
+ background:var(--studio-selection);color:var(--accent-ink);font-weight:650;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-nav-group{
+ font-size:10px;padding:12px 10px 4px;letter-spacing:.3px;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-content-column{
+ grid-column:2;grid-row:1;display:flex;flex-direction:column;min-height:0;min-width:0;
+ background:var(--surface);border-radius:0 20px 20px 0;overflow:hidden;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .intro{
+ flex:none;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:14px 24px 10px;border:0;background:transparent;box-shadow:none;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-window-section{
+ font-size:20px;font-weight:650;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .intro #settings-back{flex:none;width:auto;min-width:82px;min-height:30px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-layout{
+ display:flex;flex:1 1 auto;min-height:0;min-width:0;gap:0;margin:0;padding:0;overflow:hidden;background:transparent;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-scroll{
+ flex:1 1 auto;width:100%;min-height:0;min-width:0;overflow:auto;margin:0;padding:4px 24px 24px;
+ background:transparent;border-radius:0;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-scroll [data-settings-page]>h2:first-child{display:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .pref-description{font-size:13px;line-height:1.45;margin:0 0 18px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .pref-card{border:0;border-radius:12px;background:var(--studio-control);box-shadow:none;margin-bottom:14px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .pref-row{min-height:54px;padding:12px 14px;gap:16px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .pref-row+.pref-row{border-top:1px solid var(--studio-edge)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .pref-row small{line-height:1.4}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .pref-row button{min-height:28px;white-space:normal}
+@media(max-width:820px){
+ :root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split{--settings-sidebar-width:184px}
+ :root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .intro{padding:12px 16px}
+ :root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-scroll{padding:4px 16px 16px}
+}
+@media(prefers-reduced-transparency:reduce){
+ :root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+/* One continuous Settings window: only the external perimeter is rounded.
+   The native glass extends invisibly under the detail column to eliminate
+   its inner corner curvature; the web aperture ends exactly at the seam. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav{
+ border-radius:20px 0 0 20px;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-content-column{
+ border-radius:0 20px 20px 0;
+ position:relative;z-index:1;
+}
+
+/* Four layer actions replace the removed stacking arrows. Header add is a
+   plain glyph, not an extra material bubble. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-four{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+:root[data-product=editor][data-platform=darwin] .studio-layer-header .studio-new-layer{width:26px;height:26px;min-width:26px;min-height:26px;padding:4px;border:0;border-radius:50%;background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-layer-header .studio-new-layer:not([data-native-control]):hover{background:var(--studio-control-hover)}
+
+/* Center a content-sized rail in the available board height. A custom
+   position remains user-owned, but no longer imposes the 72% height cap. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{
+ align-self:center;height:max-content;max-height:calc(100% - var(--studio-dock-height,0px) - 18px);
+ margin-top:calc(var(--studio-dock-height,0px) + 9px);margin-bottom:9px;
+ min-height:0;flex:0 1 auto;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools[data-studio-panel-custom]{
+ align-self:center;height:max-content;max-height:calc(100% - var(--studio-dock-height,0px) - 18px);
+ margin-top:calc(var(--studio-dock-height,0px) + 9px);margin-bottom:9px;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid{
+ flex:0 1 auto;height:max-content;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid .studio-tool-divider{
+ flex:0 0 auto;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button[hidden]{display:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]):not([aria-pressed=true]):not(:disabled):hover{
+ background:var(--studio-control-hover);border-color:transparent;
+}
+
+:root[data-product=editor][data-platform=darwin] .studio-family-picker button::after{content:'';width:14px;margin-left:auto}:root[data-product=editor][data-platform=darwin] .studio-family-picker button[aria-checked=true]::after{content:'✓'}

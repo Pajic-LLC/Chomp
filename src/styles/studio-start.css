@@ -1,0 +1,34 @@
+/* Dedicated launch workspace. No placeholder artwork, floating panels or
+   fake recent-document cards. Keep the real editor layout intact offstage. */
+:root[data-product=editor] .studio-workspace.studio-starting{position:relative;background:var(--bg)}
+:root[data-product=editor] .studio-workspace.studio-starting>.studio-body,
+:root[data-product=editor] .studio-workspace.studio-starting>.studio-options{visibility:hidden;pointer-events:none}
+:root[data-product=editor] .studio-workspace.studio-starting>.studio-header{position:relative;z-index:4;background:var(--bg);box-shadow:none;border:0}
+:root[data-product=editor] .studio-workspace.studio-starting .studio-header>.studio-file-actions,
+:root[data-product=editor] .studio-workspace.studio-starting .studio-header>.studio-title-slot,
+:root[data-product=editor] .studio-workspace.studio-starting .studio-header-actions>:not(#editor-update-indicator){display:none!important}
+:root[data-product=editor] .studio-workspace.studio-starting .studio-header>.studio-header-actions{grid-column:3;background:transparent;box-shadow:none;border:0;justify-self:end;margin-left:auto}
+:root[data-product=editor] .studio-workspace.studio-starting .studio-header-actions:has(#editor-update-indicator[hidden]){visibility:hidden}
+:root[data-product=editor] .studio-start-view:not([hidden]){position:absolute;inset:52px 0 0;z-index:3;display:grid;place-items:center;overflow:auto;padding:28px 24px;background:var(--bg);color:var(--ink);box-sizing:border-box;clip-path:var(--native-start-clip,none)}
+:root[data-product=editor] .studio-start-view[hidden]{display:none!important}
+:root[data-product=editor] .studio-start-main{width:min(100%,380px);margin:auto;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center}
+:root[data-product=editor] .studio-start-brand{display:flex;flex-direction:column;align-items:center;gap:12px}
+:root[data-product=editor] .studio-start-icon{width:100px;height:100px;object-fit:contain;display:block}
+:root[data-product=editor] .studio-start-icon[hidden]{display:none}
+:root[data-product=editor] .studio-start-brand h1{font-size:40px;line-height:1.05;font-weight:680;letter-spacing:-1.9px;margin:0}
+:root[data-product=editor] .studio-start-actions{width:min(100%,288px);display:grid;gap:9px}
+:root[data-product=editor] .studio-start-actions button{width:100%;min-height:42px;box-sizing:border-box;border:0;border-radius:999px;background:var(--studio-control);color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;padding:10px 18px;box-shadow:none;white-space:nowrap;text-align:center}
+:root[data-product=editor] .studio-start-actions button.primary{background:var(--studio-active);color:var(--studio-active-ink)}
+:root[data-product=editor] .studio-start-actions button:not(.primary):hover{background:var(--studio-control-hover)}
+:root[data-product=editor] .studio-start-actions button.primary:hover{filter:brightness(1.06)}
+:root[data-product=editor] .studio-start-drop{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px;line-height:1.4;margin-top:4px}
+:root[data-product=editor] .studio-start-links{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;color:var(--faint)}
+:root[data-product=editor] .studio-start-links button{background:transparent;border:0;border-radius:7px;box-shadow:none;padding:5px;color:var(--muted);font-size:12px;white-space:nowrap}
+:root[data-product=editor] .studio-start-links button:hover{color:var(--ink)}
+:root[data-product=editor] .studio-start-status{margin:0;min-height:17px;color:var(--muted);font-size:12px;line-height:1.4}
+:root[data-product=editor] .studio-starting.studio-dropping .studio-start-view{outline:2px solid var(--accent);outline-offset:-5px;border-radius:15px}
+:root[data-product=editor] .studio-starting.studio-dropping .studio-start-drop{color:var(--accent-ink)}
+@media(max-height:720px){:root[data-product=editor] .studio-start-main{gap:18px}:root[data-product=editor] .studio-start-icon{width:80px;height:80px}:root[data-product=editor] .studio-start-brand h1{font-size:34px}}
+
+:root[data-product=editor] .studio-workspace.studio-starting[data-native-panels=true]{background:transparent!important}
+:root[data-product=editor] .studio-start-actions button:focus-visible,:root[data-product=editor] .studio-start-links button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

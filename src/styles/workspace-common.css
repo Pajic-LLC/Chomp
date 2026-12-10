@@ -117,3 +117,12 @@
 
 /* Explicit hidden state must override the update panel's grid display. */
 #product-track-panel[hidden]{display:none!important}
+
+/* Real rows move along the vertical axis; no browser drag ghost or grip. */
+.studio-workspace .studio-layers{position:relative}
+.studio-workspace .studio-layer-row{touch-action:pan-x;user-select:none;-webkit-user-drag:none}
+.studio-workspace .studio-layer-row img{-webkit-user-drag:none;user-select:none;pointer-events:none}
+.studio-workspace .studio-layers.is-layer-reordering{user-select:none}
+.studio-workspace .studio-layer-row.layer-dragging{position:relative;z-index:2;cursor:grabbing;background:var(--soft);box-shadow:0 3px 12px #0003}
+.studio-workspace .studio-layer-header .studio-new-layer{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:4px}
+.studio-workspace .studio-layer-header .studio-new-layer svg{width:16px;height:16px}

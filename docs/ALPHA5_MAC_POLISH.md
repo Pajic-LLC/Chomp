@@ -1,0 +1,7 @@
+# Alpha 5 Mac polish candidate
+
+- Fixed three-slot Mac toolbar: file controls, truncating document title, commands. The toolbar groups are intentionally no longer movable to eliminate overlap; independent side panels remain movable.
+- Mac tool icon buttons have equal explicit dimensions, circular selection and larger spacing. Layer and adjustment controls share capsule styling and increased breathing room.
+- Settings uses the native NSGlassEffectView bridge for the sidebar when acknowledged. Reduced transparency and unsupported systems use the existing fallback.
+- Visible, unobscured sliders use native AppKit NSSlider with teal trackFillColor. The DOM input retains values, keyboard and accessibility; native input/commit events synchronize to it. Other controls remain HTML with platform styling. Verify actual macOS 26 lens behavior and pointer tracking on real hardware; Chromium screenshots cannot capture native overlay views. Capture the entire window at OS level for material review.
+- Update notices use the system notification API, persistent in-app indicator, and menu label. Notification permissions are system-managed. Install and restart initiates the existing unsaved-work confirmation. Cancel retains the verified staged download; accepted installation prepares the verified replacement before exiting. Active file writes block restart. Do not bypass warning or kill the process before authorization.
