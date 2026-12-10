@@ -34,7 +34,7 @@ jobs:
       - name: Build local macOS installers (no publish)
         if: runner.os == 'macOS'
         run: pnpm run dist:mac
-      - name: Disable alpha update metadata
+      - name: Remove legacy updater manifests
         run: node scripts/prepare-update-metadata.mjs
       - run: node scripts/verify-editor-package-boundary.mjs
       - name: Verify installer outputs and test the packaged application
@@ -46,14 +46,15 @@ jobs:
             const pkg=JSON.parse(fs.readFileSync("package.json","utf8"));
             assert.match(pkg.version,/^3\.0\.0-alpha\.[1-9]\d*$/);
             const names=fs.readdirSync("release");
-            const suffixes=process.platform==="win32"?["-Setup.exe","-Portable.exe",".zip"]:[".dmg",".zip"];
+            const suffixes=process.platform==="win32"?["-Setup.exe"]:[".dmg",".zip"];
             for(const suffix of suffixes){
               const matches=names.filter(name=>name.endsWith(suffix)&&name.includes(pkg.version));
               assert.equal(matches.length,1,"Expected exactly one "+suffix);
               assert.ok(fs.statSync("release/"+matches[0]).size>1024*1024,"Unexpectedly small installer "+matches[0]);
               console.log(matches[0],fs.statSync("release/"+matches[0]).size);
             }
-            assert.ok(!names.some(name=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(name)),"Unexpected updater feed");
+            assert.ok(!names.some(name=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(name)),"Unexpected legacy updater feed");
+            if(process.platform==="win32")assert.ok(!names.some(name=>name.includes(pkg.version)&&(/-Portable\.exe$|\.zip$/i.test(name))),"Portable editor distributions are retired");
           '
           export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path"); const brand=require("./package.json").build.productName; process.platform==="win32"?p.resolve("release/win-unpacked",brand+".exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac",brand+".app","Contents","MacOS",brand)')"
           node tests/editor-alpha-desktop.cjs

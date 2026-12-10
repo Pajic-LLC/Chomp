@@ -1,0 +1,3 @@
+# Chomp 3.0 Alpha — testing permission
+
+Pajić LLC permits recipients of this official free alpha to install and use its proprietary editor materials for personal or internal evaluation and testing. The alpha is provided as-is, to the extent permitted by law, may contain defects and is not a commercial production release. Back up important documents. No permission to redistribute proprietary materials or commercially exploit them is granted by this notice. Previously granted open-source and third-party license rights are unaffected. See LICENSE, THIRD_PARTY_NOTICES.md and the accompanying license texts. Copyright 2026 Pajić LLC to the extent of its rights.

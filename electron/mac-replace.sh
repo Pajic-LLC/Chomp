@@ -12,7 +12,7 @@ READY="$5"
 VERSION="$6"
 ARCH="$7"
 USER_ID="$8"
-ID='io.github.mcbasketballcranjis.chomp'
+ID='us.pajic.chomp'
 
 case "$TARGET" in */Chomp.app) ;; *) exit 21 ;; esac
 case "$TARGET" in /Volumes/*) exit 22 ;; esac

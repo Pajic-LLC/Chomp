@@ -14,7 +14,7 @@ const { spawn, execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { pipeline } = require('node:stream/promises');
 const exec = promisify(execFile);
-const BUNDLE_ID = 'io.github.mcbasketballcranjis.chomp';
+const BUNDLE_ID = 'us.pajic.chomp';
 const MAX_DOWNLOAD = 512 * 1024 * 1024;
 const ALLOWED_HOSTS = new Set(['github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
 
@@ -171,14 +171,8 @@ async function installMacUpdate(stage) {
     try { fs.accessSync(parent, fs.constants.W_OK); return false; } catch { return true; }
   })();
   let child;
-  if (needsAdmin) {
-    const commandLine = [ '/bin/sh', resourcesHelper, ...args ].map(quoteShell).join(' ');
-    // Administrator authentication uses the macOS system prompt. No password
-    // is passed to Chomp, and the helper is shipped inside the app bundle.
-    child = spawn('/usr/bin/osascript', ['-e', 'do shell script ' + JSON.stringify(commandLine) + ' with administrator privileges'], { stdio: 'ignore', detached: true });
-  } else {
-    child = spawn('/bin/sh', [resourcesHelper, ...args], { stdio: 'ignore', detached: true });
-  }
+  if (needsAdmin) throw new Error('Chomp is not writable. Move it to a writable Applications folder or install the new version from GitHub.');
+  child = spawn('/bin/sh', [resourcesHelper, ...args], { stdio: 'ignore', detached: true });
   try {
     // The helper copies and verifies the replacement BEFORE signalling ready.
     // The current app quits only after that succeeds, so cancellation or disk
