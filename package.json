@@ -1,6 +1,6 @@
 {
   "name": "chomp-editor",
-  "version": "3.0.0-alpha.2",
+  "version": "3.0.0-alpha.3",
   "private": true,
   "type": "module",
   "description": "Chomp — unified raster and vector creative editor",
@@ -15,7 +15,7 @@
     "test:desktop": "node tests/desktop.cjs",
     "test:vector": "node tests/vector-desktop.cjs",
     "pack": "node scripts/icons.mjs && vite build && electron-builder --dir --publish never",
-    "dist:win": "node scripts/icons.mjs && vite build && electron-builder --win nsis portable zip --publish never && node scripts/prepare-update-metadata.mjs",
+    "dist:win": "node scripts/icons.mjs && vite build && electron-builder --win nsis --publish never && node scripts/prepare-update-metadata.mjs",
     "dist:mac": "node scripts/icons.mjs && node scripts/prepare-mac-icon.mjs && vite build && electron-builder --mac dmg zip --publish never",
     "icons": "node scripts/icons.mjs",
     "test:appearance": "node tests/appearance-size.cjs",
@@ -63,9 +63,7 @@
     "npmRebuild": false,
     "win": {
       "target": [
-        "nsis",
-        "portable",
-        "zip"
+        "nsis"
       ],
       "icon": "build/icon.ico"
     },
@@ -157,9 +155,6 @@
         "height": 340
       },
       "icon": null
-    },
-    "portable": {
-      "artifactName": "Chomp-${version}-win-${arch}-Portable.exe"
     },
     "extraResources": [
       {
