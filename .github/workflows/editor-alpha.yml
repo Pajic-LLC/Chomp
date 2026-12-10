@@ -65,13 +65,23 @@ jobs:
       - run: pnpm run pack
       - run: node scripts/verify-editor-package-boundary.mjs
       - if: runner.os == 'macOS'
-        run: node scripts/test-mac-updater.mjs
+        name: Sign disposable PR fixture and test updater replacement
+        shell: bash
+        run: |
+          bundle="$(node -p 'process.arch === "arm64" ? "release/mac-arm64/Chomp.app" : "release/mac/Chomp.app"')"
+          if ! codesign --verify --deep --strict "$bundle"; then codesign --force --deep --sign - "$bundle"; fi
+          codesign --verify --deep --strict "$bundle"
+          node scripts/test-mac-updater.mjs
       - run: node -e "require('node:fs').accessSync('dist/index.html')"
-      - run: node tests/editor-alpha-desktop.cjs
+      - name: Exercise packaged editor
+        shell: bash
+        run: |
+          export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path"); process.platform==="win32"?p.resolve("release/win-unpacked/Chomp.exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/MacOS/Chomp")')"
+          node tests/editor-alpha-desktop.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editor-alpha-screenshot-${{ runner.os }}
+          name: editor-alpha-screenshot-${{ matrix.os }}
           path: test-results/editor-*.png
           if-no-files-found: ignore
       # Build-only validation: do not distribute binary packages before license and store review.
