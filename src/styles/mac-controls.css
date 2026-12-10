@@ -380,3 +380,30 @@
 :root[data-product=editor][data-platform=darwin] .studio-family-picker button::after{content:'';width:14px;margin-left:auto}:root[data-product=editor][data-platform=darwin] .studio-family-picker button[aria-checked=true]::after{content:'✓'}
 
 :root[data-platform=darwin][data-glass=native] .mac-settings-overlay .preferences-nav{transition-property:transform,opacity;}
+
+/* Concentric tool rail: one geometry for AppKit, DOM fallback and apertures.
+   The outer cap radius equals the tool radius plus its uniform material inset. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout{
+ --mac-rail-tool-size:34px;--mac-rail-inset:5px;
+ --mac-rail-radius:calc(var(--mac-rail-tool-size) / 2 + var(--mac-rail-inset));
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout.studio-compact-tools{--mac-rail-tool-size:28px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not(.studio-hide-tools):not(.studio-canvas-only):not(:has(.studio-toolbar-expanded)){
+ --studio-tool-width:calc(var(--mac-rail-tool-size) + 2 * var(--mac-rail-inset) + 13px);
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{
+ box-sizing:border-box;border-radius:var(--mac-rail-radius);padding:calc(var(--mac-rail-inset) - 1px);
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid{
+ padding:0;align-items:center;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){
+ box-sizing:border-box;width:var(--mac-rail-tool-size);height:var(--mac-rail-tool-size);min-width:var(--mac-rail-tool-size);max-width:var(--mac-rail-tool-size);min-height:var(--mac-rail-tool-size);max-height:var(--mac-rail-tool-size);flex:0 0 var(--mac-rail-tool-size);border-radius:50%;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid .studio-tool-divider{align-self:stretch}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools.studio-toolbar-expanded{
+ --mac-rail-tool-size:44px;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid.studio-toolbar-labels button:is([data-tool],[data-toolbar-command]):not([hidden]){
+ width:100%;min-height:var(--mac-rail-tool-size);height:var(--mac-rail-tool-size);max-height:var(--mac-rail-tool-size);flex:0 0 var(--mac-rail-tool-size);border-radius:calc(var(--mac-rail-tool-size) / 2);
+}
