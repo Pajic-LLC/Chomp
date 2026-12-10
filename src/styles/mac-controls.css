@@ -123,3 +123,29 @@
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]):not([data-native-control]){background:transparent;border:0;box-shadow:none}
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header :is(.studio-file-group,.studio-header-actions) button.studio-icon-button:not([hidden]):not(.primary):not([data-native-control])[aria-pressed=true],
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]):not([data-native-control])[aria-pressed=true]{background:var(--mac-tool-selection);color:var(--mac-tool-selection-ink)}
+
+/* A single strip with centered document titles and only one selected surface. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-viewport>.studio-document-dock:not([hidden]){height:32px;min-height:32px;padding:3px 8px;box-sizing:border-box;background:var(--bg)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tabs{gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab{flex:1 0 140px;min-width:140px;max-width:none;height:26px;margin:0;border:1px solid transparent;border-radius:999px;background:transparent;position:relative;box-sizing:border-box}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab.is-active{background:var(--studio-control-hover);border-color:var(--studio-edge)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab .studio-tab-select{display:flex;justify-content:center;width:100%;max-width:none;min-width:0;padding:0 31px;gap:6px;height:100%;border:0;background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab .studio-tab-name{font-size:12px;line-height:18px;min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab .studio-tab-close{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:20px;height:20px;margin:0;padding:3px;border:0;background:transparent;box-shadow:none;border-radius:50%!important}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog{width:min(1120px,94vw);border:0;border-radius:24px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-layout{grid-template-columns:160px minmax(0,1fr) 285px;height:min(560px,calc(90vh - 135px))}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-nav{padding:12px 8px;border:0;background:color-mix(in srgb,var(--surface) 74%,transparent)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-nav button{min-height:32px;text-align:left;padding:6px 12px;border:0;border-radius:8px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-browser{padding:18px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .studio-new-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;align-content:start}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .studio-new-presets button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:10px 6px;border-radius:12px;border:1px solid transparent;background:var(--studio-control);min-width:0;height:auto;white-space:normal}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .studio-new-presets button[aria-pressed=true]{border-color:var(--accent);background:var(--studio-selection)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details{padding:16px;gap:10px;border:0}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details label{font-size:12px;gap:5px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-details :is(input,select){min-height:30px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer p{flex:1;min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer .button{flex:0 0 auto;min-width:96px;width:auto}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer .button.primary{background:var(--studio-active);color:var(--studio-active-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-orientation button{width:30px;height:30px;border-radius:50%;padding:0}
+@media(max-width:950px){:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-layout{grid-template-columns:120px minmax(0,1fr) 235px}}
