@@ -214,14 +214,16 @@ static napi_value SetSliders(napi_env env,napi_callback_info info){
  }}return NapiBool(env,false);
 }
 
+#include "mac-controls.inc"
 NAPI_MODULE_INIT() {
   napi_property_descriptor properties[]={
     {"isSupported",nullptr,IsSupported,nullptr,nullptr,nullptr,napi_default,nullptr},
     {"apply",nullptr,Apply,nullptr,nullptr,nullptr,napi_default,nullptr},
     {"setLoupe",nullptr,SetLoupe,nullptr,nullptr,nullptr,napi_default,nullptr},
     {"setPanels",nullptr,SetPanels,nullptr,nullptr,nullptr,napi_default,nullptr},
-    {"setSliders",nullptr,SetSliders,nullptr,nullptr,nullptr,napi_default,nullptr}
+    {"setSliders",nullptr,SetSliders,nullptr,nullptr,nullptr,napi_default,nullptr},
+    {"setControls",nullptr,SetControls,nullptr,nullptr,nullptr,napi_default,nullptr}
   };
-  napi_define_properties(env,exports,5,properties);
+  napi_define_properties(env,exports,6,properties);
   return exports;
 }
