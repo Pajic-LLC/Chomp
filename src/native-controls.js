@@ -9,7 +9,7 @@ export function buttonPresentation(el){
  // not a collection of separate glass surfaces.
  if(el.matches?.('.studio-guide-marker,.studio-text-grip'))return null;
  if(el.closest?.('[role=menu],.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker')||el.matches?.('[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]'))return null;
- if(el.id==='s-new-layer')return 'toolbar';
+ if(el.id==='s-new-layer'||el.closest?.('.studio-start-links'))return 'toolbar';
  if(el.closest?.('.studio-tool-grid'))return 'tool';
  if(el.closest?.('.studio-new-presets,.new-doc-nav,.preferences-nav')||['s-new-landscape','s-new-portrait'].includes(el.id))return null;
  if(el.id!=='s-export'&&!el.classList?.contains('primary')&&el.id!=='editor-update-indicator'&&(el.querySelector?.('svg')&&el.closest?.('.studio-file-group,.studio-header-actions,.studio-layer-actions,.studio-inline,.studio-transform')||el.closest?.('.studio-zoom-controls,#s-photo .studio-inline')))return 'toolbar';

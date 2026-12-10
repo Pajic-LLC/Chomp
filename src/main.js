@@ -1,6 +1,7 @@
 import './style.css';
 import './styles/chomp3.css';
 import './styles/mac-controls.css';
+import './styles/studio-start.css';
 import {installMacControls} from './mac-controls.js';
 import {installNativeControls} from './native-controls.js';
 import {installNativeSliders} from './native-sliders.js';
