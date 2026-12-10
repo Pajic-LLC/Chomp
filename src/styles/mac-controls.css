@@ -149,3 +149,43 @@
 :root[data-product=editor][data-platform=darwin] .studio-new-dialog>footer .button.primary{background:var(--studio-active);color:var(--studio-active-ink)}
 :root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-orientation button{width:30px;height:30px;border-radius:50%;padding:0}
 @media(max-width:950px){:root[data-product=editor][data-platform=darwin] .studio-new-dialog .new-doc-layout{grid-template-columns:120px minmax(0,1fr) 235px}}
+
+/* A settings sheet has its own neutral backdrop, not a hole onto the document.
+   The native glass bridge supplies the single sidebar material. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay{isolation:isolate;width:min(920px,calc(100vw - 40px));height:min(690px,calc(100vh - 56px));border-radius:24px;background:var(--surface)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]{background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]::before{content:'';position:absolute;inset:0;background:var(--surface);clip-path:var(--native-settings-surface-clip,none);z-index:-1;pointer-events:none;border-radius:inherit}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .intro{min-height:56px;padding:12px 20px;background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .intro .button{min-width:82px;width:auto;flex:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:212px minmax(0,1fr);gap:8px;padding:0 10px 10px;overflow:hidden}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{margin:0;min-height:0;overflow-y:auto;padding:12px 10px;gap:3px;border:0;border-radius:18px;background:color-mix(in srgb,var(--surface) 75%,transparent)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true] .preferences-nav{background:var(--studio-native-tint)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button{min-height:34px;flex:none;justify-content:flex-start;text-align:left;gap:10px;padding:7px 10px;border:0;border-radius:9px;background:transparent;box-shadow:none;color:var(--ink)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button.active{background:var(--studio-selection);color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button svg{width:17px;height:17px;flex:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button span{white-space:normal;min-width:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{padding:12px 22px 24px;min-width:0;border-radius:14px;background:var(--surface);overflow:auto}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-card{border:0;background:var(--studio-control);border-radius:14px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row{min-height:48px;padding:11px 14px;gap:12px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row>span:first-child{flex:1;min-width:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row :is(select,input[type=number]){min-width:100px;max-width:48%;flex:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row button{flex:none;white-space:normal;min-height:30px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .settings-nav-group{padding:10px 10px 3px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layers{flex:0 1 auto;min-height:72px;max-height:42%;overflow:auto}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layer-details{flex:1 1 auto;max-height:none;min-height:0;overflow:auto}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties:not([hidden]){gap:9px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties label{gap:4px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties :is(.studio-inline,.studio-layer-actions){display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-details,.studio-inspector) .studio-icon-button:not([hidden]):not([data-native-control]){width:30px!important;height:30px!important;min-width:30px!important;max-width:30px!important;border-radius:50%!important;padding:6px!important;background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-reset-transform{width:100%;white-space:normal;line-height:1.3;min-height:30px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo[open]{gap:8px;padding:10px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo label{gap:2px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-inspector>#s-photo input[type=range]{height:22px;min-height:22px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]){flex:none;white-space:nowrap;min-width:30px;padding:5px 9px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls :is(#s-zoom-out,#s-zoom-in){width:28px;height:28px;min-width:28px;padding:0;border-radius:50%}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls #s-immersive{min-width:94px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls #s-actual{min-width:54px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome>div{width:100%;gap:8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome button{min-width:116px;padding:8px 12px;white-space:nowrap;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--studio-active);color:var(--studio-active-ink)}
+@media(max-width:800px){:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:170px minmax(0,1fr)}:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{padding:12px}}

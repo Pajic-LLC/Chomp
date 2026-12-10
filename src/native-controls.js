@@ -57,7 +57,7 @@ export function installNativeControls(api,root=document.documentElement){
   if(['button','tool','toolbar'].includes(kind)&&(el.querySelector('img,canvas,video')))return null;
   if(['text','number','search','multiline'].includes(kind)&&document.activeElement===el&&editing!==ids.get(el)?.id)return null;
   let label=plain(el.getAttribute('aria-label')||el.title||el.textContent),value='',image='',options=[],selected=!!el.checked||el.getAttribute('aria-pressed')==='true',primary=el.classList.contains('primary')||el.dataset.welcome==='new'||el.id==='editor-update-indicator',readonly=!!el.readOnly,iconOnly=false,sidebar=!!el.closest('.preferences-nav');
-  if(kind==='disclosure'){label=plain(el.textContent);selected=!!el.parentElement.open;if(label.length>1)return null;}
+  if(kind==='disclosure'){return null;}
   if(['button','tool','toolbar'].includes(kind)){
    const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export'||kind==='tool'||kind==='toolbar')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
    if(!image&&!label)return null;
