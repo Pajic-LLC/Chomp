@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {parseKey,validateConfig}=require('../electron/deeds-activation.cjs');
 const {generateKeyPairSync}=require('node:crypto');
-test('only scoped well-formed invitations are accepted',()=>{const grant='a'.repeat(32),code='z'.repeat(43);assert.deepEqual(parseKey('CHOMP-'+grant+'-'+code),{grant,code});for(const bad of ['','CHOMP-123','CHOMP-'+grant+'-x','https://example.org'])assert.throws(()=>parseKey(bad));});
+test('only scoped well-formed invitations are accepted',()=>{const code=Buffer.alloc(32,7).toString('base64url');assert.equal(parseKey(code),code);assert.equal(parseKey(' '+code+' '),code);for(const bad of ['','CHOMP-'+code,code+'x','z'.repeat(43),'https://example.org'])assert.throws(()=>parseKey(bad));});
 test('activation configuration requires HTTPS and an EC issuer root',()=>{const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const root=publicKey.export({type:'spki',format:'pem'}).toString('hex');const valid={issuer:'a'.repeat(32),root,endpoint:'https://issuer.example.org/'};assert.equal(validateConfig(valid).endpoint,'https://issuer.example.org');for(const endpoint of ['http://issuer.example.org/','https://user:pass@issuer.example.org/','https://issuer.example.org/x','https://issuer.example.org/?x=1'])assert.throws(()=>validateConfig({...valid,endpoint}));assert.throws(()=>validateConfig({...valid,root:'bad'}));});
 
 test('native verification and one-time code exchange do not retain plaintext key',async()=>{
@@ -13,15 +13,16 @@ test('native verification and one-time code exchange do not retain plaintext key
   await fs.mkdir(path.join(root,'deeds'),{recursive:true});
   const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   await fs.writeFile(path.join(root,'deeds','config.json'),JSON.stringify({issuer:'a'.repeat(32),root:publicKey.export({type:'spki',format:'pem'}).toString('hex'),endpoint:'https://issuer.example.org/'}));
-  const grant='b'.repeat(32),code='c'.repeat(43),challenge='d'.repeat(64);
+  const grant='b'.repeat(32),code=Buffer.alloc(32,9).toString('base64url'),challenge='d'.repeat(64);
   const requests=[],operations=[];
   const activation=createDeedsActivation({app:{getPath:()=>home},resourceRoot:root,
     runHelper:async(exe,input)=>{operations.push(input);if(input.operation==='verify')return {allowed:false,decision:1};if(input.operation==='prepare')return {anchor:'aa',controller:'bb',device:'cc',proof:'dd',platform:'windows'};return {allowed:true,decision:0,expires:Math.floor(Date.now()/1000)+3600};},
-    fetchImpl:async(url,opts)=>{requests.push({url,body:JSON.parse(opts.body)});return new Response(JSON.stringify(url.endsWith('/challenge')?{challenge}:{grant,deed:'aa',signing_credential:'bb',lease:'cc',lease_signing_credential:'dd'}));}});
+    fetchImpl:async(url,opts)=>{requests.push({url,body:JSON.parse(opts.body)});return new Response(JSON.stringify(url.endsWith('/challenge')?{grant,challenge}:{grant,deed:'aa',signing_credential:'bb',lease:'cc',lease_signing_credential:'dd'}));}});
   assert.equal(await activation.startup(),false);
-  assert.equal(await activation.activate('CHOMP-'+grant+'-'+code),true);
+  assert.equal(await activation.activate(code),true);
   assert.equal(activation.authorized(),true);
-  assert.equal(requests[0].body.code,code);
+  assert.deepEqual(requests[0].body,{asset:'us.pajic.chomp',code});
+  assert.equal(requests[1].body.grant,grant);
   assert.equal(operations.at(-1).operation,'install');
   assert.ok(!JSON.stringify(operations).includes(code));
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(home,'deeds-beta','grant.json'),'utf8')),{grant});

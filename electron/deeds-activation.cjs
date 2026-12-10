@@ -4,14 +4,14 @@ const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {pathToFileURL}=require('node:url');
 const {randomBytes,createPublicKey}=require('node:crypto');
-const KEY=/^CHOMP-([0-9a-f]{32})-([A-Za-z0-9_-]{43})$/;
+const KEY=/^[A-Za-z0-9_-]{43}$/;
 const PIN=/^[0-9a-f]{32}$/;
 const HEX=/^[0-9a-f]+$/;
 const ASSET='us.pajic.chomp';
 function parseKey(value){
-  const match=typeof value==='string'&&KEY.exec(value.trim());
-  if(!match)throw Error('Enter a valid Chomp invitation key.');
-  return {grant:match[1],code:match[2]};
+  const code=typeof value==='string'?value.trim():'';
+  if(!KEY.test(code)||Buffer.from(code,'base64url').toString('base64url')!==code)throw Error('Enter a valid invitation key.');
+  return code;
 }
 function validateConfig(value){
   if(!value||!PIN.test(value.issuer)||typeof value.root!=='string'||value.root.length>16384)throw Error('Activation configuration missing.');
@@ -49,7 +49,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   async function config(){return configPromise??=(fs.readFile(path.join(resource,'config.json'),'utf8').then(JSON.parse).then(validateConfig));}
   async function native(operation,fields={}){
     const c=await config();
-    return runHelper(executable,{...fields,operation,home,issuer:c.issuer});
+    return runHelper(executable,{...fields,operation,home,issuer:c.issuer,asset:ASSET});
   }
   async function request(route,body){
     const c=await config();
@@ -74,7 +74,9 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     if(inFlight)return inFlight;
     inFlight=(async()=>{
       const c=await config();
-      const start=await request('/v1/challenge',{grant:id,...(code?{code}:{})});
+      const start=await request('/v1/challenge',{asset:ASSET,...(code?{code}:{grant:id})});
+      if(!PIN.test(start.grant)||(id&&start.grant!==id))throw Error('Invalid activation grant.');
+      id=start.grant;
       if(!/^[0-9a-f]{64}$/.test(start.challenge))throw Error('Invalid activation challenge.');
       const proof=await native('prepare',{challenge:start.challenge});
       // Save only opaque grant ID so an interrupted response can be recovered
@@ -82,14 +84,14 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
       await atomic(stateFile,JSON.stringify({grant:id}));
       grant=id;
       let result;
-      try{result=await request('/v1/activate',{...proof,grant:id,challenge:start.challenge,...(code?{code}:{})});}
+      try{result=await request('/v1/activate',{...proof,asset:ASSET,grant:id,challenge:start.challenge,...(code?{code}:{})});}
       catch(error){
         if(!code||error.status!==400)throw error;
         // A previously redeemed key may be recovered only if the existing
         // local owner/device can answer a fresh challenge without that key.
-        const fresh=await request('/v1/challenge',{grant:id});
-        if(!/^[0-9a-f]{64}$/.test(fresh.challenge))throw error;
-        result=await request('/v1/activate',{...await native('prepare',{challenge:fresh.challenge}),grant:id,challenge:fresh.challenge});
+        const fresh=await request('/v1/challenge',{asset:ASSET,grant:id});
+        if(fresh.grant!==id||!/^[0-9a-f]{64}$/.test(fresh.challenge))throw error;
+        result=await request('/v1/activate',{...await native('prepare',{challenge:fresh.challenge}),asset:ASSET,grant:id,challenge:fresh.challenge});
       }
       if(result.grant!==id)throw Error('Activation response does not match this invitation.');
       const fields={};
@@ -109,7 +111,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     if(grant)try{return await transact(grant);}catch{}
     return false;
   }
-  async function activate(key){const parsed=parseKey(key);return transact(parsed.grant,parsed.code);}
+  async function activate(key){return transact(null,parseKey(key));}
   async function refreshIfDue(){
     if(inFlight)return authorized();
     if(!authorized()||Date.now()-lastRenew>=24*3600*1000){

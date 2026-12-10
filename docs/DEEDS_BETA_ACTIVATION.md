@@ -9,7 +9,7 @@ activation network requests and only signed public credentials pass to the
 native bridge. The code is not retained. No test-profile environment override.
 
 Build native dade-beta from the reviewed DADE revision (currently
-fd2e3d62834232cd70f216fc26d68d9f62fa2ca4) for each shipping architecture. Stage
+59c261a5fe0a5603c35a63591e3a06227eaf9760) for each shipping architecture. Stage
 build/deeds/dade-beta (or .exe on Windows) and build/deeds/config.json containing
 issuer (32 hex characters from trusted issuer root), root (hex-encoded PEM
 public root), endpoint (approved HTTPS issuer origin). Never include private
@@ -28,3 +28,5 @@ activation/linking, independent security and license review, physical hardware
 enrollment and expired/revoked/offline/update QA, recovery from hardware loss,
 signed installer build, publishing and updater verification. The previous
 alpha updater is unchanged and can still use its earlier alpha.
+
+Invitation keys contain only 43 case-sensitive base64url characters (256 random bits). The service resolves the internal grant ID from the key hash and authenticated application asset, not from a product prefix. No additional app or account required.
