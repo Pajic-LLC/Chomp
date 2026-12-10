@@ -82,7 +82,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     objc_setAssociatedObject(view,&ControlIDKey,key,OBJC_ASSOCIATION_COPY_NONATOMIC);
     [view setAccessibilityElement:NO];host.controls[key]=view;[host addSubview:view];
     if([view isKindOfClass:NSControl.class]){NSControl *c=(NSControl *)view;c.target=host;c.action=@selector(action:);c.controlSize=NSControlSizeRegular;}
-    if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.delegate=host;f.bezeled=YES;f.bezelStyle=NSTextFieldRoundedBezel;f.borderShape=NSControlBorderShapeCapsule;f.editable=YES;f.selectable=YES;f.cell.usesSingleLineMode=YES;}
+    if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.delegate=host;f.bezeled=YES;f.bezelStyle=NSTextFieldRoundedBezel;f.editable=YES;f.selectable=YES;f.cell.usesSingleLineMode=YES;}
    }
    if(view==host.editing){[accepted addObject:key];continue;}
    NSRect r=NSMakeRect([d[@"x"] doubleValue],[d[@"y"] doubleValue],[d[@"width"] doubleValue],[d[@"height"] doubleValue]);
