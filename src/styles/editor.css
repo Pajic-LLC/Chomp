@@ -362,3 +362,5 @@
    native surface. Keep the accessibility override equally specific. */
 .studio-workspace.studio-mac-layout :is(.studio-layers-panel,.studio-inspector,.studio-tools):not([data-native-glass-panel]){background:color-mix(in srgb,var(--surface) 66%,transparent);-webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%)}
 @media (prefers-reduced-transparency:reduce){.studio-workspace.studio-mac-layout :is(.studio-layers-panel,.studio-inspector,.studio-tools):not([data-native-glass-panel]){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+.studio-options #s-retouch-controls:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px}.studio-workspace.studio-mac-layout .studio-inspector #s-retouch-controls:not([hidden]){display:grid;gap:8px;min-width:0}.studio-workspace #s-retouch-controls label{min-width:0}.studio-workspace #s-retouch-controls output{font-variant-numeric:tabular-nums;color:var(--muted)}
