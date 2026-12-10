@@ -73,7 +73,7 @@ app.whenReady().then(async () => {
     send: state => {
       if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send('update-status', state);
       const item=Menu.getApplicationMenu()?.getMenuItemById('chomp-updates');if(item)item.label=state.status==='available'||state.status==='ready'?'Update available — '+state.availableVersion+'…':'Check for Updates…';
-      if(state.status==='available'&&state.availableVersion!==notifiedVersion){notifiedVersion=state.availableVersion;if(Notification.isSupported()&&!process.env.CI){updateNotification=new Notification({title:'Chomp update available',body:'Chomp '+state.availableVersion+' is ready to download.'});updateNotification.on('click',()=>{if(win&&!win.isDestroyed()){win.show();win.focus();win.webContents.send('open-settings','updates');}});updateNotification.show();}}
+      if(state.status==='available'&&state.availableVersion!==notifiedVersion){notifiedVersion=state.availableVersion;if(Notification.isSupported()&&!process.env.CI)try{updateNotification=new Notification({title:'Chomp update available',body:'Chomp '+state.availableVersion+' is ready to download.'});updateNotification.on('click',()=>{if(win&&!win.isDestroyed()){win.show();win.focus();win.webContents.send('open-settings','updates');}});updateNotification.show();}catch(error){console.warn('Update notification:',error.message);}}
     },
     initialChannel:preferences.updateChannel,
     requestRestart: () => {if(operations.writes)throw Error('Finish the active file operation before restarting.');return confirmEditorQuit();},

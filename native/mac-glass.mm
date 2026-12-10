@@ -205,7 +205,7 @@ static napi_value SetSliders(napi_env env,napi_callback_info info){
   NSMutableSet<NSString *> *wanted=[NSMutableSet set];NSColor *tint=dark?[NSColor colorWithSRGBRed:53.0/255 green:210.0/255 blue:182.0/255 alpha:1]:[NSColor colorWithSRGBRed:0 green:123.0/255 blue:104.0/255 alpha:1];
   for(NSDictionary *item in items){
    NSString *key=item[@"id"];[wanted addObject:key];ChompNativeSlider *slider=host.sliders[key];
-   if(!slider){slider=[[ChompNativeSlider alloc]initWithFrame:NSZeroRect];slider.chompID=key;slider.continuous=YES;slider.controlSize=NSControlSizeRegular;slider.target=host;slider.action=@selector(sliderAction:);slider.accessibilityElement=NO;__weak ChompSliderHost *weakHost=host;slider.chompEvent=^(ChompNativeSlider *sender,const char *phase){[weakHost emit:sender phase:phase];};host.sliders[key]=slider;[host addSubview:slider];}
+   if(!slider){slider=[[ChompNativeSlider alloc]initWithFrame:NSZeroRect];slider.chompID=key;slider.continuous=YES;slider.controlSize=NSControlSizeRegular;slider.target=host;slider.action=@selector(sliderAction:);[slider setAccessibilityElement:NO];__weak ChompSliderHost *weakHost=host;slider.chompEvent=^(ChompNativeSlider *sender,const char *phase){[weakHost emit:sender phase:phase];};host.sliders[key]=slider;[host addSubview:slider];}
    if(slider.chompTracking)continue;
    slider.frame=[host convertRect:[item[@"frame"] rectValue] fromView:container];slider.minValue=[item[@"min"] doubleValue];slider.maxValue=[item[@"max"] doubleValue];slider.doubleValue=[item[@"value"] doubleValue];slider.enabled=![item[@"disabled"] boolValue];slider.trackFillColor=tint;
   }
