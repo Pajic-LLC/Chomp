@@ -1,7 +1,5 @@
 name: Chomp 3.0 Alpha 8 publication
 on:
-  push:
-    branches: ['alpha-release/3.0.0-alpha.8']
   workflow_dispatch:
 permissions:
   contents: read
@@ -118,7 +116,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   publish:
-    if: github.ref == 'refs/heads/alpha-release/3.0.0-alpha.8' && github.repository == 'Pajic-LLC/Chomp'
+    if: false # Compatibility repack withdrawn; Alpha 7.1 remains the current release.
     needs: installer-preflight
     runs-on: ubuntu-latest
     permissions:
