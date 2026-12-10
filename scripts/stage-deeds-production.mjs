@@ -2,7 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 const {validateConfig}=createRequire(import.meta.url)('../electron/deeds-activation.cjs');
-const raw=JSON.parse(process.env.DEEDS_PRODUCTION_CONFIG||'null');
+// Public verification materials are reviewed and pinned in Git; no signing or admin secret belongs here.
+const raw=JSON.parse(await fs.readFile(new URL('../config/deeds-production.json',import.meta.url),'utf8'));
+if(process.env.DEEDS_PRODUCTION_CONFIG){const override=validateConfig(JSON.parse(process.env.DEEDS_PRODUCTION_CONFIG));const pinned=validateConfig(raw);if(JSON.stringify(override)!==JSON.stringify(pinned))throw Error('Production override differs from reviewed public trust configuration.');}
 if(!raw||raw.staging!==undefined)throw Error('Approved production trust configuration required.');
 const config=validateConfig(raw);
 if(config.idClientId!=='chomp-desktop-v1')throw Error('Production ID client configuration required.');

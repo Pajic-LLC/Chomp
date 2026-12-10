@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - run: node --check electron/main.cjs && node --check electron/deeds-activation.cjs && node --check electron/deeds-activation-preload.cjs && node --check electron/deeds-activation-renderer.js && node --check electron/deeds-id.cjs
-      - run: node --test tests/deeds-activation.test.cjs
+      - run: node --test tests/deeds-activation.test.cjs tests/deeds-production-config.test.cjs
   native-helper:
     strategy:
       fail-fast: false
