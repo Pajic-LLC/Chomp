@@ -6,6 +6,11 @@ const assert=require('node:assert/strict'),path=require('node:path');
  try{
   const page=await app.firstWindow();
   await expect(page.getByRole('button',{name:'Sign in with ID'})).toBeVisible({timeout:30000});
+  const branded=page.getByRole('button',{name:'Sign in with ID'});
+  await expect(branded).toHaveClass('id-signin-btn id-signin-btn--blue');
+  await expect(branded.locator('img')).toHaveAttribute('src','id-logo-white.svg');
+  await expect.poll(()=>branded.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(branded).toHaveCSS('border-top-left-radius','999px');
   await expect(page.getByRole('button',{name:'Activate with a deed'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Activate with invitation key'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Check for updates'})).toBeVisible();

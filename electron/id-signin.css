@@ -1,0 +1,32 @@
+/* Official ID embed button (blue). Source: leonpajicc/pjic@55d1c07164ca6389a8f1408046304564a917b3c9:src/assets/id.css */
+.id-signin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 22px;
+  height: 48px;
+  border-radius: 999px;
+  font-family: -apple-system, 'Inter', ui-sans-serif, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+  transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
+  position: relative;
+}
+.id-signin-btn:hover { transform: translateY(-2px) scale(1.01); }
+.id-signin-btn img,
+.id-signin-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* Blue — brand default */
+.id-signin-btn--blue {
+  background: linear-gradient(135deg, #2090ff 0%, #1a7eff 55%, #0060e0 100%);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(26,126,255,.38), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.id-signin-btn--blue img { filter: brightness(0) invert(1); }
+.id-signin-btn--blue:hover { box-shadow: 0 8px 28px rgba(26,126,255,.52), inset 0 1px 0 rgba(255,255,255,.22); }
