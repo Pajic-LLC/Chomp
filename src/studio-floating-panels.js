@@ -13,8 +13,8 @@ export function mountFloatingPanels({workspace,board,header,onMove,onFinish}){
  const body=workspace.querySelector('.studio-body'),storageKey='chomp.studio.mac.panelPositions.v1';
  const defs=[['layers','.studio-layers-panel','.studio-layer-header'],['inspector','.studio-inspector','.studio-panel-heading'],['tools','.studio-tools',null],['files','.studio-file-group',null],['commands','.studio-header-actions',null]];
  let saved={};try{const data=JSON.parse(localStorage.getItem(storageKey)||'{}');for(const [key] of defs){const p=data?.[key];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))saved[key]={x:clamp(p.x,0,1),y:clamp(p.y,0,1)};}}catch{}
- let active=null,frame=0;
- const entries=defs.map(([key,selector,heading])=>({key,el:workspace.querySelector(selector),heading,dx:0,dy:0})).filter(p=>p.el);
+ if(natural){delete saved.files;delete saved.commands;}let active=null,frame=0;
+ const entries=defs.filter(([key])=>!natural||!['files','commands'].includes(key)).map(([key,selector,heading])=>({key,el:workspace.querySelector(selector),heading,dx:0,dy:0})).filter(p=>p.el);
  const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}};
  const visible=p=>!workspace.hidden&&p.el.getClientRects().length>0;
  const bounds=p=>{const r=body.getBoundingClientRect(),b=board.getBoundingClientRect(),h=header.getBoundingClientRect(),top=p.key==='files'||p.key==='commands'?h.top+4:Math.max(r.top,b.top)+5;return {x:r.left+5,y:top,width:Math.max(0,r.width-10),height:Math.max(0,r.bottom-5-top)};};

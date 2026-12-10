@@ -18,7 +18,8 @@ export function mountExtras({api,createEditor,product='unified',isBusy,notify,on
  const shell=document.querySelector('.app-shell');shell.append(root);
  const overlay=document.createElement('dialog');overlay.className='mac-settings-overlay';overlay.setAttribute('aria-labelledby','mac-settings-title');document.body.append(overlay);
  let overlayFocus=null,macPrepared=false;
- function closeSettingsOverlay(){if(!overlay.open)return false;overlay.close();return true;}
+ function closeSettingsOverlay(){if(!overlay.open)return false;if(overlay.dataset.updateInstalling==='true')return true;overlay.close();return true;}
+ overlay.addEventListener('cancel',e=>{if(overlay.dataset.updateInstalling==='true')e.preventDefault();});
  overlay.addEventListener('close',()=>{root.hidden=true;onOverlayClose?.();if(overlayFocus?.isConnected)overlayFocus.focus();overlayFocus=null;});
  overlay.addEventListener('click',e=>{if(e.target===overlay){const r=overlay.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSettingsOverlay();}});
  function prepareMacSettings(){if(macPrepared)return;macPrepared=true;overlay.append(root);root.querySelector('h1').id='mac-settings-title';q('settings-back').textContent='Done';q('settings-back').setAttribute('aria-label','Close Settings');
