@@ -43,6 +43,38 @@ static char ControlsKey,ControlIDKey;
 - (BOOL)acceptsFirstResponder{return NO;}
 - (void)rightMouseDown:(NSEvent *)event{[self.chompHost emit:self value:@"" phase:"context"];}
 @end
+// NSPopUpButton inherits NSButton; it must never enter the generic button
+// renderer. AppKit's own item creation installs the popup cell selection action.
+@interface ChompPopUpButton : NSPopUpButton
+@property(nonatomic,copy) NSArray<NSDictionary *> *chompOptions;
+@property(nonatomic,assign) BOOL chompTracking;
+@end
+@implementation ChompPopUpButton
+- (void)mouseDown:(NSEvent *)event {
+ if(!self.enabled)return;
+ self.chompTracking=YES;
+ @try{[super mouseDown:event];}@finally{self.chompTracking=NO;}
+}
+@end
+static BOOL ConfigurePopup(ChompPopUpButton *p,NSArray<NSDictionary *> *options,NSInteger selected){
+ if(!options.count||selected< -1||selected>=(NSInteger)options.count)return NO;
+ if(![p.chompOptions isEqualToArray:options]){
+  [p removeAllItems];p.autoenablesItems=NO;p.menu.autoenablesItems=NO;
+  // Use unique temporary names to retain duplicate visible labels and the
+  // native popup cell's installed item actions; never insert bare menu items.
+  for(NSUInteger i=0;i<options.count;i++)[p addItemWithTitle:[NSString stringWithFormat:@"Chomp option %lu",(unsigned long)i]];
+  if(p.numberOfItems!=(NSInteger)options.count)return NO;
+  for(NSUInteger i=0;i<options.count;i++){NSMenuItem *item=[p itemAtIndex:(NSInteger)i];item.title=options[i][@"label"];item.enabled=![options[i][@"disabled"] boolValue];}
+  p.chompOptions=[options copy];
+ }
+ if(selected>=0){if(p.indexOfSelectedItem!=selected)[p selectItemAtIndex:selected];}
+ else [p selectItem:nil];
+ [p synchronizeTitleAndSelectedItem];
+ // Only acknowledge a rendered popup if AppKit actually has all items and
+ // the selected title/index matches the editor's source of truth.
+ return p.numberOfItems==(NSInteger)options.count&&p.indexOfSelectedItem==selected&&
+  (selected<0||[p.selectedItem.title isEqualToString:options[(NSUInteger)selected][@"label"]]);
+}
 static napi_value ControlIDs(napi_env env,NSArray<NSString *> *ids){
  napi_value arr;napi_create_array_with_length(env,ids.count,&arr);for(NSUInteger i=0;i<ids.count;i++){napi_value v;napi_create_string_utf8(env,ids[i].UTF8String,NAPI_AUTO_LENGTH,&v);napi_set_element(env,arr,(uint32_t)i,v);}return arr;
 }
@@ -71,7 +103,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
    if(!view){
     if([kind isEqual:@"button"]||[kind isEqual:@"tool"]||[kind isEqual:@"toolbar"]||[kind isEqual:@"check"]||[kind isEqual:@"radio"]||[kind isEqual:@"disclosure"]){ChompActionButton *b=[[ChompActionButton alloc]initWithFrame:NSZeroRect];b.chompHost=host;view=b;}
     else if([kind isEqual:@"switch"])view=[[NSSwitch alloc]initWithFrame:NSZeroRect];
-    else if([kind isEqual:@"select"])view=[[NSPopUpButton alloc]initWithFrame:NSZeroRect pullsDown:NO];
+    else if([kind isEqual:@"select"])view=[[ChompPopUpButton alloc]initWithFrame:NSZeroRect pullsDown:NO];
     else if([kind isEqual:@"segments"])view=[[NSSegmentedControl alloc]initWithFrame:NSZeroRect];
     else if([kind isEqual:@"search"])view=[[NSSearchField alloc]initWithFrame:NSZeroRect];
     else if([kind isEqual:@"text"]||[kind isEqual:@"number"])view=[[NSTextField alloc]initWithFrame:NSZeroRect];
@@ -84,11 +116,14 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     if([view isKindOfClass:NSControl.class]){NSControl *c=(NSControl *)view;c.target=host;c.action=@selector(action:);c.controlSize=NSControlSizeRegular;}
     if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.delegate=host;f.bezeled=YES;f.bezelStyle=NSTextFieldRoundedBezel;f.editable=YES;f.selectable=YES;f.cell.usesSingleLineMode=YES;}
    }
-   if(view==host.editing){[accepted addObject:key];continue;}
+   if(view==host.editing||([view isKindOfClass:ChompPopUpButton.class]&&[(ChompPopUpButton *)view chompTracking])){[accepted addObject:key];continue;}
    NSRect r=NSMakeRect([d[@"x"] doubleValue],[d[@"y"] doubleValue],[d[@"width"] doubleValue],[d[@"height"] doubleValue]);
    view.frame=[host convertRect:ConvertWebRect(handle,container,r) fromView:container];view.toolTip=label;
    if([view isKindOfClass:NSControl.class]){NSControl *c=(NSControl *)view;c.enabled=![d[@"disabled"] boolValue];c.controlSize=r.size.height<23?NSControlSizeSmall:NSControlSizeRegular;}
-   if([view isKindOfClass:NSButton.class]){
+   if([view isKindOfClass:ChompPopUpButton.class]){
+    ChompPopUpButton *p=(ChompPopUpButton *)view;
+    if(!ConfigurePopup(p,d[@"options"],value.integerValue)){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}
+   }else if([view isKindOfClass:NSButton.class]){
     NSButton *b=(NSButton *)view;BOOL selected=[d[@"selected"] boolValue],icon=[d[@"image"] length]>0; BOOL iconOnly=[d[@"iconOnly"] boolValue],sidebar=[d[@"sidebar"] boolValue];b.title=iconOnly?@"":label;b.image=nil;b.alignment=sidebar?NSTextAlignmentLeft:NSTextAlignmentCenter;
     if([kind isEqual:@"check"]||[kind isEqual:@"radio"]){[b setButtonType:[kind isEqual:@"radio"]?NSButtonTypeRadio:NSButtonTypeSwitch];b.title=@"";b.state=selected?NSControlStateValueOn:NSControlStateValueOff;b.contentTintColor=teal;}
     else if([kind isEqual:@"disclosure"]){[b setButtonType:NSButtonTypePushOnPushOff];b.bezelStyle=NSBezelStyleDisclosure;b.title=label;b.state=selected?NSControlStateValueOn:NSControlStateValueOff;}
@@ -113,7 +148,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
      }
      if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);[image setTemplate:YES];b.image=image;b.imagePosition=iconOnly?NSImageOnly:NSImageLeft;}}
    }else if([view isKindOfClass:NSSwitch.class]){[(NSSwitch *)view setContinuous:NO];[(NSSwitch *)view setState:[d[@"selected"] boolValue]?NSControlStateValueOn:NSControlStateValueOff];}
-   else if([view isKindOfClass:NSPopUpButton.class]){NSPopUpButton *p=(NSPopUpButton *)view;[p removeAllItems];p.autoenablesItems=NO;for(NSDictionary *opt in d[@"options"]){NSMenuItem *item=[[NSMenuItem alloc]initWithTitle:opt[@"label"] action:nil keyEquivalent:@""];item.enabled=![opt[@"disabled"] boolValue];[p.menu addItem:item];}[p selectItemAtIndex:value.integerValue];[p synchronizeTitleAndSelectedItem];}
+
    else if([view isKindOfClass:NSSegmentedControl.class]){NSSegmentedControl *p=(NSSegmentedControl *)view;NSArray *opts=d[@"options"];p.segmentCount=opts.count;p.segmentStyle=NSSegmentStyleAutomatic;p.trackingMode=NSSegmentSwitchTrackingSelectOne;for(NSUInteger i=0;i<opts.count;i++){[p setLabel:opts[i][@"label"] forSegment:i];[p setEnabled:![opts[i][@"disabled"] boolValue] forSegment:i];}p.selectedSegment=value.integerValue;p.selectedSegmentBezelColor=teal;}
    else if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.stringValue=value?:@"";f.placeholderString=d[@"placeholder"];f.editable=![d[@"readonly"] boolValue];}
    else if([view isKindOfClass:NSScrollView.class]){NSScrollView *sc=(NSScrollView *)view;NSTextView *t=(NSTextView *)sc.documentView;t.string=value?:@"";t.editable=![d[@"readonly"] boolValue]&&![d[@"disabled"] boolValue];t.selectable=YES;t.frame=NSMakeRect(0,0,sc.contentSize.width,MAX(sc.contentSize.height,t.frame.size.height));}

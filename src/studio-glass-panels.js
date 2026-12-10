@@ -6,7 +6,8 @@ const selectors=['.studio-file-group','.studio-header-actions','.studio-layers-p
 const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
 const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0;
 const round=n=>Math.round(n*100)/100;
-export function cutoutPath(bounds,panels){const w=round(bounds.width),h=round(bounds.height);let p='M0 0H'+w+'V'+h+'H0Z';for(const r of panels){if(r.x>=bounds.x+bounds.width||r.y>=bounds.y+bounds.height||r.x+r.width<=bounds.x||r.y+r.height<=bounds.y)continue;const x=round(r.x-bounds.x),y=round(r.y-bounds.y),right=round(x+r.width),bottom=round(y+r.height),a=round(Math.min(r.radius,r.width/2,r.height/2));p+=' M'+(x+a)+' '+y+'H'+(right-a)+'A'+a+' '+a+' 0 0 1 '+right+' '+(y+a)+'V'+(bottom-a)+'A'+a+' '+a+' 0 0 1 '+(right-a)+' '+bottom+'H'+(x+a)+'A'+a+' '+a+' 0 0 1 '+x+' '+(bottom-a)+'V'+(y+a)+'A'+a+' '+a+' 0 0 1 '+(x+a)+' '+y+'Z';}return 'path(evenodd,"'+p+'")';}
+export function cutoutPath(bounds,panels){const w=round(bounds.width),h=round(bounds.height);let p='M0 0H'+w+'V'+h+'H0Z';for(const r of panels){if(r.x>=bounds.x+bounds.width||r.y>=bounds.y+bounds.height||r.x+r.width<=bounds.x||r.y+r.height<=bounds.y)continue;const x=round(r.x-bounds.x),y=round(r.y-bounds.y),right=round(x+r.width),bottom=round(y+r.height),a=round(Math.min(r.radius,r.width/2,r.height/2));const b=r.squareRight?0:a;
+ p+=' M'+(x+a)+' '+y+'H'+(right-b)+(b?'A'+b+' '+b+' 0 0 1 '+right+' '+(y+b):'')+'V'+(bottom-b)+(b?'A'+b+' '+b+' 0 0 1 '+(right-b)+' '+bottom:'')+'H'+(x+a)+(a?'A'+a+' '+a+' 0 0 1 '+x+' '+(bottom-a):'')+'V'+(y+a)+(a?'A'+a+' '+a+' 0 0 1 '+(x+a)+' '+y:'')+'Z';}return 'path(evenodd,"'+p+'")';}
 export function mountGlassPanels({api,workspace,canvas,board,header}) {
  if(!api?.setGlassPanels||!/Mac/.test(navigator.platform))return {layout(){},artwork(){}};
  const root=document.documentElement,preview=document.createElement('canvas'),elements=[...selectors.map(s=>workspace.querySelector(s)),document.getElementById('app-sidebar')].filter(Boolean);
@@ -25,7 +26,7 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
 
  async function sync(){scheduled=0;if(inflight){again=true;return;}inflight=true;try{
    if(!enabled()||!visible(board)||!visible(canvas)){clearVisual();if(native||lastGeometry){await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;}return;}
-   const active=modeElements().filter(visible),panels=active.map(el=>{const r=rect(el);return {...r,radius:Math.min(40,r.width/2,r.height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0)};});
+   const active=modeElements().filter(visible),panels=active.map(el=>{const r=rect(el);return {...r,radius:Math.min(40,r.width/2,r.height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),squareRight:el===sidebar()&&!!settings()?.classList.contains('mac-settings-split')};});
    if(!panels.length){clearVisual();if(native)await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
    const bounds=rect(board),headerBounds=rect(header);
    // Even-odd cutouts cannot represent overlapping glass rectangles. Use the real DOM backdrop in that case or when a moved group crosses material boundaries.

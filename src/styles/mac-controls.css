@@ -337,3 +337,14 @@
 @media(prefers-reduced-transparency:reduce){
  :root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* One continuous Settings window: only the external perimeter is rounded.
+   The native glass extends invisibly under the detail column to eliminate
+   its inner corner curvature; the web aperture ends exactly at the seam. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .preferences-nav{
+ border-radius:20px 0 0 20px;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay.mac-settings-split .settings-content-column{
+ border-radius:0 20px 20px 0;
+ position:relative;z-index:1;
+}

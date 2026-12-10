@@ -64,7 +64,7 @@ export function installNativeControls(api,root=document.documentElement){
    const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export'||kind==='tool'||kind==='toolbar')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
    if(!image&&!label)return null;
    if(!iconOnly&&label.length>1){const ctx=document.createElement('canvas').getContext('2d');ctx.font='12px -apple-system, sans-serif';if(ctx.measureText(label).width+(image?40:22)>r.width)return null;}
-  }else if(kind==='select'){options=[...el.options].map(o=>({label:plain(o.label).slice(0,512),disabled:o.disabled||!!o.closest('optgroup:disabled')}));if(options.length>2048)return null;value=String(el.selectedIndex);}
+  }else if(kind==='select'){options=[...el.options].map(o=>({label:plain(o.label).slice(0,512),disabled:o.disabled||!!o.closest('optgroup:disabled')}));if(!options.length||options.length>2048)return null;value=String(el.selectedIndex);}
   else if(kind==='segments'){options=buttons.map(b=>({label:plain(b.textContent).slice(0,512),disabled:b.disabled}));value=String(buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'));}
   else if(kind==='progress')value=String(Math.max(0,Math.min(1,el.value/el.max)));
   else if(['text','number','search','multiline','color'].includes(kind)){value=String(el.value??'');if(value.length>4096)return null;}
@@ -102,7 +102,7 @@ export function installNativeControls(api,root=document.documentElement){
   if(phase==='context'&&['button','tool','toolbar'].includes(kind)){const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));}
   else if(phase==='action'){
    if(kind==='button'||kind==='tool'||kind==='toolbar'||kind==='check'||kind==='radio'||kind==='switch'||kind==='disclosure')el.click();
-   else if(kind==='select'){const i=Number(value);if(Number.isInteger(i)&&el.options[i]&&!el.options[i].disabled){el.selectedIndex=i;emit(el,'input');emit(el,'change');}}
+   else if(kind==='select'){const i=Number(value);if(Number.isInteger(i)&&el.options[i]&&!el.options[i].disabled&&!el.options[i].closest('optgroup:disabled')){el.selectedIndex=i;emit(el,'input');emit(el,'change');}}
    else if(kind==='segments'){item.buttons?.[Number(value)]?.click();}
    else if(kind==='color'&&/^#[0-9a-f]{6}$/i.test(value)){el.value=value;emit(el,'input');emit(el,'change');}
   }
