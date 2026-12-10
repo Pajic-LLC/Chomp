@@ -184,3 +184,6 @@
 @media(prefers-reduced-transparency:reduce){
  :root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-ruler,.studio-ruler-corner,.studio-zoom-controls){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab{background:var(--studio-control);border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab.is-active{background:var(--studio-control-hover)}
