@@ -14,11 +14,16 @@ const assert=require('node:assert/strict'),path=require('node:path');
   await expect(page.getByRole('button',{name:'Activate with a deed'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Activate with invitation key'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Check for updates'})).toBeVisible();
+  await expect(page.locator('.brand h1')).toHaveText('Welcome to Chomp');
+  await expect.poll(()=>page.locator('.app-icon').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(page.getByRole('button',{name:'Activate with a deed'})).toHaveCSS('border-top-left-radius','999px');
   await expect(page.locator('#studio-workspace')).toHaveCount(0);
   assert.equal(await page.evaluate(()=>typeof window.desktop),'undefined');
   await page.locator('#key').fill('invalid');
   await page.getByRole('button',{name:'Activate with invitation key'}).click();
   await expect(page.locator('#status')).toContainText('valid invitation key');
+  await expect(page.locator('#key')).toHaveValue('invalid');
+  await expect(page.locator('#status')).toHaveAttribute('data-kind','error');
   await expect(page.locator('#studio-workspace')).toHaveCount(0);
  }finally{await app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

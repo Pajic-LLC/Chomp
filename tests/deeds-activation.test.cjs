@@ -58,3 +58,29 @@ test('ID account activation uses only the issuer and does not persist the ID acc
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(home,'deeds-beta','grant.json'),'utf8')),{grant});
  }finally{await fs.rm(tmp,{recursive:true,force:true});}
 });
+
+test('activation distinguishes server, device setup and local verification failures without persisting a key',async()=>{
+ const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
+ const {createDeedsActivation}=require('../electron/deeds-activation.cjs');
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'chomp-deeds-errors-'));
+ try{
+  const root=path.join(tmp,'resources'),home=path.join(tmp,'profile');
+  await fs.mkdir(path.join(root,'deeds'),{recursive:true});
+  const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  await fs.writeFile(path.join(root,'deeds','config.json'),JSON.stringify({issuer:issuerPin(publicKey),root:Buffer.from(publicKey.export({type:'spki',format:'pem'})).toString('hex'),endpoint:'https://issuer.example.org/'}));
+  const grant='b'.repeat(32),code=Buffer.alloc(32,9).toString('base64url'),challenge='d'.repeat(64);
+  let mode='network',operations=[];
+  const activation=createDeedsActivation({app:{getPath:()=>home},resourceRoot:root,
+    runHelper:async(exe,input)=>{operations.push(input);if(input.operation==='prepare'){if(mode==='native'){const e=Error('macOS could not create the secure device key. [enrollment-failed]');e.activationReason='enrollment-failed';throw e;}return {anchor:'aa',controller:'bb',device:'cc',proof:'dd',platform:'macos'};}return {allowed:false,decision:7};},
+    fetchImpl:async(url)=>{if(mode==='network')throw Error(code);if(mode==='challenge')return new Response('{}',{status:400});return Response.json(url.endsWith('/challenge')?{grant,challenge}:{grant,deed:'aa',signing_credential:'bb',lease:'cc',lease_signing_credential:'dd'});}});
+  await assert.rejects(activation.activate(code),e=>/\[network\]/.test(e.message)&&!e.message.includes(code));
+  mode='challenge';await assert.rejects(activation.activate(code),/challenge-400/);
+  assert.equal(operations.length,0);
+  mode='native';await assert.rejects(activation.activate(code),/Device setup:.*enrollment-failed/);
+  await assert.rejects(fs.readFile(path.join(home,'deeds-beta','grant.json')),e=>e.code==='ENOENT');
+  mode='local';await assert.rejects(activation.activate(code),/local-decision-7/);
+  assert.equal(activation.authorized(),false);
+  assert.ok(!JSON.stringify(operations).includes(code));
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(home,'deeds-beta','grant.json'),'utf8')),{grant});
+ }finally{await fs.rm(tmp,{recursive:true,force:true});}
+});
