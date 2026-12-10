@@ -87,3 +87,11 @@
  :root[data-product=editor][data-platform=darwin] input[type=range]::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto}
  :root[data-product=editor][data-platform=darwin] input[type=checkbox][role=switch]::after{display:none}
 }
+
+/* Native AppKit supplies the actual lens and interaction. The DOM input is
+   still focusable; hide only its redundant paint after native acknowledgement. */
+:root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]::-webkit-slider-runnable-track{background:transparent}
+:root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]::-webkit-slider-thumb{background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]:active::-webkit-slider-thumb{background:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] input[type=range]{height:26px;min-height:26px}
+:root[data-product=editor][data-platform=darwin] input[type=range]:not([data-native-slider])::-webkit-slider-thumb{width:13px;height:19px;margin-top:-7.5px}

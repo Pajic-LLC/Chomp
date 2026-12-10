@@ -11,7 +11,7 @@ export function sliderFill(value,min,max){
 export function installMacControls(root=document.documentElement){
  if(root.dataset.platform!=='darwin'||root.dataset.product!=='editor')return;
  const seen=new WeakSet(),proto=HTMLInputElement.prototype;
- function refresh(input){const fill=sliderFill(input.valueAsNumber,input.min===''?0:input.min,input.max===''?100:input.max);if(input.style.getPropertyValue('--mac-slider-fill')!==fill)input.style.setProperty('--mac-slider-fill',fill);}
+ function refresh(input){const fill=sliderFill(input.valueAsNumber,input.min===''?0:input.min,input.max===''?100:input.max);if(input.style.getPropertyValue('--mac-slider-fill')!==fill){input.style.setProperty('--mac-slider-fill',fill);input.dispatchEvent(new Event('chomp-slider-value',{bubbles:true}));}}
  function attach(input){
   if(seen.has(input))return;seen.add(input);
   // Native inputs can be updated by document switches, undo, presets and reset
