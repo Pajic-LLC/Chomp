@@ -1,5 +1,5 @@
 'use strict';
-const kinds=new Set(['button','check','radio','switch','select','segments','text','number','search','multiline','color','progress','disclosure']);
+const kinds=new Set(['button','tool','toolbar','check','radio','switch','select','segments','text','number','search','multiline','color','progress','disclosure']);
 function validControlPayload(payload,bounds){
  if(!payload||typeof payload.dark!=='boolean'||!Array.isArray(payload.controls)||payload.controls.length>200)return false;
  const ids=new Set();let total=0;

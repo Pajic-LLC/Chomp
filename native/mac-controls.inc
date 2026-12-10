@@ -69,7 +69,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
   for(NSDictionary *d in items){
    NSString *key=d[@"id"],*kind=d[@"kind"],*label=d[@"label"],*value=d[@"value"];NSView *view=host.controls[key];
    if(!view){
-    if([kind isEqual:@"button"]||[kind isEqual:@"check"]||[kind isEqual:@"radio"]||[kind isEqual:@"disclosure"]){ChompActionButton *b=[[ChompActionButton alloc]initWithFrame:NSZeroRect];b.chompHost=host;view=b;}
+    if([kind isEqual:@"button"]||[kind isEqual:@"tool"]||[kind isEqual:@"toolbar"]||[kind isEqual:@"check"]||[kind isEqual:@"radio"]||[kind isEqual:@"disclosure"]){ChompActionButton *b=[[ChompActionButton alloc]initWithFrame:NSZeroRect];b.chompHost=host;view=b;}
     else if([kind isEqual:@"switch"])view=[[NSSwitch alloc]initWithFrame:NSZeroRect];
     else if([kind isEqual:@"select"])view=[[NSPopUpButton alloc]initWithFrame:NSZeroRect pullsDown:NO];
     else if([kind isEqual:@"segments"])view=[[NSSegmentedControl alloc]initWithFrame:NSZeroRect];
@@ -92,7 +92,25 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     NSButton *b=(NSButton *)view;BOOL selected=[d[@"selected"] boolValue],icon=[d[@"image"] length]>0; BOOL iconOnly=[d[@"iconOnly"] boolValue],sidebar=[d[@"sidebar"] boolValue];b.title=iconOnly?@"":label;b.image=nil;b.alignment=sidebar?NSTextAlignmentLeft:NSTextAlignmentCenter;
     if([kind isEqual:@"check"]||[kind isEqual:@"radio"]){[b setButtonType:[kind isEqual:@"radio"]?NSButtonTypeRadio:NSButtonTypeSwitch];b.title=@"";b.state=selected?NSControlStateValueOn:NSControlStateValueOff;b.contentTintColor=teal;}
     else if([kind isEqual:@"disclosure"]){[b setButtonType:NSButtonTypePushOnPushOff];b.bezelStyle=NSBezelStyleDisclosure;b.title=label;b.state=selected?NSControlStateValueOn:NSControlStateValueOff;}
-    else{[b setButtonType:NSButtonTypeMomentaryPushIn];b.bezelStyle=sidebar&&!selected?NSBezelStyleAccessoryBar: NSBezelStyleGlass;b.bordered=!sidebar||selected;b.borderShape=iconOnly&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;b.contentTintColor=selected||[d[@"primary"] boolValue]?teal:nil;
+    else{
+     [b setButtonType:NSButtonTypeMomentaryPushIn];
+     BOOL flat=[kind isEqual:@"tool"]||[kind isEqual:@"toolbar"];
+     if(flat){
+      // One NSGlassEffectView belongs to the rail or command group. Never
+      // put an additional glass bezel around any of its glyph controls.
+      b.bezelStyle=NSBezelStyleRegularSquare;b.bordered=NO;
+      b.wantsLayer=YES;
+      b.layer.cornerRadius=MIN(r.size.width,r.size.height)/2.0;
+      b.layer.borderWidth=0;b.layer.shadowOpacity=0;
+      NSColor *selection=dark?[NSColor colorWithWhite:.96 alpha:1]:[NSColor colorWithWhite:.20 alpha:1];
+      b.layer.backgroundColor=selected?selection.CGColor:NSColor.clearColor.CGColor;
+      b.contentTintColor=selected?(dark?[NSColor colorWithWhite:.16 alpha:1]:NSColor.whiteColor):NSColor.labelColor;
+     }else{
+      b.bezelStyle=sidebar&&!selected?NSBezelStyleAccessoryBar:NSBezelStyleGlass;
+      b.bordered=!sidebar||selected;
+      b.borderShape=iconOnly&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;
+      b.contentTintColor=selected||[d[@"primary"] boolValue]?teal:nil;
+     }
      if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);[image setTemplate:YES];b.image=image;b.imagePosition=iconOnly?NSImageOnly:NSImageLeft;}}
    }else if([view isKindOfClass:NSSwitch.class]){[(NSSwitch *)view setContinuous:NO];[(NSSwitch *)view setState:[d[@"selected"] boolValue]?NSControlStateValueOn:NSControlStateValueOff];}
    else if([view isKindOfClass:NSPopUpButton.class]){NSPopUpButton *p=(NSPopUpButton *)view;[p removeAllItems];p.autoenablesItems=NO;for(NSDictionary *opt in d[@"options"]){NSMenuItem *item=[[NSMenuItem alloc]initWithTitle:opt[@"label"] action:nil keyEquivalent:@""];item.enabled=![opt[@"disabled"] boolValue];[p.menu addItem:item];}[p selectItemAtIndex:value.integerValue];}

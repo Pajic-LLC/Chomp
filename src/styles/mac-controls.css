@@ -107,3 +107,19 @@
 :root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible:not([data-native-control="segments"]){color:transparent!important}
 
 :root[data-product=editor][data-platform=darwin] [data-native-control]:is(textarea,summary){opacity:0!important}
+
+/* Pixelmator reference: a single glass rail, unframed glyphs and a solid
+   neutral selection disc. Match the native borderless AppKit path on fallback. */
+:root[data-product=editor][data-platform=darwin]{--mac-tool-selection:#333438;--mac-tool-selection-ink:#fff}
+:root[data-product=editor][data-platform=darwin][data-theme=dark]{--mac-tool-selection:#f5f5f5;--mac-tool-selection-ink:#292a2c}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]){
+ background:transparent;border:0;box-shadow:none;color:var(--ink)
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control])[aria-pressed=true]{
+ background:var(--mac-tool-selection);color:var(--mac-tool-selection-ink);border:0;box-shadow:none
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]):not([aria-pressed=true]):hover{background:var(--studio-control-hover)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header :is(.studio-file-group,.studio-header-actions) button.studio-icon-button:not([hidden]):not(.primary):not([data-native-control]),
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]):not([data-native-control]){background:transparent;border:0;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header :is(.studio-file-group,.studio-header-actions) button.studio-icon-button:not([hidden]):not(.primary):not([data-native-control])[aria-pressed=true],
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-zoom-controls button:not([hidden]):not([data-native-control])[aria-pressed=true]{background:var(--mac-tool-selection);color:var(--mac-tool-selection-ink)}

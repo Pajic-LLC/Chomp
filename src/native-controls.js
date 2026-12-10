@@ -4,8 +4,15 @@ const selector='button,input:not([type=range]),select,progress,textarea,details 
 const groups='.studio-select-modes,.studio-inspector-modes';
 const textTypes=new Set(['text','number','search','email','url','tel']);
 const plain=s=>String(s??'').trim().slice(0,4096);
+export function buttonPresentation(el){
+ // The glass rail/group is the material. Its children are glyph controls,
+ // not a collection of separate glass surfaces.
+ if(el.closest?.('.studio-tool-grid'))return 'tool';
+ if(el.id!=='s-export'&&!el.classList?.contains('primary')&&el.id!=='editor-update-indicator'&&el.querySelector?.('svg')&&el.closest?.('.studio-file-group,.studio-header-actions,.studio-zoom-controls'))return 'toolbar';
+ return 'button';
+}
 export function controlKind(el){
- if(el.tagName==='BUTTON')return 'button';
+ if(el.tagName==='BUTTON')return buttonPresentation(el);
  if(el.tagName==='SUMMARY')return 'disclosure';
  if(el.tagName==='TEXTAREA')return 'multiline';
  if(el.tagName==='SELECT')return el.multiple||el.size>1?null:'select';
@@ -46,12 +53,12 @@ export function installNativeControls(api,root=document.documentElement){
   // Rich canvas widgets and drag surfaces cannot be flattened into generic
   // buttons without losing their interaction semantics.
   if(el.matches('[draggable=true],.studio-layer-row,.studio-document-tab,.studio-panel-grip')||el.closest('.studio-layer-row,.studio-document-tab,[contenteditable=true]'))return null;
-  if(kind==='button'&&(el.querySelector('img,canvas,video')))return null;
+  if(['button','tool','toolbar'].includes(kind)&&(el.querySelector('img,canvas,video')))return null;
   if(['text','number','search','multiline'].includes(kind)&&document.activeElement===el&&editing!==ids.get(el)?.id)return null;
   let label=plain(el.getAttribute('aria-label')||el.title||el.textContent),value='',image='',options=[],selected=!!el.checked||el.getAttribute('aria-pressed')==='true',primary=el.classList.contains('primary'),readonly=!!el.readOnly,iconOnly=false,sidebar=!!el.closest('.preferences-nav');
   if(kind==='disclosure'){label=plain(el.textContent);selected=!!el.parentElement.open;}
-  if(kind==='button'){
-   const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
+  if(['button','tool','toolbar'].includes(kind)){
+   const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export'||kind==='tool'||kind==='toolbar')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
    if(!image&&!label)return null;
   }else if(kind==='select'){options=[...el.options].map(o=>({label:plain(o.label).slice(0,512),disabled:o.disabled||!!o.closest('optgroup:disabled')}));if(options.length>2048)return null;value=String(el.selectedIndex);}
   else if(kind==='segments'){options=buttons.map(b=>({label:plain(b.textContent).slice(0,512),disabled:b.disabled}));value=String(buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'));}
@@ -88,9 +95,9 @@ export function installNativeControls(api,root=document.documentElement){
    if(editing!==id)return;
    if(phase==='input'||phase==='end'){const old=el.value;el.value=value;if(old!==el.value)emit(el,'input');if(phase==='end'){editing=null;if(el.value!==initial)emit(el,'change');last='';schedule();}}return;
   }
-  if(phase==='context'&&kind==='button'){const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));}
+  if(phase==='context'&&['button','tool','toolbar'].includes(kind)){const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));}
   else if(phase==='action'){
-   if(kind==='button'||kind==='check'||kind==='radio'||kind==='switch'||kind==='disclosure')el.click();
+   if(kind==='button'||kind==='tool'||kind==='toolbar'||kind==='check'||kind==='radio'||kind==='switch'||kind==='disclosure')el.click();
    else if(kind==='select'){const i=Number(value);if(Number.isInteger(i)&&el.options[i]&&!el.options[i].disabled){el.selectedIndex=i;emit(el,'input');emit(el,'change');}}
    else if(kind==='segments'){item.buttons?.[Number(value)]?.click();}
    else if(kind==='color'&&/^#[0-9a-f]{6}$/i.test(value)){el.value=value;emit(el,'input');emit(el,'change');}
