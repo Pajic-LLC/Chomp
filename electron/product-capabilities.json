@@ -46,6 +46,7 @@
     "onNativeSliderAction",
     "onNativeSlidersReset",
     "setNativeControls",
-    "onNativeControlAction"
+    "onNativeControlAction",
+    "showEditorContextMenu"
   ]
 }

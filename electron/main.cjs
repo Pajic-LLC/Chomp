@@ -105,6 +105,7 @@ app.whenReady().then(async () => {
   handle('studio-dirty',value=>{studioDirty=value===true;});
   handle('studio-menu-state',value=>{studioMenuState=Object.fromEntries(['active','layer','unlocked','photo','vector','text','path','shape','group','range','clip','raster','selection','artwork','undo','redo','paste',...studioLayoutCommands.map(id=>'checked-'+id)].map(key=>[key,value?.[key]===true]));refreshStudioMenu();});
   const nativeControlAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-control-action',{id,value,phase});};
+  handle('studio-context-menu',payload=>{if(process.platform!=='darwin')throw Error('Native menu unavailable');return require('./editor-context-menu.cjs').popupEditorMenu(Menu,win,payload);});
   handle('studio-native-controls',payload=>{if(!glassActive||!payload){macGlass?.setControls(win,null);return [];}return macGlass?.setControls(win,payload,nativeControlAction)||[];});
   const nativeSliderAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-slider-action',{id,value,phase});};
   handle('studio-native-sliders',payload=>{if(!glassActive||!payload||!win?.isFocused()){macGlass?.setSliders(win,null);return false;}return macGlass?.setSliders(win,payload,nativeSliderAction)===true;});
