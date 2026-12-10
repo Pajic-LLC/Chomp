@@ -4,8 +4,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function combineSelection(old,next,mode){if(!old||mode==='replace')return mode==='subtract'&&!old?new Uint8Array(next.length):next;const out=new Uint8Array(next.length);for(let i=0;i<out.length;i++)out[i]=mode==='add'?(old[i]||next[i]?1:0):(old[i]&&!next[i]?1:0);return out;}
 export function regionMask(w,h,points,kind){
  const out=new Uint8Array(w*h);if(!points.length)return out;
+ if(kind==='row'){const y=clamp(Math.floor(points.at(-1)[1]),0,h-1);out.fill(1,y*w,(y+1)*w);return out;}
+ if(kind==='column'){const x=clamp(Math.floor(points.at(-1)[0]),0,w-1);for(let y=0;y<h;y++)out[y*w+x]=1;return out;}
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x0=clamp(Math.floor(Math.min(...xs)),0,w),x1=clamp(Math.ceil(Math.max(...xs)),0,w),y0=clamp(Math.floor(Math.min(...ys)),0,h),y1=clamp(Math.ceil(Math.max(...ys)),0,h);
- if(kind==='lasso'){if(points.length<3)return out;for(let y=y0;y<y1;y++){const intersections=[];for(let i=0,j=points.length-1;i<points.length;j=i++){const [ax,ay]=points[i],[bx,by]=points[j];if((ay>y+.5)!==(by>y+.5))intersections.push(ax+(y+.5-ay)*(bx-ax)/(by-ay));}intersections.sort((a,b)=>a-b);for(let i=0;i+1<intersections.length;i+=2){const a=clamp(Math.ceil(intersections[i]-.5),0,w),b=clamp(Math.ceil(intersections[i+1]-.5),0,w);out.fill(1,y*w+a,y*w+b);}}return out;}
+ if(['lasso','polygon','magnetic'].includes(kind)){if(points.length<3)return out;for(let y=y0;y<y1;y++){const intersections=[];for(let i=0,j=points.length-1;i<points.length;j=i++){const [ax,ay]=points[i],[bx,by]=points[j];if((ay>y+.5)!==(by>y+.5))intersections.push(ax+(y+.5-ay)*(bx-ax)/(by-ay));}intersections.sort((a,b)=>a-b);for(let i=0;i+1<intersections.length;i+=2){const a=clamp(Math.ceil(intersections[i]-.5),0,w),b=clamp(Math.ceil(intersections[i+1]-.5),0,w);out.fill(1,y*w+a,y*w+b);}}return out;}
  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)/2,ry=(y1-y0)/2;
  if(!rx||!ry)return out;
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(kind!=='ellipse'||((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)out[y*w+x]=1;return out;
