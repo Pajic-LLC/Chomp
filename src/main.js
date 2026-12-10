@@ -15,3 +15,6 @@ let extras;extras=mountExtras({api:settingsApi,createEditor:options=>mountStudio
 if(root.dataset.platform!=='darwin')document.addEventListener('keydown',e=>{if(e.ctrlKey&&!e.altKey&&e.key===','&&!document.querySelector('dialog[open]')){e.preventDefault();extras.openSettings();}},true);
 extras.openStudio();
 installMacControls(root);
+// Persistent update affordance belongs to the editor toolbar, not a hidden titlebar.
+const updateIndicator=document.getElementById('editor-update-indicator');document.querySelector('.studio-header-actions')?.prepend(updateIndicator);
+

@@ -40,7 +40,7 @@ contextBridge.exposeInMainWorld('desktop', {
   onStudioCommand:callback=>{const listener=(_event,id)=>callback(id);ipcRenderer.on('studio-command',listener);return()=>ipcRenderer.removeListener('studio-command',listener);},
   setColorLoupe:payload=>ipcRenderer.invoke('studio-color-loupe',payload),
   setGlassPanels:payload=>ipcRenderer.invoke('studio-glass-panels',payload),
-  onOpenSettings:callback=>{const listener=(_event,section)=>callback(section==='about'?'about':'general');ipcRenderer.on('open-settings',listener);return()=>ipcRenderer.removeListener('open-settings',listener);},
+  onOpenSettings:callback=>{const listener=(_event,section)=>callback(['about','updates','general'].includes(section)?section:'general');ipcRenderer.on('open-settings',listener);return()=>ipcRenderer.removeListener('open-settings',listener);},
   getAppearance: () => ipcRenderer.invoke('get-appearance'),
   setAppearance: theme => ipcRenderer.invoke('set-appearance', theme),
   onAppearance: callback => { const listener = (_event, state) => callback(state); ipcRenderer.on('theme-changed', listener); return () => ipcRenderer.removeListener('theme-changed', listener); },

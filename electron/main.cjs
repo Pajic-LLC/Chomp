@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, protocol, net, shell, session, nativeTheme, Menu, clipboard, ClipboardItem, nativeImage } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, protocol, net, shell, session, nativeTheme, Menu, clipboard, ClipboardItem, nativeImage, Notification } = require('electron');
 const {aboutLink,readAboutDocument}=require('./about.cjs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -19,7 +19,8 @@ const {registerEditorMetadata}=require('./editor-metadata.cjs');
 const operations={writes:0};
 let themePreference = 'system';
 let preferences = { ...defaults,updateChannel:defaultChannel(app.getVersion()),editorUpdaterVersion:1 };
-let studioDirty=false;
+let studioDirty=false,notifiedVersion=null,updateNotification=null;
+function confirmEditorQuit(){return !studioDirty||dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard and quit'],defaultId:0,cancelId:0,message:'Your Studio project has unsaved editable changes.'})===1;}
 const studioMenuCatalog=require('./studio-menu.json');const studioLayoutCommands=['focus','layers-toggle','tools-toggle','tabs-toggle','zoom-bar-toggle','shortcuts-toggle','compact-tools-toggle'];let studioMenuState={active:false};
 function refreshStudioMenu(){if(process.platform!=='darwin')return;const items=Menu.getApplicationMenu();if(!items)return;for(const group of studioMenuCatalog)for(const [id,,requires] of group.items){const item=items.getMenuItemById('studio-'+id);if(item&&studioLayoutCommands.includes(id))item.checked=!!studioMenuState['checked-'+id];if(item)item.enabled=!!studioMenuState.active&&(!requires||!!studioMenuState[requires])&&(id!=='undo'||studioMenuState.undo)&&(id!=='redo'||studioMenuState.redo)&&(id!=='paste-layer'||studioMenuState.paste);}}
 const preferencePath=()=>path.join(app.getPath('userData'),'preferences.json');
@@ -71,9 +72,12 @@ app.whenReady().then(async () => {
   updates = createUpdateService({
     send: state => {
       if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send('update-status', state);
+      const item=Menu.getApplicationMenu()?.getMenuItemById('chomp-updates');if(item)item.label=state.status==='available'||state.status==='ready'?'Update available — '+state.availableVersion+'…':'Check for Updates…';
+      if(state.status==='available'&&state.availableVersion!==notifiedVersion){notifiedVersion=state.availableVersion;if(Notification.isSupported()&&!process.env.CI){updateNotification=new Notification({title:'Chomp update available',body:'Chomp '+state.availableVersion+' is ready to download.'});updateNotification.on('click',()=>{if(win&&!win.isDestroyed()){win.show();win.focus();win.webContents.send('open-settings','updates');}});updateNotification.show();}}
     },
     initialChannel:preferences.updateChannel,
-    canRestart: () => !studioDirty && !false && operations.writes === 0
+    requestRestart: () => {if(operations.writes)throw Error('Finish the active file operation before restarting.');return confirmEditorQuit();},
+    quitForUpdate: () => app.exit(0)
   });
   handle('get-update-state', () => updates.getState());
   handle('check-for-updates', () => updates.check());
@@ -111,14 +115,14 @@ app.whenReady().then(async () => {
     // Let macOS use the native Icon Composer asset in the packaged app.
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', event => event.preventDefault());
-    win.on('close', event => { if (operations.writes || false){event.preventDefault();return;} if(studioDirty&&dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard and quit'],defaultId:0,cancelId:0,message:'Your Studio project has unsaved editable changes.'})!==1)event.preventDefault();else studioDirty=false; });
+    win.on('close', event => { if (operations.writes || updates?.getState().status==='installing'){event.preventDefault();return;} if(!confirmEditorQuit())event.preventDefault();else studioDirty=false; });
     win.webContents.on('did-fail-load',(_event,code,description,url,main)=>{if(main)console.error('Editor renderer load failed:',code,description,url);});
     win.loadURL('chomp://app/index.html').catch(error=>console.error('Editor renderer navigation:',error.message));
     win.webContents.once('did-finish-load', () => {if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
     win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>macGlass?.setLoupe(win,null));win.on('resize',()=>macGlass?.setLoupe(win,null));
   }
   if(process.platform==='darwin'){
-    const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{id:'chomp-settings',label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{label:'Check for Updates…',click:()=>{win?.webContents.send('open-settings','updates');updates.check().catch(error=>console.error('Update check:',error));}},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};
+    const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{id:'chomp-settings',label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{id:'chomp-updates',label:'Check for Updates…',click:()=>{win?.webContents.send('open-settings','updates');updates.check().catch(error=>console.error('Update check:',error));}},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};
     const accelerators={'new':'Cmd+N','open':'Cmd+O','project-save':'Cmd+S','project-save-as':'Cmd+Shift+S','export':'Cmd+Shift+E','adjustments':'Cmd+Option+A','gradient-fill':'Cmd+Option+G','next-tab':'Ctrl+Tab','previous-tab':'Ctrl+Shift+Tab','transform-layer':'Cmd+Option+T','canvas-only':'Cmd+Shift+F'};
     const commandItem=([id,label])=>({id:'studio-'+id,label,enabled:false,...(studioLayoutCommands.includes(id)?{type:'checkbox',checked:false}:{}),...(accelerators[id]?{accelerator:accelerators[id]}:{}),click:()=>{if(win&&!win.isDestroyed())win.webContents.send('studio-command',id);}});
     const categories={View:[['Rulers & Guides',['toggle-rulers','toggle-guides','guide-horizontal','guide-vertical','lock-guides','clear-guides','snap-guides']],['Pixel Grid',['toggle-pixel-grid','snap-pixel-grid']]],Effects:[['Blur',['gaussian','box','motion','spin','zoom','lens','tilt','surface','median'].map(k=>'effect-'+k)],['Noise',['uniformNoise','gaussianNoise','colorNoise','saltPepper','speckle','grain','denoise'].map(k=>'effect-'+k)],['Distort',['bulge','pinch','twirl','ripple','bend'].map(k=>'effect-'+k)],['Detail & Light',['highPass','clarity','bloom','sharpen'].map(k=>'effect-'+k)]],Format:[['Transform',['transform-layer','perspective-warp','mesh-warp','liquify','reset-liquify','reset-warp','rotate','flipx','flipy']],['Text',['edit-text','text-auto-width','text-fixed-width','text-track-circle','text-track-arc','text-track-wave','text-track-custom','text-straight','text-outline']],['Combine Shapes',['boolean-union','boolean-subtract','boolean-intersect','boolean-xor']],['Layer Styles',['layer-style','reset-style']]]};
