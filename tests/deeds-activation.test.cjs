@@ -1,0 +1,5 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {parseKey,validateConfig}=require('../electron/deeds-activation.cjs');
+const {generateKeyPairSync}=require('node:crypto');
+test('only scoped well-formed invitations are accepted',()=>{const grant='a'.repeat(32),code='z'.repeat(43);assert.deepEqual(parseKey('CHOMP-'+grant+'-'+code),{grant,code});for(const bad of ['','CHOMP-123','CHOMP-'+grant+'-x','https://example.org'])assert.throws(()=>parseKey(bad));});
+test('activation configuration requires HTTPS and an EC issuer root',()=>{const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const root=publicKey.export({type:'spki',format:'pem'}).toString('hex');const valid={issuer:'a'.repeat(32),root,endpoint:'https://issuer.example.org/'};assert.equal(validateConfig(valid).endpoint,'https://issuer.example.org');for(const endpoint of ['http://issuer.example.org/','https://user:pass@issuer.example.org/','https://issuer.example.org/x','https://issuer.example.org/?x=1'])assert.throws(()=>validateConfig({...valid,endpoint}));assert.throws(()=>validateConfig({...valid,root:'bad'}));});

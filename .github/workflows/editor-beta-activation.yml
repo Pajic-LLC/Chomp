@@ -1,0 +1,49 @@
+name: Chomp beta activation validation
+on:
+  pull_request:
+    branches: ['alpha-release/3.0.0-alpha.8']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  activation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --check electron/main.cjs && node --check electron/deeds-activation.cjs && node --check electron/deeds-activation-preload.cjs && node --check electron/deeds-activation-renderer.cjs
+      - run: node --test tests/deeds-activation.test.cjs
+  native-helper:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Pajic-LLC/DADE
+          ref: fd2e3d62834232cd70f216fc26d68d9f62fa2ca4
+          path: dade-source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      # No fixture trust root or unlicensed binary is published. Real installer
+      # packaging requires the approved production configuration and native tests.

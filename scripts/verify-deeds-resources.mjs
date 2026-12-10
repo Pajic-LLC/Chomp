@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {validateConfig}=require('../electron/deeds-activation.cjs');
+const root=path.resolve('build/deeds');
+validateConfig(JSON.parse(await fs.readFile(path.join(root,'config.json'),'utf8')));
+const filename=path.join(root,process.platform==='win32'?'dade-beta.exe':'dade-beta');
+const info=await fs.stat(filename);
+if(!info.isFile()||info.size<4096)throw Error('Native Deeds beta helper is missing.');
+console.log('Deeds resources present. Production trust and code signing are separate release gates.');

@@ -4,9 +4,11 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {createEditorUpdater:createUpdateService}=require('./editor-updater.cjs');
+const {createDeedsActivation,showActivationWindow}=require('./deeds-activation.cjs');
+let deedsActivation=null;
 const {resolveChannel,defaultChannel}=require('./editor-releases.cjs');
 app.setName('Chomp');
-app.setPath('userData',process.env.CHOMP_TEST_PROFILE||path.join(app.getPath('appData'),'Chomp Editor 3'));
+app.setPath('userData',path.join(app.getPath('appData'),'Chomp Editor 3'));
 const {createMacGlass}=require('./mac-glass.cjs');
 let macGlass=null,glassActive=false;
 const {createFeedbackService}=require('./feedback.cjs');
@@ -40,7 +42,11 @@ function updateTheme() {
 }
 function handle(name, fn) {
   ipcMain.handle(name, async (event, ...args) => {
-    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || !event.senderFrame.url.startsWith('chomp://app/')) throw new Error('Unauthorized request.');
+    if (!win || win.isDestroyed() || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || !event.senderFrame.url.startsWith('chomp://app/')) throw new Error('Unauthorized request.');
+    if (name.startsWith('studio-') || name.startsWith('editor-metadata-')) {
+      const recoverySafe=new Set(['studio-save','studio-save-project','studio-autosave','studio-clear-autosave','studio-dirty','studio-menu-state']);
+      if (!deedsActivation?.authorized()&&!recoverySafe.has(name)) throw new Error('Chomp access expired. Save your work and reactivate.');
+    }
     return fn(...args);
   });
 }
@@ -114,6 +120,7 @@ app.whenReady().then(async () => {
   registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
   registerEditorMetadata(handle,{dialog,getWindow:()=>win,operations,isBusy:()=>false});
   function createWindow() {
+    if (!deedsActivation?.authorized()) throw new Error('Activation required.');
     const dark = nativeTheme.shouldUseDarkColors;
     macGlass=createMacGlass({app});glassActive=false;
     win = new BrowserWindow({ width: 1240, height: 940, minWidth: 960, minHeight: 720, backgroundColor: dark ? '#101e25' : '#f1f8f7', ...(macGlass.supported?{transparent:true}:{}), title: 'Chomp', ...(process.platform!=='darwin'?{icon:path.join(app.getAppPath(),'dist','icon.png')}:{}), titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden', ...(process.platform !== 'darwin' ? { titleBarOverlay: { color: dark ? '#10242c' : '#e9f6f2', symbolColor: dark ? '#d8f6ed' : '#164e4d', height: 40 } } : {}), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
@@ -136,9 +143,33 @@ app.whenReady().then(async () => {
     const appearance={label:'Appearance',submenu:['system','light','dark'].map(theme=>({label:theme[0].toUpperCase()+theme.slice(1),type:'radio',checked:themePreference===theme,click:async()=>{themePreference=theme;nativeTheme.themeSource=theme;await persistPreferences();updateTheme();}}))};
     Menu.setApplicationMenu(Menu.buildFromTemplate([application,...studioMenus,appearance,{role:'windowMenu'}]));refreshStudioMenu();
   }else Menu.setApplicationMenu(null);
-  createWindow();
+  deedsActivation=createDeedsActivation({app,resourceRoot:app.isPackaged?process.resourcesPath:path.join(app.getAppPath(),'build')});
+  let opening=false;
+  async function openAuthorizedEditor(){
+    if(opening||win&&!win.isDestroyed())return;
+    opening=true;
+    try{
+      if(!await deedsActivation.startup()){
+        const accepted=await showActivationWindow({BrowserWindow,ipcMain,activation:deedsActivation,updates});
+        if(!accepted||!deedsActivation.authorized()){app.quit();return;}
+      }
+      createWindow();
+    }catch{dialog.showErrorBox('Chomp activation','The activation service or installation is unavailable. Reinstall an official signed copy or contact support.');app.quit();}
+    finally{opening=false;}
+  }
+  await openAuthorizedEditor();
   if(preferences.autoUpdateChecks)updates.start();
-  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) openAuthorizedEditor(); });
+  // Never destroy an unsaved document on expiry. Save/recovery remains available;
+  // warn and require reactivation before another editor session.
+  const licenseTimer=setInterval(async()=>{
+    if(!win||win.isDestroyed())return;
+    if(!await deedsActivation.refreshIfDue()&&!deedsActivation.authorized()&&!deedsActivation.warned){
+      deedsActivation.warned=true;
+      dialog.showMessageBox(win,{type:'warning',message:'Your Chomp beta access has expired.',detail:'Save your work and restart Chomp to renew access. Existing documents are not deleted.'});
+    }
+  },60_000);licenseTimer.unref();
+  app.once('before-quit',()=>clearInterval(licenseTimer));
 });
 app.on('before-quit', () => {updates?.dispose();});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
