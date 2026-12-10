@@ -11,7 +11,7 @@ function validControlPayload(payload,bounds){
   if(!Array.isArray(c.options)||c.options.length>2048||c.options.some(o=>!o||typeof o.label!=='string'||o.label.length>512||typeof o.disabled!=='boolean'))return false;
   if(typeof c.image!=='string'||c.image.length>24000||!(/^[A-Za-z0-9+/=]*$/.test(c.image)))return false;
   if(c.image){const p=Buffer.from(c.image,'base64');if(p.length<24||!p.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||p.readUInt32BE(16)>128||p.readUInt32BE(20)>128)return false;}
-  if(c.kind==='select'||c.kind==='segments'){const n=Number(c.value);if(!Number.isInteger(n)||n< -1||n>=c.options.length)return false;}
+  if(c.kind==='select'||c.kind==='segments'){if(!c.options.length)return false;const n=Number(c.value);if(!Number.isInteger(n)||n< -1||n>=c.options.length)return false;}
   if(c.kind==='color'&&!/^#[0-9a-f]{6}$/i.test(c.value))return false;
   if(c.kind==='progress'&&(!Number.isFinite(Number(c.value))||Number(c.value)<0||Number(c.value)>1))return false;
   total+=JSON.stringify(c).length;if(total>3500000)return false;

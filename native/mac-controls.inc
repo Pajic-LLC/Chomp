@@ -72,6 +72,7 @@ static BOOL ConfigurePopup(ChompPopUpButton *p,NSArray<NSDictionary *> *options,
  [p synchronizeTitleAndSelectedItem];
  // Only acknowledge a rendered popup if AppKit actually has all items and
  // the selected title/index matches the editor's source of truth.
+ for(NSUInteger i=0;i<options.count;i++){NSMenuItem *item=[p itemAtIndex:(NSInteger)i];if(![item.title isEqualToString:options[i][@"label"]]||item.enabled==[options[i][@"disabled"] boolValue])return NO;}
  return p.numberOfItems==(NSInteger)options.count&&p.indexOfSelectedItem==selected&&
   (selected<0||[p.selectedItem.title isEqualToString:options[(NSUInteger)selected][@"label"]]);
 }
