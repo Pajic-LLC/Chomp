@@ -1,0 +1,136 @@
+name: Chomp beta signed installer candidates
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beta-signed-candidates
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/editor-beta-activation'
+    environment: chomp-beta-production
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26-intel, macos-26]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Pajic-LLC/DADE
+          ref: c471679fe3eaf80c610119934dd7f729dba8a144
+          path: dade-source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Verify source
+        run: pnpm install --frozen-lockfile && pnpm test
+      - run: cargo build --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml
+      - name: Stage production public trust materials
+        env:
+          DEEDS_PRODUCTION_CONFIG: ${{ secrets.DEEDS_PRODUCTION_CONFIG }}
+        run: node scripts/stage-deeds-production.mjs
+      - run: node node_modules/electron/install.js
+      - name: Collect production dependency license notices
+        shell: bash
+        run: |
+          pnpm list --prod --depth Infinity --json > "$RUNNER_TEMP/chomp-dependencies.json"
+          node --input-type=module -e '
+            import fs from "node:fs";import path from "node:path";
+            const roots=JSON.parse(fs.readFileSync(process.argv[1],"utf8")),dest="licenses/beta-dependencies",seen=new Set(),records=[];
+            fs.mkdirSync(dest,{recursive:true});
+            function visit(deps){for(const [name,d] of Object.entries(deps||{})){if(!d.path||seen.has(d.path))continue;seen.add(d.path);const p=JSON.parse(fs.readFileSync(path.join(d.path,"package.json"),"utf8"));const target=path.join(dest,(p.name||name).replace(/[^a-zA-Z0-9._-]/g,"_")+"-"+p.version);fs.mkdirSync(target,{recursive:true});const files=fs.readdirSync(d.path).filter(n=>/^(licen[sc]e|copying|notice|copyright)([._-].*|$)/i.test(n)&&fs.statSync(path.join(d.path,n)).isFile());for(const n of files)fs.copyFileSync(path.join(d.path,n),path.join(target,n));records.push({name:p.name||name,version:p.version,license:p.license||null,files});visit(d.dependencies);visit(d.optionalDependencies);}}
+            for(const r of roots){visit(r.dependencies);visit(r.optionalDependencies);}
+            if(!records.length)throw Error("No production dependency inventory");
+            for(const name of ["ag-psd","base64-js","pako"]){const found=records.find(r=>r.name===name);if(!found||!found.files.length)throw Error("Missing required license text: "+name);}
+            fs.writeFileSync(path.join(dest,"inventory.json"),JSON.stringify(records,null,2));
+          ' "$RUNNER_TEMP/chomp-dependencies.json"
+      - name: Build signed Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if (!$env:CSC_LINK -or !$env:CSC_KEY_PASSWORD) { throw "Windows signing credentials required" }
+          $env:CSC_IDENTITY_AUTO_DISCOVERY = 'true'
+          $pfx = Join-Path $env:RUNNER_TEMP 'chomp-sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CSC_LINK))
+          try {
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            if (!$signtool) { throw "SignTool missing" }
+            & $signtool.FullName sign /f $pfx /p $env:CSC_KEY_PASSWORD /fd SHA256 /tr https://timestamp.digicert.com /td SHA256 build/deeds/dade-beta.exe
+            if ($LASTEXITCODE -ne 0) { throw "Native helper signing failed" }
+            pnpm run dist:win
+            if ($LASTEXITCODE -ne 0) { throw "Windows package failed" }
+            $files = @(Get-ChildItem release -Recurse -File | Where-Object { $_.Name -eq 'Chomp.exe' -or $_.Name -eq 'dade-beta.exe' -or $_.Name -match '^Chomp-3\.0\.0-beta\.1-.*-Setup\.exe$' })
+            if ($files.Count -lt 3) { throw "Expected signed app, helper and installer" }
+            foreach ($file in $files) { if ((Get-AuthenticodeSignature $file.FullName).Status -ne 'Valid') { throw "Invalid signature: $($file.Name)" } }
+          } finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }
+      - name: Build signed and notarized macOS installer
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CSC_LINK" && test -n "$CSC_KEY_PASSWORD" && test -n "$MAC_SIGN_IDENTITY" && test -n "$APPLE_ID" && test -n "$APPLE_APP_SPECIFIC_PASSWORD" && test -n "$APPLE_TEAM_ID"
+          export CSC_IDENTITY_AUTO_DISCOVERY=true
+          node scripts/verify-deeds-resources.mjs
+          node scripts/icons.mjs
+          node scripts/prepare-mac-icon.mjs
+          pnpm exec vite build
+          pnpm exec electron-builder --mac dmg zip --publish never -c.mac.identity="$MAC_SIGN_IDENTITY" -c.mac.hardenedRuntime=true -c.mac.notarize=true
+          app="$(find release -type d -name Chomp.app -maxdepth 3 | head -1)"
+          test -n "$app"
+          codesign --verify --deep --strict "$app"
+          codesign --verify --strict "$app/Contents/Resources/deeds/dade-beta"
+          codesign -dv --verbose=4 "$app" 2>&1 | grep -q 'Authority=Developer ID Application'
+          codesign -dv --verbose=4 "$app/Contents/Resources/deeds/dade-beta" 2>&1 | grep -q 'Authority=Developer ID Application'
+          xcrun stapler validate "$app"
+          spctl --assess --type execute --verbose "$app"
+      - run: node scripts/prepare-update-metadata.mjs
+      - run: node scripts/verify-editor-package-boundary.mjs
+      - if: runner.os == 'macOS'
+        run: node scripts/test-mac-updater.mjs
+      - name: Verify expected candidate files
+        shell: bash
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";import assert from "node:assert/strict";
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.1");
+            const suffixes=process.platform==="win32"?["-Setup.exe"]:[".dmg",".zip"],names=fs.readdirSync("release");
+            for(const suffix of suffixes){const matches=names.filter(n=>n.includes(p.version)&&n.endsWith(suffix));assert.equal(matches.length,1);assert.ok(fs.statSync("release/"+matches[0]).size>1024*1024);}
+          '
+      - name: Stage signed candidates for manual review only
+        shell: bash
+        run: |
+          mkdir -p beta-candidates
+          for file in release/*3.0.0-beta.1*.exe release/*3.0.0-beta.1*.dmg release/*3.0.0-beta.1*.zip; do
+            if [[ -f "$file" ]]; then cp "$file" beta-candidates/; fi
+          done
+          tar -czf "beta-candidates/editor-licenses-$RUNNER_OS-$(node -p 'process.arch').tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-beta-candidate-${{ matrix.os }}
+          path: beta-candidates/
+          if-no-files-found: error
+          retention-days: 3
+      # No release publication or updater feed change. Physical activation QA
+      # and independent release approval are required before distributing.

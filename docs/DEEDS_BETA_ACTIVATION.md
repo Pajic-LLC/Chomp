@@ -38,3 +38,7 @@ CI now also builds an isolated locked application fixture and verifies that all 
 ## ID branding
 
 The activation screen uses the official blue third-party ID sign-in button styles and white logo from the ID website at leonpajicc/pjic revision 55d1c07164ca6389a8f1408046304564a917b3c9 (src/assets/id.css and src/assets/id-logo-white.svg). These resources are bundled locally for offline availability; the button retains the existing secure system-browser sign-in flow. Update the vendored assets from the upstream brand source when it changes.
+
+## Signed beta candidate workflow
+
+The manual workflow editor-beta-signed-candidates.yml requires a protected GitHub environment chomp-beta-production, production public configuration (DEEDS_PRODUCTION_CONFIG), a Windows signing credential (currently base64 PFX path; adapt to approved HSM/cloud signing if necessary), Developer ID certificate and notarization credentials. It fails if those prerequisites or native/app signatures are absent. It creates candidates, not a release. The physical test checklist must be completed before publication: invitation creation, offline restart and reinstall, expiry, renewal, revoked device, wrong product, copied credentials, ID sign-in on two devices and cap enforcement, permanent deed on a specifically authorized device, updater from prior alpha and saving during expiry. Confirm macOS hardware and Windows TPM availability. Never publish fixture roots, unsigned artifacts, or release from a failed check.
