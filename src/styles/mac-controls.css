@@ -376,3 +376,5 @@
 :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]):not([aria-pressed=true]):not(:disabled):hover{
  background:var(--studio-control-hover);border-color:transparent;
 }
+
+:root[data-product=editor][data-platform=darwin] .studio-family-picker button::after{content:'';width:14px;margin-left:auto}:root[data-product=editor][data-platform=darwin] .studio-family-picker button[aria-checked=true]::after{content:'✓'}
