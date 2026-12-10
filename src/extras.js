@@ -35,7 +35,7 @@ export function mountExtras({api,createEditor,product='unified',isBusy,notify,on
  const update=document.querySelector('#updates-modal');update.className='preferences-update-card pref-card';q('preferences-update-host').append(update);update.hidden=false;update.querySelector('.updates-dialog').removeAttribute('role');update.querySelector('.updates-dialog').removeAttribute('aria-modal');
  const updateAbout=bindAbout(root,api);
  const editorUpdates=product==='editor'?mountEditorUpdateSettings({api,host:q('preferences-update-host'),openSettings:()=>openSettings('updates')}):null;
- const studio=createEditor?.({isBusy,notify,onBack})||null;
+ const studio=createEditor?.({isBusy,notify,onBack,onSettings:()=>openSettings()})||null;
  if(product==='editor'){root.querySelector('[data-settings-section="processing"]').hidden=true;q('pref-startupWorkspace').closest('.pref-row').hidden=true;root.querySelector('[data-settings-page="general"] .pref-description').textContent='Manage application preferences without changing your documents.';root.querySelector('[data-settings-section="studio"] span').textContent='Editing';root.querySelector('[data-settings-page="studio"] h2').textContent='Editing';for(const opt of q('pref-startupWorkspace').options)opt.disabled=opt.value!=='studio';}
  if(product==='editor'){for(const input of root.querySelectorAll('.pref-row input[type=checkbox]'))input.setAttribute('role','switch');}
  if(!studio){for(const id of ['studio','toolbar','layout','guides']){root.querySelector('[data-settings-section="'+id+'"]')?.setAttribute('hidden','');}q('pref-startupWorkspace').querySelector('[value="studio"]').disabled=true;q('pref-studioChecker').closest('.pref-row').hidden=true;}

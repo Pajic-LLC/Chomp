@@ -23,6 +23,14 @@
         "Save Project…"
       ],
       [
+        "project-save-as",
+        "Save As…"
+      ],
+      [
+        "project-recovery",
+        "Open Recovery Copy…"
+      ],
+      [
         "export",
         "Export…"
       ],
@@ -37,6 +45,10 @@
       [
         "previous-tab",
         "Previous Project"
+      ],
+      [
+        "settings",
+        "Settings…"
       ]
     ]
   },
