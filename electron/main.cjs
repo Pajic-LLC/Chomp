@@ -3,8 +3,8 @@ const {aboutLink,readAboutDocument}=require('./about.cjs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-// Development identity: never discover or install unified 2.x releases.
-function createUpdateService(){const state={version:app.getVersion(),status:'unavailable',channel:'stable',availableVersion:null,products:[]};return {getState:()=>({...state}),check:async()=>({...state}),download:async()=>({...state}),install:async()=>({...state}),downloadSplit:async()=>({...state}),openSplitProduct:async()=>({...state}),skipSplit:async()=>({...state}),setProductTrack:()=>({...state}),setChannel:()=>({...state}),start(){},dispose(){}};}
+const {createEditorUpdater:createUpdateService}=require('./editor-updater.cjs');
+const {resolveChannel,defaultChannel}=require('./editor-releases.cjs');
 app.setName('Chomp');
 app.setPath('userData',process.env.CHOMP_TEST_PROFILE||path.join(app.getPath('appData'),'Chomp Editor 3'));
 const {createMacGlass}=require('./mac-glass.cjs');
@@ -18,7 +18,7 @@ const {registerEditorHandlers}=require('./editor-service.cjs');
 const {registerEditorMetadata}=require('./editor-metadata.cjs');
 const operations={writes:0};
 let themePreference = 'system';
-let preferences = { ...defaults,updateChannel:'stable' };
+let preferences = { ...defaults,updateChannel:defaultChannel(app.getVersion()),editorUpdaterVersion:1 };
 let studioDirty=false;
 const studioMenuCatalog=require('./studio-menu.json');const studioLayoutCommands=['focus','layers-toggle','tools-toggle','tabs-toggle','zoom-bar-toggle','shortcuts-toggle','compact-tools-toggle'];let studioMenuState={active:false};
 function refreshStudioMenu(){if(process.platform!=='darwin')return;const items=Menu.getApplicationMenu();if(!items)return;for(const group of studioMenuCatalog)for(const [id,,requires] of group.items){const item=items.getMenuItemById('studio-'+id);if(item&&studioLayoutCommands.includes(id))item.checked=!!studioMenuState['checked-'+id];if(item)item.enabled=!!studioMenuState.active&&(!requires||!!studioMenuState[requires])&&(id!=='undo'||studioMenuState.undo)&&(id!=='redo'||studioMenuState.redo)&&(id!=='paste-layer'||studioMenuState.paste);}}
@@ -60,7 +60,8 @@ function registerLocalProtocol(){
   });
 }
 app.whenReady().then(async () => {
-  try { const saved = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'preferences.json'), 'utf8')); if (['system', 'light', 'dark'].includes(saved.theme)) themePreference = saved.theme; Object.assign(preferences,loadOptions(saved)); preferences.updateChannel=saved.updateChannel==='beta'?'beta':'stable'; } catch {}
+  try { const saved = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'preferences.json'), 'utf8')); if (['system', 'light', 'dark'].includes(saved.theme)) themePreference = saved.theme; Object.assign(preferences,loadOptions(saved)); preferences.updateChannel=resolveChannel(app.getVersion(),saved); } catch {}
+  await persistPreferences().catch(error=>console.warn('Preferences migration:',error.message));
   nativeTheme.themeSource = themePreference;
   nativeTheme.on('updated', updateTheme);
   registerLocalProtocol();
@@ -117,7 +118,7 @@ app.whenReady().then(async () => {
     win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>macGlass?.setLoupe(win,null));win.on('resize',()=>macGlass?.setLoupe(win,null));
   }
   if(process.platform==='darwin'){
-    const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};
+    const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{label:'Check for Updates…',click:()=>win?.webContents.send('open-settings','updates')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};
     const accelerators={'new':'Cmd+N','open':'Cmd+O','export':'Cmd+Shift+E','adjustments':'Cmd+Option+A','gradient-fill':'Cmd+Option+G','next-tab':'Ctrl+Tab','previous-tab':'Ctrl+Shift+Tab','transform-layer':'Cmd+Option+T','canvas-only':'Cmd+Shift+F'};
     const commandItem=([id,label])=>({id:'studio-'+id,label,enabled:false,...(studioLayoutCommands.includes(id)?{type:'checkbox',checked:false}:{}),...(accelerators[id]?{accelerator:accelerators[id]}:{}),click:()=>{if(win&&!win.isDestroyed())win.webContents.send('studio-command',id);}});
     const categories={View:[['Rulers & Guides',['toggle-rulers','toggle-guides','guide-horizontal','guide-vertical','lock-guides','clear-guides','snap-guides']],['Pixel Grid',['toggle-pixel-grid','snap-pixel-grid']]],Effects:[['Blur',['gaussian','box','motion','spin','zoom','lens','tilt','surface','median'].map(k=>'effect-'+k)],['Noise',['uniformNoise','gaussianNoise','colorNoise','saltPepper','speckle','grain','denoise'].map(k=>'effect-'+k)],['Distort',['bulge','pinch','twirl','ripple','bend'].map(k=>'effect-'+k)],['Detail & Light',['highPass','clarity','bloom','sharpen'].map(k=>'effect-'+k)]],Format:[['Transform',['transform-layer','perspective-warp','mesh-warp','liquify','reset-liquify','reset-warp','rotate','flipx','flipy']],['Text',['edit-text','text-auto-width','text-fixed-width','text-track-circle','text-track-arc','text-track-wave','text-track-custom','text-straight','text-outline']],['Combine Shapes',['boolean-union','boolean-subtract','boolean-intersect','boolean-xor']],['Layer Styles',['layer-style','reset-style']]]};
