@@ -5,14 +5,14 @@
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --bg:#e8e8ec;--surface:#f7f7fa;--raised:#e9e9ef;--ink:#24242b;--muted:#53535f;--faint:#64646f;--line:#d0d0d9;--soft:#dcefe9;--accent:#00aa91;--accent-ink:#006b5a;
   --checker:#dedee5;--studio-pasteboard:#d5d5dc;--studio-check-a:#eeeeF2;--studio-check-b:#dedee5;--studio-ruler-material:rgba(232,232,237,.82);--studio-ruler-tick:#666671;--studio-ruler-label:#41414b;
-  --studio-glass:rgba(249,249,252,.87);--studio-native-tint:rgba(249,249,252,.87);--studio-control:rgba(35,35,50,.07);
+  --studio-glass:rgba(249,249,252,.87);--studio-native-tint:rgba(249,249,252,.24);--studio-control:rgba(35,35,50,.07);
   --studio-control-hover:rgba(35,35,50,.12);--studio-edge:rgba(43,43,65,.16);--studio-highlight:rgba(255,255,255,.76);--studio-shadow:0 8px 28px rgba(25,25,40,.15),0 1px 3px rgba(25,25,40,.1);
   --studio-active:#007b68;--studio-active-ink:#ffffff;--studio-selection:rgba(0,170,145,.16);
 }
 :root[data-product=editor][data-theme=dark]{
   --bg:#1c1c20;--surface:#29292f;--raised:#35353e;--ink:#f5f5f8;--muted:#c5c5ce;--faint:#aaaab6;--line:#484851;--soft:#203c38;--accent:#35d2b6;--accent-ink:#48dcc1;
   --checker:#34343c;--studio-pasteboard:#24242a;--studio-check-a:#41414a;--studio-check-b:#36363e;--studio-ruler-material:rgba(32,32,38,.82);--studio-ruler-tick:#b0b0bc;--studio-ruler-label:#e1e1e9;
-  --studio-glass:rgba(30,30,37,.82);--studio-native-tint:rgba(24,24,31,.78);--studio-control:rgba(255,255,255,.09);
+  --studio-glass:rgba(30,30,37,.82);--studio-native-tint:rgba(24,24,31,.30);--studio-control:rgba(255,255,255,.09);
   --studio-control-hover:rgba(255,255,255,.15);--studio-edge:rgba(255,255,255,.15);--studio-highlight:rgba(255,255,255,.12);--studio-shadow:0 8px 28px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.24);
   --studio-active:#35d2b6;--studio-active-ink:#102b25;--studio-selection:rgba(53,210,182,.20);
 }
@@ -102,8 +102,8 @@
 }
 /* Native glass still supplies refraction. DOM controls need a bounded tint because
    they do not participate in AppKit vibrancy. The tint also matches drag fallback. */
-:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-native-panels=true] :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools)[data-native-glass-panel]{
-  background:var(--studio-native-tint)!important;color:var(--ink);border-color:var(--studio-edge)!important;box-shadow:inset 0 1px 0 var(--studio-highlight)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-native-panels=true] :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools,.studio-zoom-controls)[data-native-glass-panel]{
+  background:var(--studio-native-tint)!important;color:var(--ink);border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 :root[data-product=editor] .studio-workspace[data-native-panels=true] .studio-header{background:transparent}
 :root[data-product=editor]:not([data-platform=darwin]) .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -115,7 +115,7 @@
 :root[data-product=editor] .studio-workspace .studio-welcome [data-welcome=new]{background:var(--studio-active);color:var(--studio-active-ink);border-color:transparent}
 @media(prefers-reduced-transparency:reduce){
   :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools),
-  :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-native-panels=true] :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools)[data-native-glass-panel]{background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-native-panels=true] :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools,.studio-zoom-controls)[data-native-glass-panel]{background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 .project-metadata-dialog .extras-body{display:grid;gap:12px}.project-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.project-meta-grid label{display:grid;gap:5px}.project-meta-grid :is(input,textarea){width:100%;min-width:0}.project-meta-grid .wide{grid-column:1/-1}.export-meta-options{display:grid;gap:8px}
 .project-metadata-dialog [data-source-list]{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:6px 14px;margin:12px 0}.project-metadata-dialog [data-source-list] dd{margin:0;overflow-wrap:anywhere}.project-metadata-dialog [data-source-list] dt{color:var(--muted)}
@@ -152,3 +152,35 @@
 :root[data-product=editor][data-platform=darwin] :is(.mac-settings-overlay,.chomp-dialog,.studio-welcome) :is(.button,select,input[type=search]){border-radius:var(--mac-capsule)}
 :root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav input[type=search]{border-radius:var(--mac-capsule)}
 :root[data-product=editor][data-platform=darwin] .mac-settings-overlay .editor-update-symbol{border-radius:50%}
+
+/* macOS composition: no opaque web root behind the native AppKit material.
+   Clip only the artwork and header to reveal AppKit; keep DOM controls live. */
+:root[data-product=editor][data-platform=darwin][data-glass=native]:has(.studio-workspace[data-native-panels=true]:not([hidden])),
+:root[data-product=editor][data-platform=darwin][data-glass=native]:has(.studio-workspace[data-native-panels=true]:not([hidden])) :is(body,#app,.app-shell,.studio-workspace,.studio-body,.studio-viewport){background:transparent!important}
+:root[data-product=editor][data-platform=darwin] .chomp-titlebar{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header{
+  min-height:48px;padding:6px 10px 6px 88px;gap:8px;flex-wrap:nowrap;app-region:drag;-webkit-app-region:drag;
+}
+:root[data-product=editor][data-platform=darwin] .studio-header .studio-file-actions{order:-1;flex:none}
+:root[data-product=editor][data-platform=darwin] .studio-header :is(button,.studio-file-group,.studio-header-actions){app-region:no-drag;-webkit-app-region:no-drag}
+:root[data-product=editor][data-platform=darwin] .studio-header :is(.studio-file-group,.studio-header-actions){border:1px solid var(--studio-edge);box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools){border-color:transparent;box-shadow:0 4px 20px #0002;margin-bottom:8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-row[aria-pressed=true]{border-color:transparent}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-inspector,.studio-layers-panel) :is(button,input:not([type=range]):not([type=color]):not([type=checkbox]),select){border-color:transparent;box-shadow:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-glyph{border:0}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-dock{background:transparent;border:0;padding:2px 8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace[data-single-document=true] .studio-document-dock{display:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-viewport>.studio-zoom-controls{
+ position:absolute;bottom:10px;left:calc(50% + (var(--studio-overlay-left,0px) - var(--studio-overlay-right,0px))/2);transform:translateX(-50%);z-index:3;
+ width:max-content;max-width:max(0px,calc(100% - var(--studio-overlay-left,0px) - var(--studio-overlay-right,0px) - 20px));margin:0;min-height:34px;padding:5px 10px;flex-wrap:nowrap;border:0;
+ border-radius:999px;background:var(--studio-glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:0 3px 14px #0002;
+}
+:root[data-product=editor][data-platform=darwin] .studio-zoom-controls .studio-view-spacer{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-zoom-controls :is(button,input){border-radius:999px;border-color:transparent;background:var(--studio-control)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-ruler{box-shadow:none;background:color-mix(in srgb,var(--surface) 38%,transparent)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-ruler-corner{background:color-mix(in srgb,var(--surface) 38%,transparent)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace[data-native-panels=true] [data-native-glass-panel]{text-shadow:0 1px 2px rgba(0,0,0,.13)}
+:root[data-product=editor][data-platform=darwin][data-theme=dark] .studio-workspace[data-native-panels=true] [data-native-glass-panel]{text-shadow:0 1px 3px rgba(0,0,0,.42)}
+@media(prefers-reduced-transparency:reduce){
+ :root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-ruler,.studio-ruler-corner,.studio-zoom-controls){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+}

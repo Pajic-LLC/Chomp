@@ -2,7 +2,7 @@
 // the Chromium material transparent. Controls stay real DOM elements.
 // Floating controls overlap the full artwork scrollport. The native mirror
 // uses the same scroll geometry; CSS fallback blurs the actual DOM artwork.
-const selectors=['.studio-file-group','.studio-header-actions','.studio-layers-panel','.studio-inspector','.studio-tools'];
+const selectors=['.studio-file-group','.studio-header-actions','.studio-layers-panel','.studio-inspector','.studio-tools','.studio-zoom-controls'];
 const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
 const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0;
 const round=n=>Math.round(n*100)/100;
