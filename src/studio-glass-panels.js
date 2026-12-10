@@ -10,12 +10,16 @@ export function cutoutPath(bounds,panels){const w=round(bounds.width),h=round(bo
 export function mountGlassPanels({api,workspace,canvas,board,header}) {
  if(!api?.setGlassPanels||!/Mac/.test(navigator.platform))return {layout(){},artwork(){}};
  const root=document.documentElement,preview=document.createElement('canvas'),elements=[...selectors.map(s=>workspace.querySelector(s)),document.getElementById('app-sidebar')].filter(Boolean);
- let scheduled=0,inflight=false,again=false,revision=0,sentRevision=-1,lastImage=0,imageTimer=0,lastGeometry='',native=false;
+ let scheduled=0,inflight=false,again=false,revision=0,sentRevision=-1,lastImage=0,imageTimer=0,lastGeometry='',native=false,lastMaterial='';
  const enabled=()=>root.dataset.platform==='darwin'&&root.dataset.glass==='native'&&!workspace.hidden&&!workspace.classList.contains('studio-canvas-only')&&!workspace.classList.contains('studio-live-edit')&&!workspace.classList.contains('studio-panel-moving')&&!document.querySelector('dialog[open]')&&!matchMedia('(prefers-reduced-transparency: reduce)').matches;
  function clearVisual(){workspace.removeAttribute('data-native-panels');for(const el of elements)el.removeAttribute('data-native-glass-panel');board.style.removeProperty('--native-board-clip');header.style.removeProperty('--native-header-clip');}
  function schedule(){if(inflight){again=true;return;}if(!scheduled)scheduled=requestAnimationFrame(sync);}
  function artwork(){revision++;schedule();}
- function makeImage(){const z=Math.min(1,1024/Math.max(canvas.width,canvas.height));preview.width=Math.max(1,Math.round(canvas.width*z));preview.height=Math.max(1,Math.round(canvas.height*z));const c=preview.getContext('2d');const checker=workspace.dataset.checker;c.fillStyle=checker==='dark'?'#30353b':checker==='light'?'#ffffff':'#ffffff';c.fillRect(0,0,preview.width,preview.height);if(checker!=='dark'&&checker!=='light'){const tile=Math.max(2,10*z);c.fillStyle='#dddddd';for(let y=0;y<preview.height;y+=tile)for(let x=0;x<preview.width;x+=tile)if((Math.round(x/tile)+Math.round(y/tile))%2)c.fillRect(x,y,tile,tile);}c.drawImage(canvas,0,0,preview.width,preview.height);return preview.toDataURL('image/png');}
+ function makeImage(){const z=Math.min(1,1024/Math.max(canvas.width,canvas.height));preview.width=Math.max(1,Math.round(canvas.width*z));preview.height=Math.max(1,Math.round(canvas.height*z));const c=preview.getContext('2d'),checker=workspace.dataset.checker,dark=root.dataset.theme==='dark';
+   // A blurred transparency checker should sample its neutral average, not a
+   // glaring white raster. The visible artwork still has the real checker.
+   c.fillStyle=checker==='dark'?'#30353b':checker==='light'?'#ffffff':dark?'#3c3c44':'#e6e6eb';c.fillRect(0,0,preview.width,preview.height);c.drawImage(canvas,0,0,preview.width,preview.height);return preview.toDataURL('image/png');}
+
  async function sync(){scheduled=0;if(inflight){again=true;return;}inflight=true;try{
    if(!enabled()||!visible(board)||!visible(canvas)){clearVisual();if(native||lastGeometry){await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;}return;}
    const active=elements.filter(visible),panels=active.map(el=>{const r=rect(el);return {...r,radius:Math.min(40,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0)};});
@@ -26,6 +30,7 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
    const contains=(a,b)=>b.x>=a.x&&b.y>=a.y&&b.x+b.width<=a.x+a.width&&b.y+b.height<=a.y+a.height;
    if(panels.some((p,i)=>panels.slice(i+1).some(q=>overlap(p,q)))||active.some((el,i)=>el.hasAttribute('data-studio-panel-custom')&&!contains(bounds,panels[i])&&!contains(headerBounds,panels[i]))){clearVisual();if(native||lastGeometry)await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
    const art=rect(canvas),geometry={panels,board:bounds,artwork:art,dark:root.dataset.theme==='dark'},key=JSON.stringify(geometry),now=performance.now();
+   const material=root.dataset.theme+'|'+workspace.dataset.checker;if(material!==lastMaterial){lastMaterial=material;revision++;}
    const needImage=sentRevision!==revision,sendImage=needImage&&(sentRevision<0||now-lastImage>=120),sending=revision;
    if(needImage&&!sendImage&&!imageTimer)imageTimer=setTimeout(()=>{imageTimer=0;schedule();},Math.max(1,120-(now-lastImage)));
    if(key===lastGeometry&&!sendImage&&native&&workspace.dataset.nativePanels==='true')return;
