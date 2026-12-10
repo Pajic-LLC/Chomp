@@ -1,8 +1,8 @@
 'use strict';
 const REPO='Pajic-LLC/Chomp',LIST_URL='https://api.github.com/repos/'+REPO+'/releases?per_page=100';
 const CHANNELS=['stable','beta','alpha'],rank={alpha:0,beta:1,rc:2,stable:3};
-function versionParts(value){const m=/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.([1-9]\d*))?$/.exec(String(value));if(!m)return null;const n=[Number(m[1]),Number(m[2]),Number(m[3]),Number(m[5]||0)];if(!n.every(Number.isSafeInteger)||n[0]<3)return null;return {n,stage:m[4]||'stable',version:m.slice(1,4).join('.')+(m[4]?'-'+m[4]+'.'+m[5]:'')};}
-function compare(a,b){for(let i=0;i<3;i++)if(a.n[i]!==b.n[i])return Math.sign(a.n[i]-b.n[i]);return rank[a.stage]-rank[b.stage]||Math.sign(a.n[3]-b.n[3]);}
+function versionParts(value){const m=/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.([1-9]\d*)(?:\.([1-9]\d*))?)?$/.exec(String(value));if(!m)return null;const n=[Number(m[1]),Number(m[2]),Number(m[3]),Number(m[5]||0),Number(m[6]||0)];if(!n.every(Number.isSafeInteger)||n[0]<3)return null;return {n,stage:m[4]||'stable',version:m.slice(1,4).join('.')+(m[4]?'-'+m[4]+'.'+m[5]+(m[6]?'.'+m[6]:''):'')};}
+function compare(a,b){for(let i=0;i<3;i++)if(a.n[i]!==b.n[i])return Math.sign(a.n[i]-b.n[i]);return rank[a.stage]-rank[b.stage]||Math.sign(a.n[3]-b.n[3])||Math.sign(a.n[4]-b.n[4]);}
 function defaultChannel(version){const stage=versionParts(version)?.stage;return stage==='alpha'?'alpha':stage==='beta'||stage==='rc'?'beta':'stable';}
 function selectRelease(releases,{current,channel,platform,arch,mode}){
  const local=versionParts(current);if(!local||!CHANNELS.includes(channel)||!Array.isArray(releases)||!['x64','arm64'].includes(arch))return null;
