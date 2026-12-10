@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-26-intel]
+        os: [windows-2022, macos-26-intel, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -64,6 +64,8 @@ jobs:
           test "$(cat build/mac-icon-source.sha256)" = "$(shasum -a 256 assets/chomp.icon.zip | cut -d' ' -f1)"
       - run: pnpm run pack
       - run: node scripts/verify-editor-package-boundary.mjs
+      - if: runner.os == 'macOS'
+        run: node scripts/test-mac-updater.mjs
       - run: node -e "require('node:fs').accessSync('dist/index.html')"
       - run: node tests/editor-alpha-desktop.cjs
       - uses: actions/upload-artifact@v4
