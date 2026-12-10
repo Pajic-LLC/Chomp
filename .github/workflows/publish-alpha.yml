@@ -1,12 +1,12 @@
-name: Chomp 3.0 Alpha 7.1 publication
+name: Chomp 3.0 Alpha 8 publication
 on:
   push:
-    branches: ['alpha-release/3.0.0-alpha.7.1']
+    branches: ['alpha-release/3.0.0-alpha.8']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: publish-alpha-3.0.0-alpha.7.1
+  group: publish-alpha-3.0.0-alpha.8
   cancel-in-progress: true
 jobs:
   installer-preflight:
@@ -105,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p publish-alpha
-          for file in release/*3.0.0-alpha.7.1*.exe release/*3.0.0-alpha.7.1*.zip release/*3.0.0-alpha.7.1*.dmg release/*3.0.0-alpha.7.1*.pkg; do
+          for file in release/*3.0.0-alpha.8*.exe release/*3.0.0-alpha.8*.zip release/*3.0.0-alpha.8*.dmg release/*3.0.0-alpha.8*.pkg; do
             if [[ -f "$file" ]]; then cp "$file" publish-alpha/; fi
           done
           test -n "$(ls -A publish-alpha)"
@@ -118,7 +118,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   publish:
-    if: github.ref == 'refs/heads/alpha-release/3.0.0-alpha.7.1' && github.repository == 'Pajic-LLC/Chomp'
+    if: github.ref == 'refs/heads/alpha-release/3.0.0-alpha.8' && github.repository == 'Pajic-LLC/Chomp'
     needs: installer-preflight
     runs-on: ubuntu-latest
     permissions:
@@ -136,14 +136,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tag=v3.0.0-alpha.7.1
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.7.1" --jq .object.sha)" = "$GITHUB_SHA"
+          tag=v3.0.0-alpha.8
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.8" --jq .object.sha)" = "$GITHUB_SHA"
           cd alpha-assets
           
           node --input-type=module -e '
             import fs from "node:fs";
             import assert from "node:assert/strict";
-            const expected=["Chomp-3.0.0-alpha.7.1-win-x64-Setup.exe","Chomp-3.0.0-alpha.7.1-mac-x64.dmg","Chomp-3.0.0-alpha.7.1-mac-arm64.dmg","Chomp-3.0.0-alpha.7.1-mac-x64.zip","Chomp-3.0.0-alpha.7.1-mac-arm64.zip"];
+            const expected=["Chomp-3.0.0-alpha.8-win-x64-Setup.exe","Chomp-3.0.0-alpha.8-mac-x64.dmg","Chomp-3.0.0-alpha.8-mac-arm64.dmg","Chomp-3.0.0-alpha.8-mac-x64.zip","Chomp-3.0.0-alpha.8-mac-arm64.zip"];
             assert.ok(!fs.readdirSync(".").some(n=>/-Portable\.exe$|-win-.*\.zip$/i.test(n)),"Portable editor distributions are retired");
             for(const file of expected)assert.ok(fs.statSync(file).size>0,"Missing "+file);
             assert.ok(!fs.readdirSync(".").some(n=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(n)));
@@ -152,19 +152,19 @@ jobs:
             test "$(jq -r .isDraft "$RUNNER_TEMP/alpha-release.json")" = true
             test "$(jq -r .targetCommitish "$RUNNER_TEMP/alpha-release.json")" = "$GITHUB_SHA"
           else
-            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Alpha 7.1" --notes "Alpha 7.1: brush strokes paint into the selected raster layer with individual undo/redo; pixel tools respect the selected layer. Multi-selection now supports group, merge, duplicate, delete, visibility, lock and movement. Context menus hide irrelevant actions, including redundant rasterization. Native macOS Liquid Glass retains material during scroll and geometry updates. Includes regression coverage and dotted alpha-version support. Existing Alpha 7 installations require a manual update for this release; subsequent dotted alpha versions are recognized. Editor only; Chomp Convert unchanged. Free testing prerelease; not production-ready. Back up important files. Installers are not represented as signed/notarized; license notices included."
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Alpha 8" --notes "Alpha 8 is a compatibility repack of Alpha 7.1 with no new editor features: brush strokes paint into the selected raster layer with individual undo/redo; pixel tools respect the selected layer. Multi-selection now supports group, merge, duplicate, delete, visibility, lock and movement. Context menus hide irrelevant actions, including redundant rasterization. Native macOS Liquid Glass retains material during scroll and geometry updates. Includes regression coverage and dotted alpha-version support. Uses the sequential alpha version format recognized by existing Alpha 7 installations, restoring normal in-app updates. Editor only; Chomp Convert unchanged. Free testing prerelease; not production-ready. Back up important files. Installers are not represented as signed/notarized; license notices included."
           fi
           for file in *; do test -f "$file"; gh release upload "$tag" "$file" --clobber; done
-          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-alpha.7.1" and .draft==true) | .id')"
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-alpha.8" and .draft==true) | .id')"
           [[ "$id" =~ ^[0-9]+$ ]]
           gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/alpha-remote.json"
           node --input-type=module -e '
             import fs from "node:fs";import crypto from "node:crypto";import assert from "node:assert/strict";
             const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
-            assert.equal(r.draft,true);assert.equal(r.prerelease,true);assert.equal(r.tag_name,"v3.0.0-alpha.7.1");
+            assert.equal(r.draft,true);assert.equal(r.prerelease,true);assert.equal(r.tag_name,"v3.0.0-alpha.8");
             const local=fs.readdirSync(".");assert.equal(r.assets.length,local.length);
             for(const name of local){const a=r.assets.find(x=>x.name===name),bytes=fs.readFileSync(name);assert.ok(a);assert.equal(a.state,"uploaded");assert.equal(a.size,bytes.length);assert.equal(a.digest,"sha256:"+crypto.createHash("sha256").update(bytes).digest("hex"));}
           ' "$RUNNER_TEMP/alpha-remote.json"
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.7.1" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.8" --jq .object.sha)" = "$GITHUB_SHA"
           gh release edit "$tag" --draft=false --prerelease --latest=false
           gh release view "$tag" --json isDraft,isPrerelease,url
