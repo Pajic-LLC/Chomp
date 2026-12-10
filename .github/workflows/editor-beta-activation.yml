@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Pajic-LLC/DADE
-          ref: 1ccaf7b205a6e328170b60b4cf3579c689ebd546
+          ref: 4b5c9e7e7687331c415bb9a6ab58e526d3be3cb6
           path: dade-source
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
@@ -45,5 +45,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build
-      # No fixture trust root or unlicensed binary is published. Real installer
-      # packaging requires the approved production configuration and native tests.
+      - run: node node_modules/electron/install.js
+      - if: runner.os == 'macOS'
+        run: node scripts/prepare-mac-icon.mjs
+      - name: Package isolated locked beta fixture (never publish)
+        env:
+          CHOMP_STAGING_PACKAGE: '1'
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: node scripts/stage-deeds-test.mjs && pnpm run pack
+      - run: node scripts/verify-editor-package-boundary.mjs
+      - name: Verify packaged application remains locked without access
+        shell: bash
+        run: |
+          export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path");process.platform==="win32"?p.resolve("release/win-unpacked/Chomp.exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/MacOS/Chomp")')"
+          node tests/deeds-locked-desktop.cjs
+      # No test issuer root, helper or binary is uploaded or distributed.

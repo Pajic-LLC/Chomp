@@ -1,0 +1,13 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {generateKeyPairSync} from 'node:crypto';
+import {createRequire} from 'node:module';
+const {issuerPin}=createRequire(import.meta.url)('../electron/deeds-activation.cjs');
+if(process.env.CHOMP_STAGING_PACKAGE!=='1')throw Error('Staging-only packaging script.');
+const root=path.resolve('build/deeds');await fs.mkdir(root,{recursive:true});
+const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const config={staging:true,issuer:issuerPin(publicKey),root:Buffer.from(publicKey.export({type:'spki',format:'pem'}),'utf8').toString('hex'),endpoint:'https://activation.invalid/',id_client_id:'chomp-desktop-v1'};
+await fs.writeFile(path.join(root,'config.json'),JSON.stringify(config,null,2));
+const name=process.platform==='win32'?'dade-beta.exe':'dade-beta';
+await fs.copyFile(path.resolve('dade-source/native/vice-provider/target/release',name),path.join(root,name));
+if(process.platform!=='win32')await fs.chmod(path.join(root,name),0o755);

@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {pathToFileURL}=require('node:url');
-const {randomBytes,createPublicKey}=require('node:crypto');
+const {randomBytes,createPublicKey,createHash}=require('node:crypto');
 const {signInWithID}=require('./deeds-id.cjs');
 const KEY=/^[A-Za-z0-9_-]{43}$/;
 const PIN=/^[0-9a-f]{32}$/;
@@ -14,12 +14,20 @@ function parseKey(value){
   if(!KEY.test(code)||Buffer.from(code,'base64url').toString('base64url')!==code)throw Error('Enter a valid invitation key.');
   return code;
 }
+function issuerPin(key){
+  const jwk=key.export({format:'jwk'});
+  if(jwk.kty!=='EC'||jwk.crv!=='P-256')throw Error('Invalid issuer root.');
+  const x=Buffer.from(jwk.x,'base64url'),y=Buffer.from(jwk.y,'base64url');
+  if(x.length!==32||y.length!==32)throw Error('Invalid issuer root.');
+  const cose=Buffer.concat([Buffer.from('a401022001215820','hex'),x,Buffer.from('225820','hex'),y]);
+  return createHash('sha256').update(Buffer.from('DADE1-ISSUER\0','ascii')).update(cose).digest('hex').slice(0,32);
+}
 function validateConfig(value){
   if(!value||!PIN.test(value.issuer)||typeof value.root!=='string'||value.root.length>16384)throw Error('Activation configuration missing.');
   const root=Buffer.from(value.root,'hex');
   if(root.toString('hex')!==value.root)throw Error('Invalid issuer root.');
   const key=createPublicKey(root);
-  if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw Error('Invalid issuer root.');
+  if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1'||issuerPin(key)!==value.issuer)throw Error('Issuer root does not match its trust pin.');
   const url=new URL(value.endpoint);
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Invalid activation service.');
   const idClientId=value.id_client_id;
@@ -210,4 +218,4 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     win.loadFile(file).catch(()=>{cleanup(false);win.destroy();});
   });
 }
-module.exports={parseKey,validateConfig,createDeedsActivation,showActivationWindow,ASSET};
+module.exports={parseKey,validateConfig,issuerPin,createDeedsActivation,showActivationWindow,ASSET};
