@@ -2,7 +2,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const {parseKey,validateConfig}=require('../electron/deeds-activation.cjs');
 const {generateKeyPairSync}=require('node:crypto');
 test('only scoped well-formed invitations are accepted',()=>{const code=Buffer.alloc(32,7).toString('base64url');assert.equal(parseKey(code),code);assert.equal(parseKey(' '+code+' '),code);for(const bad of ['','CHOMP-'+code,code+'x','z'.repeat(43),'https://example.org'])assert.throws(()=>parseKey(bad));});
-test('activation configuration requires HTTPS and an EC issuer root',()=>{const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const root=publicKey.export({type:'spki',format:'pem'}).toString('hex');const valid={issuer:'a'.repeat(32),root,endpoint:'https://issuer.example.org/'};assert.equal(validateConfig(valid).endpoint,'https://issuer.example.org');for(const endpoint of ['http://issuer.example.org/','https://user:pass@issuer.example.org/','https://issuer.example.org/x','https://issuer.example.org/?x=1'])assert.throws(()=>validateConfig({...valid,endpoint}));assert.throws(()=>validateConfig({...valid,root:'bad'}));});
+test('activation configuration requires HTTPS and an EC issuer root',()=>{const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const root=Buffer.from(publicKey.export({type:'spki',format:'pem'}),'utf8').toString('hex');const valid={issuer:'a'.repeat(32),root,endpoint:'https://issuer.example.org/'};assert.equal(validateConfig(valid).endpoint,'https://issuer.example.org');for(const endpoint of ['http://issuer.example.org/','https://user:pass@issuer.example.org/','https://issuer.example.org/x','https://issuer.example.org/?x=1'])assert.throws(()=>validateConfig({...valid,endpoint}));assert.throws(()=>validateConfig({...valid,root:'bad'}));});
 
 test('native verification and one-time code exchange do not retain plaintext key',async()=>{
  const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
@@ -12,7 +12,7 @@ test('native verification and one-time code exchange do not retain plaintext key
   const root=path.join(tmp,'resources'),home=path.join(tmp,'profile');
   await fs.mkdir(path.join(root,'deeds'),{recursive:true});
   const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
-  await fs.writeFile(path.join(root,'deeds','config.json'),JSON.stringify({issuer:'a'.repeat(32),root:publicKey.export({type:'spki',format:'pem'}).toString('hex'),endpoint:'https://issuer.example.org/'}));
+  await fs.writeFile(path.join(root,'deeds','config.json'),JSON.stringify({issuer:'a'.repeat(32),root:Buffer.from(publicKey.export({type:'spki',format:'pem'}),'utf8').toString('hex'),endpoint:'https://issuer.example.org/'}));
   const grant='b'.repeat(32),code=Buffer.alloc(32,9).toString('base64url'),challenge='d'.repeat(64);
   const requests=[],operations=[];
   const activation=createDeedsActivation({app:{getPath:()=>home},resourceRoot:root,

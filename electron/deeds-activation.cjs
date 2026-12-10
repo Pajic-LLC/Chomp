@@ -16,7 +16,9 @@ function parseKey(value){
 function validateConfig(value){
   if(!value||!PIN.test(value.issuer)||typeof value.root!=='string'||value.root.length>16384)throw Error('Activation configuration missing.');
   const root=Buffer.from(value.root,'hex');
-  if(root.toString('hex')!==value.root||createPublicKey(root).asymmetricKeyType!=='ec')throw Error('Invalid issuer root.');
+  if(root.toString('hex')!==value.root)throw Error('Invalid issuer root.');
+  const key=createPublicKey(root);
+  if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw Error('Invalid issuer root.');
   const url=new URL(value.endpoint);
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Invalid activation service.');
   return {issuer:value.issuer,root:value.root,endpoint:url.origin};
