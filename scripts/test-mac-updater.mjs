@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 
 if (process.platform !== 'darwin') throw new Error('Mac replacement test must run on macOS.');
 const version = JSON.parse(await fs.readFile('package.json','utf8')).version;
-const builtApp = path.resolve('release/mac/Chomp.app');
+const builtApp = path.resolve(process.arch==='arm64'?'release/mac-arm64/Chomp.app':'release/mac/Chomp.app');
 const helper = path.join(builtApp, 'Contents/Resources/mac-replace.sh');
 await fs.access(helper);
 
@@ -31,7 +31,7 @@ try {
   const ready = path.join(root,'ready');
   // The disposable test verifies the pinned ZIP again in a protected
   // directory, then swaps the app and leaves a signed rollback backup.
-  run('/bin/sh', [helper, target, archive, digest, '99999999', ready, version, 'x64', String(process.getuid())], {
+  run('/bin/sh', [helper, target, archive, digest, '99999999', ready, version, process.arch, String(process.getuid())], {
     env: { ...process.env, CHOMP_UPDATE_SKIP_RELAUNCH: '1' }
   });
   await fs.access(ready);
@@ -47,7 +47,7 @@ try {
   await fs.appendFile(altered, 'tampered ZIP bytes');
   const rejected = spawnSync('/bin/sh', [
     helper, target, altered, digest, '99999999', path.join(root,'invalid-ready'),
-    version, 'x64', String(process.getuid())
+    version, process.arch, String(process.getuid())
   ], { encoding:'utf8', timeout:60000, env:{...process.env,CHOMP_UPDATE_SKIP_RELAUNCH:'1'} });
   assert.notEqual(rejected.status, 0, 'Invalid app should not replace Chomp');
   await assert.rejects(fs.access(path.join(root,'invalid-ready')), { code:'ENOENT' });

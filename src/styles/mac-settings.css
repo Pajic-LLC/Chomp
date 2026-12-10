@@ -17,3 +17,43 @@
 @media(max-width:720px){.mac-settings-overlay .preferences-layout{grid-template-columns:145px minmax(0,1fr)}.mac-settings-overlay .preferences-scroll{padding:16px 12px}}
 @media(prefers-reduced-motion:reduce){.mac-settings-overlay *{scroll-behavior:auto!important}}
 
+
+/* Standalone editor: one settings experience on desktop, aligned with workspace materials. */
+:root[data-product=editor] .mac-settings-overlay{width:min(880px,calc(100vw - 36px));height:min(720px,calc(100vh - 48px));max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid var(--studio-edge);border-radius:17px;background:var(--surface);color:var(--ink);box-shadow:0 24px 90px #0006}
+:root[data-product=editor] .mac-settings-overlay #settings-workspace{height:100%;padding:0;gap:0;background:var(--surface)}
+:root[data-product=editor] .mac-settings-overlay .intro{padding:14px 20px;border-bottom:1px solid var(--studio-edge);background:var(--bg)}
+:root[data-product=editor] .mac-settings-overlay .intro p{display:none}
+:root[data-product=editor] .mac-settings-overlay .preferences-layout{grid-template-columns:190px minmax(0,1fr);gap:0;min-height:0}
+:root[data-product=editor] .mac-settings-overlay .preferences-nav{padding:12px 10px;background:var(--bg);border-right:1px solid var(--studio-edge);display:flex;flex-direction:column;gap:3px}
+:root[data-product=editor] .preferences-nav button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 9px;border:0;border-radius:8px;font-size:13px;color:var(--ink);background:transparent;text-align:left}
+:root[data-product=editor] .preferences-nav button[hidden],:root[data-product=editor] .settings-nav-group[hidden]{display:none!important}
+:root[data-product=editor] .preferences-nav button svg{width:19px;height:19px;flex:none;color:var(--muted)}
+:root[data-product=editor] .preferences-nav button:hover{background:var(--studio-control-hover)}
+:root[data-product=editor] .preferences-nav button.active{background:var(--studio-selection);color:var(--ink);font-weight:650}
+:root[data-product=editor] .preferences-nav button.active svg{color:var(--accent-ink)}
+.settings-nav-group{font-size:10px;font-weight:650;letter-spacing:.35px;text-transform:uppercase;color:var(--muted);padding:13px 9px 4px}
+:root[data-product=editor] .preferences-nav input[type=search]{width:100%;min-width:0;border:1px solid var(--studio-edge);border-radius:8px;background:var(--surface);padding:8px;color:var(--ink);margin-bottom:5px}
+:root[data-product=editor] .preferences-scroll{padding:22px 24px;min-height:0;overflow:auto}
+:root[data-product=editor] .preferences-scroll h2{font-size:20px;font-weight:650;letter-spacing:-.4px;margin:0 0 5px}
+:root[data-product=editor] .pref-description{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 16px}
+:root[data-product=editor] .pref-card{border:1px solid var(--studio-edge);border-radius:12px;background:var(--bg);box-shadow:none;overflow:hidden;margin-bottom:16px}
+:root[data-product=editor] .pref-row{min-height:52px;padding:12px 14px;gap:14px;border-color:var(--studio-edge);font-size:13px}
+:root[data-product=editor] .pref-row span small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:3px}
+:root[data-product=editor] .pref-row :is(select,input[type=number],input[type=search]){border:1px solid var(--studio-edge);border-radius:7px;background:var(--surface);color:var(--ink);padding:6px 8px}
+:root[data-product=editor] .pref-row input[role=switch]{appearance:none;width:34px;height:20px;flex:0 0 34px;margin:0;border:1px solid var(--studio-edge);border-radius:12px;background:var(--raised);position:relative;cursor:pointer}
+:root[data-product=editor] .pref-row input[role=switch]::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+:root[data-product=editor] .pref-row input[role=switch]:checked{background:var(--studio-active)}
+:root[data-product=editor] .pref-row input[role=switch]:checked::after{transform:translateX(14px)}
+:root[data-product=editor] .pref-row input[role=switch]:disabled{opacity:.5;cursor:default}
+:root[data-product=editor] .preferences-workspace :is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toolbar-reorder-grip{font-style:normal;cursor:grab;color:var(--muted);font-size:17px;flex:none}
+:root[data-product=editor] .studio-toolbar-config{padding:12px;gap:10px}
+:root[data-product=editor] .studio-toolbar-config-row button{min-height:27px;border-radius:6px}
+.editor-update-card{padding:16px}.editor-update-summary{display:flex;align-items:center;gap:12px}
+.editor-update-summary strong{font-size:16px;font-weight:650}.editor-update-summary p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.editor-update-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--studio-selection);color:var(--accent-ink);flex:none}
+.editor-update-symbol svg{width:23px;height:23px}.editor-update-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#editor-update-progress:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px}
+#editor-update-progress progress{flex:1;accent-color:var(--accent)}#editor-update-error{color:var(--ink);border-left:3px solid #ce715a;padding-left:9px;font-size:12px;line-height:1.5}
+@media(max-width:760px){:root[data-product=editor] .mac-settings-overlay .preferences-layout{grid-template-columns:145px minmax(0,1fr)}:root[data-product=editor] .preferences-scroll{padding:15px}}
+@media(prefers-reduced-motion:reduce){:root[data-product=editor] .pref-row input[role=switch]::after{transition:none}}

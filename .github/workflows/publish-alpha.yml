@@ -1,0 +1,170 @@
+name: Chomp 3.0 Alpha 5 publication
+on:
+  push:
+    branches: ['alpha-release/3.0.0-alpha.5']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-alpha-3.0.0-alpha.5
+  cancel-in-progress: true
+jobs:
+  installer-preflight:
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Collect production dependency license notices
+        shell: bash
+        run: |
+          pnpm list --prod --depth Infinity --json > "$RUNNER_TEMP/chomp-dependencies.json"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            const roots=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+            const destination=path.resolve("licenses/alpha-dependencies");
+            fs.mkdirSync(destination,{recursive:true});
+            const seen=new Set(),records=[];
+            function visit(deps){
+              for(const [name,d] of Object.entries(deps||{})){
+                if(!d.path||seen.has(d.path))continue;
+                seen.add(d.path);
+                const p=JSON.parse(fs.readFileSync(path.join(d.path,"package.json"),"utf8"));
+                const target=path.join(destination,(p.name||name).replace(/[^a-zA-Z0-9._-]/g,"_")+"-"+p.version);
+                fs.mkdirSync(target,{recursive:true});
+                const files=fs.readdirSync(d.path).filter(n=>/^(licen[sc]e|copying|notice|copyright)([._-].*|$)/i.test(n)&&fs.statSync(path.join(d.path,n)).isFile());
+                for(const file of files)fs.copyFileSync(path.join(d.path,file),path.join(target,file));
+                records.push({name:p.name||name,version:p.version,license:p.license||null,files});
+                visit(d.dependencies);visit(d.optionalDependencies);
+              }
+            }
+            for(const root of roots){visit(root.dependencies);visit(root.optionalDependencies);}
+            if(!records.length)throw Error("No production dependency inventory");
+            for(const name of ["ag-psd","base64-js","pako"]){const found=records.find(r=>r.name===name);if(!found||!found.files.length)throw Error("Missing required license text: "+name);}
+            fs.writeFileSync(path.join(destination,"inventory.json"),JSON.stringify(records,null,2));
+          ' "$RUNNER_TEMP/chomp-dependencies.json"
+      - run: node node_modules/electron/install.js
+      - name: Build local Windows installers (no publish)
+        if: runner.os == 'Windows'
+        run: pnpm run dist:win
+      - name: Build local macOS installers (no publish)
+        if: runner.os == 'macOS'
+        run: pnpm run dist:mac
+      - name: Remove legacy updater manifests
+        run: node scripts/prepare-update-metadata.mjs
+      - run: node scripts/verify-editor-package-boundary.mjs
+      - if: runner.os == 'macOS'
+        run: node scripts/test-mac-updater.mjs
+      - name: Verify installer outputs and test the packaged application
+        shell: bash
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import assert from "node:assert/strict";
+            const pkg=JSON.parse(fs.readFileSync("package.json","utf8"));
+            assert.match(pkg.version,/^3\.0\.0-alpha\.[1-9]\d*$/);
+            const names=fs.readdirSync("release");
+            const suffixes=process.platform==="win32"?["-Setup.exe"]:[".dmg",".zip"];
+            for(const suffix of suffixes){
+              const matches=names.filter(name=>name.endsWith(suffix)&&name.includes(pkg.version));
+              assert.equal(matches.length,1,"Expected exactly one "+suffix);
+              assert.ok(fs.statSync("release/"+matches[0]).size>1024*1024,"Unexpectedly small installer "+matches[0]);
+              console.log(matches[0],fs.statSync("release/"+matches[0]).size);
+            }
+            assert.ok(!names.some(name=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(name)),"Unexpected legacy updater feed");
+            if(process.platform==="win32")assert.ok(!names.some(name=>name.includes(pkg.version)&&(/-Portable\.exe$|\.zip$/i.test(name))),"Portable editor distributions are retired");
+          '
+          export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path"); const brand=require("./package.json").build.productName; process.platform==="win32"?p.resolve("release/win-unpacked",brand+".exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac",brand+".app","Contents","MacOS",brand)')"
+          node tests/editor-alpha-desktop.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workspace-visual-audit-${{ matrix.os }}
+          path: test-results/editor-*.png
+          if-no-files-found: warn
+      - name: Stage validated release files and notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p publish-alpha
+          for file in release/*3.0.0-alpha.5*.exe release/*3.0.0-alpha.5*.zip release/*3.0.0-alpha.5*.dmg release/*3.0.0-alpha.5*.pkg; do
+            if [[ -f "$file" ]]; then cp "$file" publish-alpha/; fi
+          done
+          test -n "$(ls -A publish-alpha)"
+          arch="$(node -p 'process.arch')"
+          tar -czf "publish-alpha/editor-licenses-$RUNNER_OS-$arch.tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-${{ matrix.os }}
+          path: publish-alpha/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    if: github.ref == 'refs/heads/alpha-release/3.0.0-alpha.5' && github.repository == 'Pajic-LLC/Chomp'
+    needs: installer-preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: alpha-assets
+          pattern: alpha-*
+          merge-multiple: true
+      - name: Publish verified alpha only, never as latest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v3.0.0-alpha.5
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.5" --jq .object.sha)" = "$GITHUB_SHA"
+          cd alpha-assets
+          
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import assert from "node:assert/strict";
+            const expected=["Chomp-3.0.0-alpha.5-win-x64-Setup.exe","Chomp-3.0.0-alpha.5-mac-x64.dmg","Chomp-3.0.0-alpha.5-mac-arm64.dmg","Chomp-3.0.0-alpha.5-mac-x64.zip","Chomp-3.0.0-alpha.5-mac-arm64.zip"];
+            assert.ok(!fs.readdirSync(".").some(n=>/-Portable\.exe$|-win-.*\.zip$/i.test(n)),"Portable editor distributions are retired");
+            for(const file of expected)assert.ok(fs.statSync(file).size>0,"Missing "+file);
+            assert.ok(!fs.readdirSync(".").some(n=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(n)));
+          '
+          if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/alpha-release.json" 2>/dev/null; then
+            test "$(jq -r .isDraft "$RUNNER_TEMP/alpha-release.json")" = true
+            test "$(jq -r .targetCommitish "$RUNNER_TEMP/alpha-release.json")" = "$GITHUB_SHA"
+          else
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Alpha 5" --notes "Alpha 5: expands native macOS AppKit control coverage with glass buttons, circular tool controls, switches, sliders, menus, text and search fields, color wells and more. Refines toolbar and tab geometry, panel spacing, native glass Settings sidebar and update notifications. Install and restart uses the unsaved-document confirmation before exiting to apply the verified update. Custom canvas widgets and some fallback controls remain. Windows remains installer-only; no Chomp Convert changes. Free testing alpha; not production-ready. Back up important files. Installers are not represented as signed/notarized. Separate installation from Chomp Convert; evaluation permission and third-party license notices accompany this release. No automatic update migration from Chomp 2.x."
+          fi
+          for file in *; do test -f "$file"; gh release upload "$tag" "$file" --clobber; done
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-alpha.5" and .draft==true) | .id')"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/alpha-remote.json"
+          node --input-type=module -e '
+            import fs from "node:fs";import crypto from "node:crypto";import assert from "node:assert/strict";
+            const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+            assert.equal(r.draft,true);assert.equal(r.prerelease,true);assert.equal(r.tag_name,"v3.0.0-alpha.5");
+            const local=fs.readdirSync(".");assert.equal(r.assets.length,local.length);
+            for(const name of local){const a=r.assets.find(x=>x.name===name),bytes=fs.readFileSync(name);assert.ok(a);assert.equal(a.state,"uploaded");assert.equal(a.size,bytes.length);assert.equal(a.digest,"sha256:"+crypto.createHash("sha256").update(bytes).digest("hex"));}
+          ' "$RUNNER_TEMP/alpha-remote.json"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.5" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          gh release view "$tag" --json isDraft,isPrerelease,url
