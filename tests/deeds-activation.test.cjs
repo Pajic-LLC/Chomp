@@ -16,7 +16,7 @@ test('native verification and one-time code exchange do not retain plaintext key
   const grant='b'.repeat(32),code=Buffer.alloc(32,9).toString('base64url'),challenge='d'.repeat(64);
   const requests=[],operations=[];
   const activation=createDeedsActivation({app:{getPath:()=>home},resourceRoot:root,
-    runHelper:async(exe,input)=>{operations.push(input);if(input.operation==='verify')return {allowed:false,decision:1};if(input.operation==='prepare')return {anchor:'aa',controller:'bb',device:'cc',proof:'dd',platform:'windows'};return {allowed:true,decision:0,expires:Math.floor(Date.now()/1000)+3600};},
+    runHelper:async(exe,input)=>{operations.push(input);if(input.operation==='verify'||input.operation==='verify-owned')return {allowed:false,decision:1};if(input.operation==='prepare')return {anchor:'aa',controller:'bb',device:'cc',proof:'dd',platform:'windows'};return {allowed:true,decision:0,expires:Math.floor(Date.now()/1000)+3600};},
     fetchImpl:async(url,opts)=>{requests.push({url,body:JSON.parse(opts.body)});return new Response(JSON.stringify(url.endsWith('/challenge')?{grant,challenge}:{grant,deed:'aa',signing_credential:'bb',lease:'cc',lease_signing_credential:'dd'}));}});
   assert.equal(await activation.startup(),false);
   assert.equal(await activation.activate(code),true);
@@ -27,4 +27,15 @@ test('native verification and one-time code exchange do not retain plaintext key
   assert.ok(!JSON.stringify(operations).includes(code));
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(home,'deeds-beta','grant.json'),'utf8')),{grant});
  }finally{await fs.rm(tmp,{recursive:true,force:true});}
+});
+
+test('ID browser authorization uses PKCE, state and exact callback',()=>{
+ const {authorizationRequest,callbackCode,REDIRECT}=require('../electron/deeds-id.cjs');
+ const request=authorizationRequest('public-client');const url=new URL(request.url);
+ assert.equal(url.origin,'https://id.pajic.it');assert.equal(url.searchParams.get('redirect_uri'),REDIRECT);
+ assert.equal(url.searchParams.get('code_challenge_method'),'S256');assert.equal(url.searchParams.get('scope'),'openid');
+ assert.notEqual(url.searchParams.get('code_challenge'),request.verifier);
+ const code='a'.repeat(64);assert.equal(callbackCode('/id/callback?code='+code+'&state='+request.state,request.state),code);
+ assert.equal(callbackCode('/id/callback?code='+code+'&state=bad',request.state),null);
+ assert.equal(callbackCode('/id/callback?code='+code+'&state='+request.state+'&state='+request.state,request.state),null);
 });

@@ -9,7 +9,7 @@ activation network requests and only signed public credentials pass to the
 native bridge. The code is not retained. No test-profile environment override.
 
 Build native dade-beta from the reviewed DADE revision (currently
-59c261a5fe0a5603c35a63591e3a06227eaf9760) for each shipping architecture. Stage
+1ccaf7b205a6e328170b60b4cf3579c689ebd546) for each shipping architecture. Stage
 build/deeds/dade-beta (or .exe on Windows) and build/deeds/config.json containing
 issuer (32 hex characters from trusted issuer root), root (hex-encoded PEM
 public root), endpoint (approved HTTPS issuer origin). Never include private
@@ -30,3 +30,5 @@ signed installer build, publishing and updater verification. The previous
 alpha updater is unchanged and can still use its earlier alpha.
 
 Invitation keys contain only 43 case-sensitive base64url characters (256 random bits). The service resolves the internal grant ID from the key hash and authenticated application asset, not from a product prefix. No additional app or account required.
+
+Three activation routes: Sign in with ID uses the system browser and PKCE S256, exact registered redirect http://127.0.0.1:49231/id/callback, and ephemeral access token checked by the issuer; set id_client_id in the shipping configuration and matching DEEDS_ID_CLIENT_ID server-side. Activate with a deed imports a raw .ddc with supporting public credential files from its folder, or already installed credentials, and requires an authorized native device key. A public device request export is provided for interim manual owner authorization. Permanent local access has a separate profile and no online renewal. Invitation keys remain account-free. Paid checkout fulfillment, real ID client registration and Deeds wallet approval are not yet operational.

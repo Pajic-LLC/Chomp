@@ -143,14 +143,14 @@ app.whenReady().then(async () => {
     const appearance={label:'Appearance',submenu:['system','light','dark'].map(theme=>({label:theme[0].toUpperCase()+theme.slice(1),type:'radio',checked:themePreference===theme,click:async()=>{themePreference=theme;nativeTheme.themeSource=theme;await persistPreferences();updateTheme();}}))};
     Menu.setApplicationMenu(Menu.buildFromTemplate([application,...studioMenus,appearance,{role:'windowMenu'}]));refreshStudioMenu();
   }else Menu.setApplicationMenu(null);
-  deedsActivation=createDeedsActivation({app,resourceRoot:app.isPackaged?process.resourcesPath:path.join(app.getAppPath(),'build')});
+  deedsActivation=createDeedsActivation({app,openExternal:url=>shell.openExternal(url),resourceRoot:app.isPackaged?process.resourcesPath:path.join(app.getAppPath(),'build')});
   let opening=false;
   async function openAuthorizedEditor(){
     if(opening||win&&!win.isDestroyed())return;
     opening=true;activationWindowTransition=true;
     try{
       if(!await deedsActivation.startup()){
-        const accepted=await showActivationWindow({BrowserWindow,ipcMain,activation:deedsActivation,updates});
+        const accepted=await showActivationWindow({BrowserWindow,ipcMain,activation:deedsActivation,updates,dialog});
         if(!accepted||!deedsActivation.authorized()){app.quit();return;}
       }
       createWindow();

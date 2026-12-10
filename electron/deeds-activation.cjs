@@ -4,6 +4,7 @@ const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {pathToFileURL}=require('node:url');
 const {randomBytes,createPublicKey}=require('node:crypto');
+const {signInWithID}=require('./deeds-id.cjs');
 const KEY=/^[A-Za-z0-9_-]{43}$/;
 const PIN=/^[0-9a-f]{32}$/;
 const HEX=/^[0-9a-f]+$/;
@@ -21,7 +22,9 @@ function validateConfig(value){
   if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw Error('Invalid issuer root.');
   const url=new URL(value.endpoint);
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Invalid activation service.');
-  return {issuer:value.issuer,root:value.root,endpoint:url.origin};
+  const idClientId=value.id_client_id;
+  if(idClientId!==undefined&&(typeof idClientId!=='string'||!/^[A-Za-z0-9_-]{1,200}$/.test(idClientId)))throw Error('Invalid ID configuration.');
+  return {issuer:value.issuer,root:value.root,endpoint:url.origin,idClientId};
 }
 async function atomic(file,content){
   await fs.mkdir(path.dirname(file),{recursive:true});
@@ -42,20 +45,21 @@ function helper(executable,request){
     child.stdin.end(JSON.stringify(request));
   });
 }
-function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helper}){
+function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helper,openExternal,authenticate=signInWithID}){
   const resource=path.join(resourceRoot,'deeds');
   const home=path.join(app.getPath('userData'),'deeds-beta');
   const stateFile=path.join(home,'grant.json');
+  const ownedHome=path.join(app.getPath('userData'),'deeds-owned');
   const executable=path.join(resource,process.platform==='win32'?'dade-beta.exe':'dade-beta');
-  let configPromise,expiry=0,monotonicExpiry=0,lastRenew=0,grant=null,inFlight=null;
+  let configPromise,expiry=0,monotonicExpiry=0,lastRenew=0,grant=null,inFlight=null,permanent=false,lastOwnedCheck=0;
   async function config(){return configPromise??=(fs.readFile(path.join(resource,'config.json'),'utf8').then(JSON.parse).then(validateConfig));}
   async function native(operation,fields={}){
     const c=await config();
-    return runHelper(executable,{...fields,operation,home,issuer:c.issuer,asset:ASSET});
+    return runHelper(executable,{...fields,operation,home:operation.endsWith('-owned')?ownedHome:home,issuer:c.issuer,asset:ASSET});
   }
-  async function request(route,body){
+  async function request(route,body,token){
     const c=await config();
-    const response=await fetchImpl(c.endpoint+route,{method:'POST',redirect:'error',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+    const response=await fetchImpl(c.endpoint+route,{method:'POST',redirect:'error',cache:'no-store',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
     if(!response.ok){const error=Error(response.status===429?'Too many attempts. Try again later.':response.status===400?'Access could not be verified. Check the key or contact the issuer.':'Activation service unavailable.');error.status=response.status;throw error;}
     const reader=response.body.getReader();let n=0;const chunks=[];
     try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>1_000_000)throw Error('Invalid server response.');chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}
@@ -65,18 +69,36 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     if(result?.allowed===true&&result.decision===0&&Number.isSafeInteger(result.expires)&&result.expires>Date.now()/1000){expiry=result.expires;monotonicExpiry=performance.now()+Math.max(0,(expiry-Date.now()/1000)*1000);return true;}
     return false;
   }
-  function authorized(){return expiry>Date.now()/1000&&performance.now()<monotonicExpiry;}
+  function authorized(){return permanent||(expiry>Date.now()/1000&&performance.now()<monotonicExpiry);}
   async function verify(){
     try{const result=await native('verify');if(accepted(result))return true;expiry=0;return false;}catch{expiry=0;return false;}
+  }
+  async function verifyOwned(){
+    try{const result=await native('verify-owned');permanent=result?.allowed===true&&result.decision===0&&result.permanent===true;}catch{permanent=false;}
+    lastOwnedCheck=Date.now();return permanent;
+  }
+  async function prepareOwned(){return native('prepare-owned');}
+  async function importOwned(fields){
+    const c=await config();
+    const result=await native('import-owned',{...fields,root:c.root});
+    if(result?.allowed!==true||result.decision!==0||result.permanent!==true)throw Error('This deed is not authorized for this computer. Import its supporting credentials or request device authorization.');
+    if(!await verifyOwned())throw Error('The deed could not be verified after import.');
+    return true;
+  }
+  async function activateID(){
+    const c=await config();
+    if(!c.idClientId||typeof openExternal!=='function')throw Error('ID activation is not configured.');
+    const token=await authenticate({clientId:c.idClientId,openExternal,fetchImpl});
+    return transact(null,null,token);
   }
   async function getGrant(){
     try{const value=JSON.parse(await fs.readFile(stateFile,'utf8'));if(PIN.test(value.grant))grant=value.grant;}catch{}
   }
-  async function transact(id,code){
+  async function transact(id,code,token){
     if(inFlight)return inFlight;
     inFlight=(async()=>{
       const c=await config();
-      const start=await request('/v1/challenge',{asset:ASSET,...(code?{code}:{grant:id})});
+      const start=await request(token?'/v1/account/challenge':'/v1/challenge',{asset:ASSET,...(token?{}:code?{code}:{grant:id})},token);
       if(!PIN.test(start.grant)||(id&&start.grant!==id))throw Error('Invalid activation grant.');
       id=start.grant;
       if(!/^[0-9a-f]{64}$/.test(start.challenge))throw Error('Invalid activation challenge.');
@@ -86,7 +108,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
       await atomic(stateFile,JSON.stringify({grant:id}));
       grant=id;
       let result;
-      try{result=await request('/v1/activate',{...proof,asset:ASSET,grant:id,challenge:start.challenge,...(code?{code}:{})});}
+      try{result=await request(token?'/v1/account/activate':'/v1/activate',{...proof,asset:ASSET,grant:id,challenge:start.challenge,...(code?{code}:{})},token);}
       catch(error){
         if(!code||error.status!==400)throw error;
         // A previously redeemed key may be recovered only if the existing
@@ -107,6 +129,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     try{return await inFlight;}finally{inFlight=null;}
   }
   async function startup(){
+    if(await verifyOwned())return true;
     await getGrant();
     const local=await verify();
     if(local){if(grant)transact(grant).catch(()=>{lastRenew=Date.now();});return true;}
@@ -115,6 +138,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   }
   async function activate(key){return transact(null,parseKey(key));}
   async function refreshIfDue(){
+    if(permanent){if(Date.now()-lastOwnedCheck>=60_000)return verifyOwned();return true;}
     if(inFlight)return authorized();
     if(!authorized()||Date.now()-lastRenew>=24*3600*1000){
       if(grant)try{await transact(grant);return true;}catch{}
@@ -122,28 +146,63 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     }
     return true;
   }
-  return {authorized,startup,activate,refreshIfDue,verify,warned:false};
+  return {authorized,startup,activate,activateID,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
 }
 
-function showActivationWindow({BrowserWindow,ipcMain,activation,updates}){
+async function boundedFile(file,optional=false){
+  let handle;
+  try{
+    handle=await fs.open(file,'r');const info=await handle.stat();
+    if(!info.isFile()||info.size<1||info.size>65536)throw Error('Invalid deed credential file.');
+    const data=Buffer.alloc(65537);const {bytesRead}=await handle.read(data,0,data.length,0);
+    if(bytesRead<1||bytesRead>65536)throw Error('Invalid deed credential file.');
+    return data.subarray(0,bytesRead).toString('hex');
+  }catch(e){if(optional&&e.code==='ENOENT')return undefined;throw e;}
+  finally{await handle?.close();}
+}
+function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog}){
   return new Promise(resolve=>{
     let done=false,busy=false;
     const file=path.join(__dirname,'deeds-activation.html');
     const url=pathToFileURL(file).href;
-    const win=new BrowserWindow({width:510,height:480,resizable:false,title:'Activate Chomp',autoHideMenuBar:true,
+    const win=new BrowserWindow({width:540,height:650,resizable:false,title:'Activate Chomp',autoHideMenuBar:true,
       webPreferences:{preload:path.join(__dirname,'deeds-activation-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
     win.setMenu(null);
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',e=>e.preventDefault());
-    const channels=['deeds-activate','deeds-retry','deeds-update-check','deeds-update-download','deeds-update-install'];
+    const channels=['deeds-activate','deeds-sign-in','deeds-import','deeds-device-request','deeds-retry','deeds-update-check','deeds-update-download','deeds-update-install'];
     function trusted(event){return !win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame&&event.senderFrame.url===url;}
     function cleanup(value){if(done)return;done=true;for(const channel of channels)ipcMain.removeHandler(channel);resolve(value);}
     async function submit(event,fn){
       if(!trusted(event)||busy)return {ok:false,message:'Activation is busy.'};
-      busy=true;try{const ok=await fn();if(ok&&activation.authorized()){cleanup(true);win.destroy();return {ok:true};}return {ok:false,message:'Unable to activate. Check your key and connection.'};}
+      busy=true;try{const ok=await fn();if(ok&&activation.authorized()){cleanup(true);win.destroy();return {ok:true};}return {ok:false,message:'Unable to activate. Check your access or try another activation method.'};}
       catch(e){return {ok:false,message:e.message||'Activation unavailable.'};}finally{busy=false;}
     }
     ipcMain.handle('deeds-activate',(event,key)=>submit(event,()=>activation.activate(key)));
+    ipcMain.handle('deeds-sign-in',event=>submit(event,()=>activation.activateID()));
+    ipcMain.handle('deeds-import',event=>submit(event,async()=>{
+      const selection=await dialog.showOpenDialog(win,{title:'Choose your digital deed',properties:['openFile'],filters:[{name:'Digital Deed Certificate',extensions:['ddc']}]});
+      if(selection.canceled)return false;
+      const selected=selection.filePaths[0];
+      if(path.extname(selected).toLowerCase()!=='.ddc')throw Error('Choose a .ddc digital deed.');
+      const fields={deed:await boundedFile(selected)};
+      for(const [field,name] of Object.entries({signing_credential:'signing-credential.cbor',anchor:'anchor.pem',controller:'controller.cbor',device:'device-authorization.cbor',issuer_snapshot:'issuer-snapshot.cbor',owner_snapshot:'owner-snapshot.cbor'})){
+        const value=await boundedFile(path.join(path.dirname(selected),name),true);if(value!==undefined)fields[field]=value;
+      }
+      return activation.importOwned(fields);
+    }));
+    ipcMain.handle('deeds-device-request',async event=>{
+      if(!trusted(event)||busy)return {ok:false,message:'Activation is busy.'};
+      busy=true;
+      try{
+        const selected=await dialog.showSaveDialog(win,{title:'Export public device authorization request',defaultPath:'chomp-device-request.json',filters:[{name:'Device request',extensions:['json']}]});
+        if(selected.canceled)return {ok:false,message:'Export canceled.'};
+        const request=await activation.prepareOwned();
+        await atomic(selected.filePath,JSON.stringify({version:1,asset:ASSET,...request},null,2));
+        return {ok:true,message:'Device request saved. Have your trusted ownership controller authorize this device, then import the deed and supporting files.'};
+      }catch{return {ok:false,message:'Could not prepare this computer for deed authorization.'};}
+      finally{busy=false;}
+    });
     ipcMain.handle('deeds-retry',event=>submit(event,()=>activation.startup()));
     for(const [channel,method] of [['deeds-update-check','check'],['deeds-update-download','download'],['deeds-update-install','install']])
       ipcMain.handle(channel,event=>{if(!trusted(event))throw Error('Unauthorized.');return updates[method]();});
