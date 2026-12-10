@@ -3,7 +3,7 @@
 export function installNativeSliders(api,root=document.documentElement){
  if(!api?.setNativeSliders||root.dataset.platform!=='darwin')return;
  const byId=new Map(),ids=new WeakMap(),acknowledged=new Set();let serial=0,frame=0,busy=false,again=false,last='',tracking=null,original='',epoch=0;
- const enabled=()=>root.dataset.glass==='native'&&document.hasFocus()&&!matchMedia('(prefers-reduced-transparency: reduce)').matches&&!matchMedia('(forced-colors: active)').matches;
+ const enabled=()=>root.dataset.glass==='native'&&!matchMedia('(prefers-reduced-transparency: reduce)').matches&&!matchMedia('(forced-colors: active)').matches;
  function clear(){for(const input of acknowledged)input.removeAttribute('data-native-slider');acknowledged.clear();last='';}
  function schedule(){if(busy){again=true;return;}if(!frame)frame=requestAnimationFrame(sync);}
  function identify(input){let id=ids.get(input);if(!id){id='slider-'+(++serial);ids.set(input,id);}byId.set(id,input);return id;}
@@ -44,7 +44,7 @@ export function installNativeSliders(api,root=document.documentElement){
  const reset=()=>{epoch++;tracking=null;clear();schedule();};api.onNativeSlidersReset?.(reset);
  root.addEventListener('chomp-slider-value',schedule,true);
  root.addEventListener('input',schedule,true);root.addEventListener('change',schedule,true);
- window.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);window.addEventListener('focus',reset);window.addEventListener('blur',reset);
+ window.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);window.addEventListener('focus',schedule);window.addEventListener('blur',()=>{if(tracking){tracking=null;last='';}schedule();});
  const observer=new ResizeObserver(schedule);observer.observe(root);
  new MutationObserver(schedule).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open','disabled','inert','data-theme','data-glass','style','min','max','type']});
  for(const q of ['(prefers-reduced-transparency: reduce)','(forced-colors: active)'])matchMedia(q).addEventListener('change',reset);

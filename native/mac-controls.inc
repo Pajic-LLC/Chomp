@@ -1,5 +1,5 @@
 // Included by mac-glass.mm. Native control host, using only public AppKit APIs.
-static char ControlsKey,ControlIDKey;
+static char ControlsKey,ControlIDKey,ControlPresentationKey;
 @interface ChompControlHost : NSView <NSTextFieldDelegate,NSTextViewDelegate>
 @property(nonatomic,assign) napi_env env;
 @property(nonatomic,assign) napi_ref callbackRef;
@@ -21,6 +21,7 @@ static char ControlsKey,ControlIDKey;
  napi_close_handle_scope(self.env,scope);
 }
 - (void)action:(NSControl *)sender {
+ objc_setAssociatedObject(sender,&ControlPresentationKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
  NSString *value=@"";
  if([sender isKindOfClass:NSPopUpButton.class])value=[NSString stringWithFormat:@"%ld",(long)[(NSPopUpButton *)sender indexOfSelectedItem]];
  else if([sender isKindOfClass:NSSegmentedControl.class])value=[NSString stringWithFormat:@"%ld",(long)[(NSSegmentedControl *)sender selectedSegment]];
@@ -30,10 +31,10 @@ static char ControlsKey,ControlIDKey;
 }
 - (void)controlTextDidBeginEditing:(NSNotification *)n {self.editing=n.object;[self emit:n.object value:[n.object stringValue] phase:"begin"];}
 - (void)controlTextDidChange:(NSNotification *)n {[self emit:n.object value:[n.object stringValue] phase:"input"];}
-- (void)controlTextDidEndEditing:(NSNotification *)n {self.editing=nil;[self emit:n.object value:[n.object stringValue] phase:"end"];}
+- (void)controlTextDidEndEditing:(NSNotification *)n {objc_setAssociatedObject(n.object,&ControlPresentationKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);self.editing=nil;[self emit:n.object value:[n.object stringValue] phase:"end"];}
 - (void)textDidBeginEditing:(NSNotification *)n {NSTextView *t=n.object;self.editing=t.enclosingScrollView;[self emit:t.enclosingScrollView value:t.string phase:"begin"];}
 - (void)textDidChange:(NSNotification *)n {NSTextView *t=n.object;[self emit:t.enclosingScrollView value:t.string phase:"input"];}
-- (void)textDidEndEditing:(NSNotification *)n {NSTextView *t=n.object;self.editing=nil;[self emit:t.enclosingScrollView value:t.string phase:"end"];}
+- (void)textDidEndEditing:(NSNotification *)n {NSTextView *t=n.object;objc_setAssociatedObject(t.enclosingScrollView,&ControlPresentationKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);self.editing=nil;[self emit:t.enclosingScrollView value:t.string phase:"end"];}
 - (void)dealloc{if(_callbackRef)napi_delete_reference(_env,_callbackRef);}
 @end
 @interface ChompActionButton:NSButton
@@ -116,7 +117,8 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
   NSDictionary *payload=[NSJSONSerialization JSONObjectWithData:raw options:0 error:nullptr];if(![payload isKindOfClass:NSDictionary.class])return ControlIDs(env,@[]);
   NSArray *items=payload[@"controls"];if(![items isKindOfClass:NSArray.class]||items.count>200)return ControlIDs(env,@[]);
   if(!host){host=[[ChompControlHost alloc]initWithFrame:container.bounds];host.env=env;host.controls=[NSMutableDictionary dictionary];napi_ref ref=nullptr;if(napi_create_reference(env,argv[2],1,&ref)!=napi_ok)return ControlIDs(env,@[]);host.callbackRef=ref;host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[container addSubview:host positioned:NSWindowAbove relativeTo:nil];objc_setAssociatedObject(container,&ControlsKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
-  host.frame=container.bounds;BOOL dark=[payload[@"dark"] boolValue];host.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];NSColor *teal=ControlColor(dark?@"#35d2b6":@"#007b68");NSMutableArray<NSString *> *accepted=[NSMutableArray array];
+  [CATransaction begin];[CATransaction setDisableActions:YES];
+  if(!NSEqualRects(host.frame,container.bounds))host.frame=container.bounds;BOOL dark=[payload[@"dark"] boolValue];NSString *appearanceName=dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua;if(![host.appearance.name isEqualToString:appearanceName])host.appearance=[NSAppearance appearanceNamed:appearanceName];NSColor *teal=ControlColor(dark?@"#35d2b6":@"#007b68");NSMutableArray<NSString *> *accepted=[NSMutableArray array];
   for(NSDictionary *d in items){
    NSString *key=d[@"id"],*kind=d[@"kind"],*label=d[@"label"],*value=d[@"value"];NSView *view=host.controls[key];
    if(!view){
@@ -137,7 +139,11 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
    }
    if(view==host.editing||([view isKindOfClass:ChompPopUpButton.class]&&[(ChompPopUpButton *)view chompTracking])){[accepted addObject:key];continue;}
    NSRect r=NSMakeRect([d[@"x"] doubleValue],[d[@"y"] doubleValue],[d[@"width"] doubleValue],[d[@"height"] doubleValue]);
-   view.frame=[host convertRect:ConvertWebRect(handle,container,r) fromView:container];view.toolTip=label;
+   NSRect nextFrame=[host convertRect:ConvertWebRect(handle,container,r) fromView:container];if(!NSEqualRects(view.frame,nextFrame))view.frame=nextFrame;
+   // Position changes are not appearance changes. Retain AppKit cells, images, menus and hover state during scrolling.
+   NSMutableDictionary *presentation=[d mutableCopy];[presentation removeObjectForKey:@"x"];[presentation removeObjectForKey:@"y"];presentation[@"dark"]=@(dark);
+   if([objc_getAssociatedObject(view,&ControlPresentationKey) isEqual: presentation]){[accepted addObject:key];continue;}
+   view.toolTip=label;
    if([view isKindOfClass:NSControl.class]){NSControl *c=(NSControl *)view;c.enabled=![d[@"disabled"] boolValue];c.controlSize=r.size.height<23?NSControlSizeSmall:NSControlSizeRegular;}
    if([view isKindOfClass:ChompPopUpButton.class]){
     ChompPopUpButton *p=(ChompPopUpButton *)view;
@@ -176,9 +182,9 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
    else if([view isKindOfClass:NSScrollView.class]){NSScrollView *sc=(NSScrollView *)view;NSTextView *t=(NSTextView *)sc.documentView;t.string=value?:@"";t.editable=![d[@"readonly"] boolValue]&&![d[@"disabled"] boolValue];t.selectable=YES;t.frame=NSMakeRect(0,0,sc.contentSize.width,MAX(sc.contentSize.height,t.frame.size.height));}
    else if([view isKindOfClass:NSColorWell.class]){NSColor *c=ControlColor(value);if(c)[(NSColorWell *)view setColor:c];}
    else if([view isKindOfClass:NSProgressIndicator.class]){NSProgressIndicator *p=(NSProgressIndicator *)view;p.indeterminate=NO;p.minValue=0;p.maxValue=1;p.doubleValue=value.doubleValue;p.style=NSProgressIndicatorStyleBar;}
-   [accepted addObject:key];
+   objc_setAssociatedObject(view,&ControlPresentationKey,[presentation copy],OBJC_ASSOCIATION_RETAIN_NONATOMIC);[accepted addObject:key];
   }
   for(NSString *key in host.controls.allKeys)if(![accepted containsObject:key]){NSView *v=host.controls[key];if(v==host.editing){[host.window makeFirstResponder:handle];host.editing=nil;}[v removeFromSuperview];[host.controls removeObjectForKey:key];}
-  return ControlIDs(env,accepted);
+  [CATransaction commit];return ControlIDs(env,accepted);
  }}return ControlIDs(env,@[]);
 }

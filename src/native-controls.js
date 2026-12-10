@@ -31,7 +31,7 @@ export function controlKind(el){
 export function installNativeControls(api,root=document.documentElement){
  if(root.dataset.platform!=='darwin'||!api?.setNativeControls)return;
  let serial=0,frame=0,busy=false,again=false,last='',editing=null,initial='',epoch=0;
- const ids=new WeakMap(),nodes=new Map(),painted=new Set(),icons=new Map();
+ const ids=new WeakMap(),nodes=new Map(),painted=new Set(),icons=new Map(),svgKeys=new WeakMap();const measure=document.createElement('canvas').getContext('2d');measure.font='12px -apple-system, sans-serif';
  const eligible=()=>root.dataset.glass==='native'&&!matchMedia('(forced-colors: active)').matches&&!matchMedia('(prefers-reduced-transparency: reduce)').matches;
  function schedule(){if(busy){again=true;return;}if(!frame)frame=requestAnimationFrame(sync);}
  function id(el,kind){let record=ids.get(el);if(!record||record.kind!==kind){record={id:'control-'+(++serial),kind};ids.set(el,record);}nodes.set(record.id,{el,kind});return record.id;}
@@ -46,8 +46,7 @@ export function installNativeControls(api,root=document.documentElement){
  }
  function icon(el){
   const svg=el.querySelector(':scope > svg');if(!svg)return '';
-  const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','64');clone.setAttribute('height','64');clone.setAttribute('color','#ffffff');
-  const markup=new XMLSerializer().serializeToString(clone).replaceAll('currentColor','#ffffff');
+  const raw=svg.outerHTML;let cached=svgKeys.get(svg);if(!cached||cached.raw!==raw){const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','64');clone.setAttribute('height','64');clone.setAttribute('color','#ffffff');cached={raw,markup:new XMLSerializer().serializeToString(clone).replaceAll('currentColor','#ffffff')};svgKeys.set(svg,cached);}const markup=cached.markup;
   if(icons.has(markup))return icons.get(markup);
   if(icons.size>1024)icons.clear();icons.set(markup,null);
   const image=new Image();image.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').drawImage(image,0,0,64,64);icons.set(markup,c.toDataURL('image/png').split(',')[1]);}catch{icons.set(markup,'');}schedule();};image.onerror=()=>{icons.set(markup,'');schedule();};image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup);return null;
@@ -64,7 +63,7 @@ export function installNativeControls(api,root=document.documentElement){
   if(['button','tool','toolbar'].includes(kind)){
    const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export'||kind==='tool'||kind==='toolbar')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
    if(!image&&!label)return null;
-   if(!iconOnly&&label.length>1){const ctx=document.createElement('canvas').getContext('2d');ctx.font='12px -apple-system, sans-serif';if(ctx.measureText(label).width+(image?40:22)>r.width)return null;}
+   if(!iconOnly&&label.length>1){if(measure.measureText(label).width+(image?40:22)>r.width)return null;}
   }else if(kind==='select'){options=[...el.options].map(o=>({label:plain(o.label).slice(0,512),disabled:o.disabled||!!o.closest('optgroup:disabled')}));if(!options.length||options.length>2048)return null;value=String(el.selectedIndex);}
   else if(kind==='segments'){options=buttons.map(b=>({label:plain(b.textContent).slice(0,512),disabled:b.disabled}));value=String(buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'));}
   else if(kind==='progress')value=String(Math.max(0,Math.min(1,el.value/el.max)));

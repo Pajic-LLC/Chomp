@@ -6,7 +6,7 @@
 #include <cstring>
 #include <cmath>
 
-static char GlassKey,LoupeKey,PanelsKey,BackdropKey,ArtworkKey;
+static char GlassKey,LoupeKey,PanelsKey,BackdropKey,ArtworkKey,PanelViewsKey;
 @interface ChompLoupeHost : NSView
 @end
 @implementation ChompLoupeHost
@@ -118,9 +118,9 @@ static napi_value SetPanels(napi_env env,napi_callback_info info){
     bool isArray=false;uint32_t count=0;if(argc!=4||napi_is_array(env,argv[1],&isArray)!=napi_ok||!isArray||napi_get_array_length(env,argv[1],&count)!=napi_ok||count>8)return NapiBool(env,false);
     napi_value boardValue,artValue,darkValue;NSRect board,art;bool dark=false;
     if(napi_get_named_property(env,argv[2],"board",&boardValue)!=napi_ok||napi_get_named_property(env,argv[2],"artwork",&artValue)!=napi_ok||!ReadRect(env,boardValue,board)||!ReadRect(env,artValue,art)||napi_get_named_property(env,argv[2],"dark",&darkValue)!=napi_ok||napi_get_value_bool(env,darkValue,&dark)!=napi_ok)return NapiBool(env,false);
-    NSMutableArray<NSValue *> *frames=[NSMutableArray array];NSMutableArray<NSNumber *> *radii=[NSMutableArray array];
+    NSMutableArray<NSValue *> *frames=[NSMutableArray array];NSMutableArray<NSNumber *> *radii=[NSMutableArray array],*keys=[NSMutableArray array];
     for(uint32_t i=0;i<count;i++){napi_value item;NSRect r;double radius;if(napi_get_element(env,argv[1],i,&item)!=napi_ok||!ReadRect(env,item,r)||!ReadNumber(env,item,"radius",radius)||radius<0||radius>40)return NapiBool(env,false);napi_value seam;bool squareRight=false,hasSeam=false;if(napi_has_named_property(env,item,"squareRight",&hasSeam)!=napi_ok)return NapiBool(env,false);if(hasSeam&&(napi_get_named_property(env,item,"squareRight",&seam)!=napi_ok||napi_get_value_bool(env,seam,&squareRight)!=napi_ok))return NapiBool(env,false);radius=MIN(radius,MIN(r.size.width/2,r.size.height/2));if(squareRight)r.size.width+=radius; // extend rounded inner corners beneath the opaque detail column; the DOM aperture ends at the straight seam.
-      [frames addObject:[NSValue valueWithRect:ConvertWebRect(handle,container,r)]];[radii addObject:@(radius)];}
+      double key=i+1;bool hasKey=false;if(napi_has_named_property(env,item,"id",&hasKey)!=napi_ok||(hasKey&&(!ReadNumber(env,item,"id",key)||key<1||key>8||floor(key)!=key)))return NapiBool(env,false);if([keys containsObject:@(key)])return NapiBool(env,false);[keys addObject:@(key)];[frames addObject:[NSValue valueWithRect:ConvertWebRect(handle,container,r)]];[radii addObject:@(radius)];}
     bool pngBuffer=false;napi_is_buffer(env,argv[3],&pngBuffer);NSImage *image=nil;if(pngBuffer){void *png=nullptr;size_t bytes=0;if(napi_get_buffer_info(env,argv[3],&png,&bytes)!=napi_ok||bytes>8*1024*1024)return NapiBool(env,false);image=[[NSImage alloc] initWithData:[NSData dataWithBytes:png length:bytes]];if(!image)return NapiBool(env,false);}
     if(!host){host=[[ChompLoupeHost alloc] initWithFrame:container.bounds];host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;NSView *titleGlass=objc_getAssociatedObject(container,&GlassKey);[container addSubview:host positioned:NSWindowAbove relativeTo:titleGlass];objc_setAssociatedObject(container,&PanelsKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
     [CATransaction begin];[CATransaction setDisableActions:YES];
@@ -135,10 +135,12 @@ static napi_value SetPanels(napi_env env,napi_callback_info info){
     NSRect backdropFrame=[host convertRect:ConvertWebRect(handle,container,board) fromView:container];if(!NSEqualRects(backdrop.frame,backdropFrame))backdrop.frame=backdropFrame;
     CGColorRef backdropColor=(dark?[NSColor colorWithWhite:.14 alpha:1]:[NSColor colorWithWhite:.84 alpha:1]).CGColor;if(!backdrop.layer.backgroundColor||!CGColorEqualToColor(backdrop.layer.backgroundColor,backdropColor))backdrop.layer.backgroundColor=backdropColor;
     NSRect artworkFrame=[backdrop convertRect:ConvertWebRect(handle,container,art) fromView:container];if(!NSEqualRects(artwork.frame,artworkFrame))artwork.frame=artworkFrame;if(image)artwork.image=image;
-    NSMutableArray<NSGlassEffectView *> *glasses=[NSMutableArray array];for(NSView *view in host.subviews)if([view isKindOfClass:NSClassFromString(@"NSGlassEffectView")])[glasses addObject:(NSGlassEffectView *)view];
-    while(glasses.count>count){[glasses.lastObject removeFromSuperview];[glasses removeLastObject];}
-    while(glasses.count<count){NSGlassEffectView *glass=[[NSClassFromString(@"NSGlassEffectView") alloc] initWithFrame:NSZeroRect];glass.contentView=[[NSView alloc] initWithFrame:NSZeroRect];[host addSubview:glass positioned:NSWindowAbove relativeTo:nil];[glasses addObject:glass];}
-    for(uint32_t i=0;i<count;i++){NSGlassEffectView *glass=glasses[i];NSRect nextFrame=[host convertRect:frames[i].rectValue fromView:container];if(!NSEqualRects(glass.frame,nextFrame))glass.frame=nextFrame;CGFloat radius=radii[i].doubleValue;if(glass.cornerRadius!=radius)glass.cornerRadius=radius;if(!NSEqualRects(glass.contentView.frame,glass.bounds))glass.contentView.frame=glass.bounds;}
+    // Persistent identities keep AppKit materials attached to their own panel,
+    // even when another panel appears, overlaps, or temporarily becomes hidden.
+    NSMutableDictionary<NSNumber *,NSGlassEffectView *> *glasses=objc_getAssociatedObject(host,&PanelViewsKey);
+    if(!glasses){glasses=[NSMutableDictionary dictionary];objc_setAssociatedObject(host,&PanelViewsKey,glasses,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
+    for(NSNumber *key in glasses)if(![keys containsObject:key])glasses[key].hidden=YES;
+    for(uint32_t i=0;i<count;i++){NSNumber *key=keys[i];NSGlassEffectView *glass=glasses[key];if(!glass){glass=[[NSClassFromString(@"NSGlassEffectView") alloc] initWithFrame:NSZeroRect];glass.contentView=[[NSView alloc] initWithFrame:NSZeroRect];glass.hidden=YES;[host addSubview:glass positioned:NSWindowAbove relativeTo:nil];glasses[key]=glass;}NSRect nextFrame=[host convertRect:frames[i].rectValue fromView:container];if(!NSEqualRects(glass.frame,nextFrame))glass.frame=nextFrame;CGFloat radius=radii[i].doubleValue;if(glass.cornerRadius!=radius)glass.cornerRadius=radius;if(!NSEqualRects(glass.contentView.frame,glass.bounds))glass.contentView.frame=glass.bounds;if(glass.hidden)glass.hidden=NO;}
     [CATransaction commit];
     return NapiBool(env,true);
   }}return NapiBool(env,false);
@@ -209,16 +211,16 @@ static napi_value SetSliders(napi_env env,napi_callback_info info){
    if(napi_create_reference(env,argv[3],1,&callbackRef)!=napi_ok)return NapiBool(env,false);host.callbackRef=callbackRef;
    host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[container addSubview:host positioned:NSWindowAbove relativeTo:nil];objc_setAssociatedObject(container,&SlidersKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   }
-  host.frame=container.bounds;host.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];
+  [CATransaction begin];[CATransaction setDisableActions:YES];if(!NSEqualRects(host.frame,container.bounds))host.frame=container.bounds;NSString *appearanceName=dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua;if(![host.appearance.name isEqualToString:appearanceName])host.appearance=[NSAppearance appearanceNamed:appearanceName];
   NSMutableSet<NSString *> *wanted=[NSMutableSet set];NSColor *tint=dark?[NSColor colorWithSRGBRed:53.0/255 green:210.0/255 blue:182.0/255 alpha:1]:[NSColor colorWithSRGBRed:0 green:123.0/255 blue:104.0/255 alpha:1];
   for(NSDictionary *item in items){
    NSString *key=item[@"id"];[wanted addObject:key];ChompNativeSlider *slider=host.sliders[key];
    if(!slider){slider=[[ChompNativeSlider alloc]initWithFrame:NSZeroRect];slider.chompID=key;slider.continuous=YES;slider.controlSize=NSControlSizeRegular;slider.target=host;slider.action=@selector(sliderAction:);[slider setAccessibilityElement:NO];__weak ChompSliderHost *weakHost=host;slider.chompEvent=^(ChompNativeSlider *sender,const char *phase){[weakHost emit:sender phase:phase];};host.sliders[key]=slider;[host addSubview:slider];}
    if(slider.chompTracking)continue;
-   slider.frame=[host convertRect:[item[@"frame"] rectValue] fromView:container];slider.minValue=[item[@"min"] doubleValue];slider.maxValue=[item[@"max"] doubleValue];slider.doubleValue=[item[@"value"] doubleValue];slider.enabled=![item[@"disabled"] boolValue];slider.trackFillColor=tint;
+   NSRect nextFrame=[host convertRect:[item[@"frame"] rectValue] fromView:container];if(!NSEqualRects(slider.frame,nextFrame))slider.frame=nextFrame;double low=[item[@"min"] doubleValue],high=[item[@"max"] doubleValue],value=[item[@"value"] doubleValue];if(slider.minValue!=low)slider.minValue=low;if(slider.maxValue!=high)slider.maxValue=high;if(slider.doubleValue!=value)slider.doubleValue=value;BOOL enabled=![item[@"disabled"] boolValue];if(slider.enabled!=enabled)slider.enabled=enabled;if(![slider.trackFillColor isEqual:tint])slider.trackFillColor=tint;
   }
   for(NSString *key in host.sliders.allKeys)if(![wanted containsObject:key]&&!host.sliders[key].chompTracking){[host.sliders[key] removeFromSuperview];[host.sliders removeObjectForKey:key];}
-  return NapiBool(env,true);
+  [CATransaction commit];return NapiBool(env,true);
  }}return NapiBool(env,false);
 }
 
