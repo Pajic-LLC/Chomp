@@ -1,5 +1,7 @@
 import './style.css';
 import './styles/chomp3.css';
+import './styles/mac-controls.css';
+import {installMacControls} from './mac-controls.js';
 import {mountStudio} from './studio.js';
 import {scopeDesktop} from './product-composition.js';
 import {mountExtras} from './extras.js';
@@ -12,3 +14,4 @@ document.querySelector('#app').innerHTML='<div class="titlebar chomp-titlebar"><
 let extras;extras=mountExtras({api:settingsApi,createEditor:options=>mountStudio({...options,api}),product:'editor',isBusy:()=>false,notify:message=>document.querySelector('#editor-status').textContent=message,onShow:kind=>{root.dataset.activeWorkspace=kind;},onHide:()=>{},onOverlayClose:()=>{root.dataset.activeWorkspace='studio';},onBack:()=>extras.openStudio()});
 if(root.dataset.platform!=='darwin')document.addEventListener('keydown',e=>{if(e.ctrlKey&&!e.altKey&&e.key===','&&!document.querySelector('dialog[open]')){e.preventDefault();extras.openSettings();}},true);
 extras.openStudio();
+installMacControls(root);
