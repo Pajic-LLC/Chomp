@@ -192,7 +192,7 @@
       [
         "rasterize-layer",
         "Rasterize Layer",
-        "unlocked"
+        "rasterizable"
       ],
       [
         "stamp-visible",
@@ -207,7 +207,7 @@
       [
         "rasterize-copy",
         "Rasterize a Copy",
-        "unlocked"
+        "rasterizable"
       ],
       [
         "trace-layer",
@@ -392,22 +392,22 @@
       [
         "boolean-union",
         "Unite with Shape Below",
-        "vector"
+        "booleanable"
       ],
       [
         "boolean-subtract",
         "Subtract from Shape Below",
-        "vector"
+        "booleanable"
       ],
       [
         "boolean-intersect",
         "Intersect with Shape Below",
-        "vector"
+        "booleanable"
       ],
       [
         "boolean-xor",
         "Exclude Overlap with Shape Below",
-        "vector"
+        "booleanable"
       ],
       [
         "layer-style",

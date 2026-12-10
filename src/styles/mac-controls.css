@@ -378,3 +378,5 @@
 }
 
 :root[data-product=editor][data-platform=darwin] .studio-family-picker button::after{content:'';width:14px;margin-left:auto}:root[data-product=editor][data-platform=darwin] .studio-family-picker button[aria-checked=true]::after{content:'✓'}
+
+:root[data-platform=darwin][data-glass=native] .mac-settings-overlay .preferences-nav{transition-property:transform,opacity;}
