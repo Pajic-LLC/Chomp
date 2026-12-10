@@ -1,12 +1,12 @@
-name: Chomp 3.0 Alpha 3 publication
+name: Chomp 3.0 Alpha 4 publication
 on:
   push:
-    branches: ['alpha-release/3.0.0-alpha.3']
+    branches: ['alpha-release/3.0.0-alpha.4']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: publish-alpha-3.0.0-alpha.3
+  group: publish-alpha-3.0.0-alpha.4
   cancel-in-progress: true
 jobs:
   installer-preflight:
@@ -105,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p publish-alpha
-          for file in release/*3.0.0-alpha.3*.exe release/*3.0.0-alpha.3*.zip release/*3.0.0-alpha.3*.dmg release/*3.0.0-alpha.3*.pkg; do
+          for file in release/*3.0.0-alpha.4*.exe release/*3.0.0-alpha.4*.zip release/*3.0.0-alpha.4*.dmg release/*3.0.0-alpha.4*.pkg; do
             if [[ -f "$file" ]]; then cp "$file" publish-alpha/; fi
           done
           test -n "$(ls -A publish-alpha)"
@@ -118,7 +118,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   publish:
-    if: github.ref == 'refs/heads/alpha-release/3.0.0-alpha.3' && github.repository == 'Pajic-LLC/Chomp'
+    if: github.ref == 'refs/heads/alpha-release/3.0.0-alpha.4' && github.repository == 'Pajic-LLC/Chomp'
     needs: installer-preflight
     runs-on: ubuntu-latest
     permissions:
@@ -136,14 +136,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tag=v3.0.0-alpha.3
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.3" --jq .object.sha)" = "$GITHUB_SHA"
+          tag=v3.0.0-alpha.4
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.4" --jq .object.sha)" = "$GITHUB_SHA"
           cd alpha-assets
           
           node --input-type=module -e '
             import fs from "node:fs";
             import assert from "node:assert/strict";
-            const expected=["Chomp-3.0.0-alpha.3-win-x64-Setup.exe","Chomp-3.0.0-alpha.3-mac-x64.dmg","Chomp-3.0.0-alpha.3-mac-arm64.dmg","Chomp-3.0.0-alpha.3-mac-x64.zip","Chomp-3.0.0-alpha.3-mac-arm64.zip"];
+            const expected=["Chomp-3.0.0-alpha.4-win-x64-Setup.exe","Chomp-3.0.0-alpha.4-mac-x64.dmg","Chomp-3.0.0-alpha.4-mac-arm64.dmg","Chomp-3.0.0-alpha.4-mac-x64.zip","Chomp-3.0.0-alpha.4-mac-arm64.zip"];
             assert.ok(!fs.readdirSync(".").some(n=>/-Portable\.exe$|-win-.*\.zip$/i.test(n)),"Portable editor distributions are retired");
             for(const file of expected)assert.ok(fs.statSync(file).size>0,"Missing "+file);
             assert.ok(!fs.readdirSync(".").some(n=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(n)));
@@ -152,19 +152,19 @@ jobs:
             test "$(jq -r .isDraft "$RUNNER_TEMP/alpha-release.json")" = true
             test "$(jq -r .targetCommitish "$RUNNER_TEMP/alpha-release.json")" = "$GITHUB_SHA"
           else
-            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Alpha 3" --notes "Alpha 3: dedicated Chomp editor updater with Stable, Beta and Alpha channels, verified downloads, redesigned and searchable settings, distinct navigation icons and refined controls. Windows is installer-only; macOS ZIP archives are retained for in-app updates. Alpha 1 and 2 users must install this release manually once. Free testing alpha; not production-ready. Back up important files. Installers are not represented as signed/notarized. Separate installation from Chomp Convert; evaluation permission and third-party license notices accompany this release. No automatic update migration from Chomp 2.x."
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Alpha 4" --notes "Alpha 4: restores Chomp teal and reworks macOS workspace composition to reveal native Liquid Glass, with floating zoom controls, streamlined title bar, capsule geometry and Mac-style sliders and switches. Layer properties now live with Layers; tool and photo adjustments remain in the inspector. Drag panel headings or empty chrome without visible grips. PXD preview import moves into project opening. Corrects the legal name to Pajic LLC. Alpha 3 users on the Alpha channel can check for this update in-app; Alpha 1 and 2 require one manual installation. Windows remains installer-only. Free testing alpha; not production-ready. Back up important files. Installers are not represented as signed/notarized. Separate installation from Chomp Convert; evaluation permission and third-party license notices accompany this release. No automatic update migration from Chomp 2.x."
           fi
           for file in *; do test -f "$file"; gh release upload "$tag" "$file" --clobber; done
-          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-alpha.3" and .draft==true) | .id')"
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-alpha.4" and .draft==true) | .id')"
           [[ "$id" =~ ^[0-9]+$ ]]
           gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/alpha-remote.json"
           node --input-type=module -e '
             import fs from "node:fs";import crypto from "node:crypto";import assert from "node:assert/strict";
             const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
-            assert.equal(r.draft,true);assert.equal(r.prerelease,true);assert.equal(r.tag_name,"v3.0.0-alpha.3");
+            assert.equal(r.draft,true);assert.equal(r.prerelease,true);assert.equal(r.tag_name,"v3.0.0-alpha.4");
             const local=fs.readdirSync(".");assert.equal(r.assets.length,local.length);
             for(const name of local){const a=r.assets.find(x=>x.name===name),bytes=fs.readFileSync(name);assert.ok(a);assert.equal(a.state,"uploaded");assert.equal(a.size,bytes.length);assert.equal(a.digest,"sha256:"+crypto.createHash("sha256").update(bytes).digest("hex"));}
           ' "$RUNNER_TEMP/alpha-remote.json"
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.3" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/alpha-release/3.0.0-alpha.4" --jq .object.sha)" = "$GITHUB_SHA"
           gh release edit "$tag" --draft=false --prerelease --latest=false
           gh release view "$tag" --json isDraft,isPrerelease,url
