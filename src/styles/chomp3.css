@@ -7,7 +7,7 @@
   --checker:#dedee5;--studio-pasteboard:#d5d5dc;--studio-check-a:#eeeeF2;--studio-check-b:#dedee5;
   --studio-glass:rgba(249,249,252,.87);--studio-native-tint:rgba(249,249,252,.87);--studio-control:rgba(35,35,50,.07);
   --studio-control-hover:rgba(35,35,50,.12);--studio-edge:rgba(43,43,65,.16);--studio-highlight:rgba(255,255,255,.76);--studio-shadow:0 8px 28px rgba(25,25,40,.15),0 1px 3px rgba(25,25,40,.1);
-  --studio-active:#6048cb;--studio-active-ink:#fff;--studio-selection:rgba(106,80,218,.16);
+  --studio-active:#6048cb;--studio-active-ink:#ffffff;--studio-selection:rgba(106,80,218,.16);
 }
 :root[data-product=editor][data-theme=dark]{
   --bg:#1c1c20;--surface:#29292f;--raised:#35353e;--ink:#f5f5f8;--muted:#c5c5ce;--faint:#aaaab6;--line:#484851;--soft:#39334e;--accent:#a393ff;--accent-ink:#c4b8ff;
