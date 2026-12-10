@@ -2,6 +2,7 @@ import './style.css';
 import './styles/chomp3.css';
 import './styles/mac-controls.css';
 import {installMacControls} from './mac-controls.js';
+import {installNativeControls} from './native-controls.js';
 import {installNativeSliders} from './native-sliders.js';
 import {mountStudio} from './studio.js';
 import {scopeDesktop} from './product-composition.js';
@@ -17,6 +18,7 @@ if(root.dataset.platform!=='darwin')document.addEventListener('keydown',e=>{if(e
 extras.openStudio();
 installMacControls(root);
 installNativeSliders(api,root);
+installNativeControls(api,root);
 // Persistent update affordance belongs to the editor toolbar, not a hidden titlebar.
 const updateIndicator=document.getElementById('editor-update-indicator');document.querySelector('.studio-header-actions')?.prepend(updateIndicator);
 

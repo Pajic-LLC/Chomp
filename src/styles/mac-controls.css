@@ -95,3 +95,13 @@
 :root[data-product=editor][data-platform=darwin] input[type=range][data-native-slider]:active::-webkit-slider-thumb{background:transparent;box-shadow:none}
 :root[data-product=editor][data-platform=darwin] input[type=range]{height:26px;min-height:26px}
 :root[data-product=editor][data-platform=darwin] input[type=range]:not([data-native-slider])::-webkit-slider-thumb{width:13px;height:19px;margin-top:-7.5px}
+
+/* Keep DOM geometry/accessibility intact while native views supply the paint.
+   Focused keyboard fields can return to DOM rendering without moving layout. */
+:root[data-product=editor][data-platform=darwin] [data-native-control]{
+ opacity:1!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important;
+}
+:root[data-product=editor][data-platform=darwin] [data-native-control]:is(button,select,input,progress){opacity:0!important}
+:root[data-product=editor][data-platform=darwin] [data-native-control="segments"]>button{opacity:0!important}
+:root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;opacity:1!important}
+:root[data-product=editor][data-platform=darwin] [data-native-control]:focus-visible:not([data-native-control="segments"]){color:transparent!important}
