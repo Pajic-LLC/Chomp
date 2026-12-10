@@ -354,3 +354,25 @@
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties .studio-action-four{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
 :root[data-product=editor][data-platform=darwin] .studio-layer-header .studio-new-layer{width:26px;height:26px;min-width:26px;min-height:26px;padding:4px;border:0;border-radius:50%;background:transparent;box-shadow:none}
 :root[data-product=editor][data-platform=darwin] .studio-layer-header .studio-new-layer:not([data-native-control]):hover{background:var(--studio-control-hover)}
+
+/* Center a content-sized rail in the available board height. A custom
+   position remains user-owned, but no longer imposes the 72% height cap. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{
+ align-self:center;height:max-content;max-height:calc(100% - var(--studio-dock-height,0px) - 18px);
+ margin-top:calc(var(--studio-dock-height,0px) + 9px);margin-bottom:9px;
+ min-height:0;flex:0 1 auto;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools[data-studio-panel-custom]{
+ align-self:center;height:max-content;max-height:calc(100% - var(--studio-dock-height,0px) - 18px);
+ margin-top:calc(var(--studio-dock-height,0px) + 9px);margin-bottom:9px;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid{
+ flex:0 1 auto;height:max-content;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid .studio-tool-divider{
+ flex:0 0 auto;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button[hidden]{display:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]):not([data-native-control]):not([aria-pressed=true]):not(:disabled):hover{
+ background:var(--studio-control-hover);border-color:transparent;
+}

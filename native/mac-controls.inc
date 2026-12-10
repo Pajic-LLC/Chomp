@@ -38,9 +38,27 @@ static char ControlsKey,ControlIDKey;
 @end
 @interface ChompActionButton:NSButton
 @property(nonatomic,weak) ChompControlHost *chompHost;
+@property(nonatomic,strong) NSTrackingArea *chompHoverArea;
+@property(nonatomic,assign) BOOL chompFlatTool,chompSelected,chompDark,chompHovered;
+- (void)refreshToolHighlight;
 @end
 @implementation ChompActionButton
 - (BOOL)acceptsFirstResponder{return NO;}
+- (void)updateTrackingAreas {
+ [super updateTrackingAreas];
+ if(self.chompHoverArea)[self removeTrackingArea:self.chompHoverArea];
+ self.chompHoverArea=[[NSTrackingArea alloc]initWithRect:NSZeroRect options:NSTrackingMouseEnteredAndExited|NSTrackingActiveInKeyWindow|NSTrackingInVisibleRect owner:self userInfo:nil];
+ [self addTrackingArea:self.chompHoverArea];
+}
+- (void)refreshToolHighlight {
+ if(!self.chompFlatTool)return;
+ NSColor *color=self.chompSelected?[NSColor colorWithWhite:self.chompDark?.96:.20 alpha:1]:
+  self.chompHovered&&self.enabled?[NSColor colorWithWhite:self.chompDark?1:0 alpha:self.chompDark?.15:.10]:NSColor.clearColor;
+ self.layer.backgroundColor=color.CGColor;
+}
+- (void)mouseEntered:(NSEvent *)event{self.chompHovered=YES;[self refreshToolHighlight];}
+- (void)mouseExited:(NSEvent *)event{self.chompHovered=NO;[self refreshToolHighlight];}
+- (void)viewDidMoveToWindow{[super viewDidMoveToWindow];self.chompHovered=NO;[self refreshToolHighlight];}
 - (void)rightMouseDown:(NSEvent *)event{[self.chompHost emit:self value:@"" phase:"context"];}
 @end
 // NSPopUpButton inherits NSButton; it must never enter the generic button
@@ -138,10 +156,13 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
       b.wantsLayer=YES;
       b.layer.cornerRadius=MIN(r.size.width,r.size.height)/2.0;
       b.layer.borderWidth=0;b.layer.shadowOpacity=0;
-      NSColor *selection=dark?[NSColor colorWithWhite:.96 alpha:1]:[NSColor colorWithWhite:.20 alpha:1];
-      b.layer.backgroundColor=selected?selection.CGColor:NSColor.clearColor.CGColor;
+      ChompActionButton *action=(ChompActionButton *)b;
+      action.chompFlatTool=YES;action.chompSelected=selected;action.chompDark=dark;
+      action.chompHovered=b.window.isKeyWindow&&NSPointInRect([b convertPoint:b.window.mouseLocationOutsideOfEventStream fromView:nil],b.bounds);
+      [action refreshToolHighlight];
       b.contentTintColor=selected?(dark?[NSColor colorWithWhite:.16 alpha:1]:NSColor.whiteColor):NSColor.labelColor;
      }else{
+      ((ChompActionButton *)b).chompFlatTool=NO;
       b.bezelStyle=sidebar&&!selected?NSBezelStyleAccessoryBar:NSBezelStyleGlass;
       b.bordered=!sidebar||selected;
       b.borderShape=iconOnly&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;

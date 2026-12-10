@@ -16,7 +16,7 @@ export function mountFloatingPanels({workspace,board,header,onMove,onFinish}){
  if(natural){delete saved.files;delete saved.commands;}let active=null,frame=0;
  const entries=defs.filter(([key])=>!natural||!['files','commands'].includes(key)).map(([key,selector,heading])=>({key,el:workspace.querySelector(selector),heading,dx:0,dy:0})).filter(p=>p.el);
  const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}};
- const visible=p=>!workspace.hidden&&p.el.getClientRects().length>0;
+ const visible=p=>!workspace.hidden&&!workspace.classList.contains('studio-starting')&&p.el.getClientRects().length>0;
  const bounds=p=>{const r=body.getBoundingClientRect(),b=board.getBoundingClientRect(),h=header.getBoundingClientRect(),top=p.key==='files'||p.key==='commands'?h.top+4:Math.max(r.top,b.top)+5;return {x:r.left+5,y:top,width:Math.max(0,r.width-10),height:Math.max(0,r.bottom-5-top)};};
  function place(p,pos){const r=p.el.getBoundingClientRect();p.dx=pos.x-(r.x-p.dx);p.dy=pos.y-(r.y-p.dy);p.el.style.translate=p.dx+'px '+p.dy+'px';}
  function clear(p){p.el.removeAttribute('data-studio-panel-custom');p.el.style.removeProperty('translate');p.dx=p.dy=0;}
