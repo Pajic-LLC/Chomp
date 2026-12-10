@@ -70,6 +70,6 @@ jobs:
         if: always()
         with:
           name: editor-alpha-screenshot-${{ runner.os }}
-          path: test-results/editor-alpha.png
+          path: test-results/editor-*.png
           if-no-files-found: ignore
       # Build-only validation: do not distribute binary packages before license and store review.
