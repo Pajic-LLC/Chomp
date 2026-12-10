@@ -11,8 +11,11 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
  if(!api?.setGlassPanels||!/Mac/.test(navigator.platform))return {layout(){},artwork(){}};
  const root=document.documentElement,preview=document.createElement('canvas'),elements=[...selectors.map(s=>workspace.querySelector(s)),document.getElementById('app-sidebar')].filter(Boolean);
  let scheduled=0,inflight=false,again=false,revision=0,sentRevision=-1,lastImage=0,imageTimer=0,lastGeometry='',native=false,lastMaterial='';
- const enabled=()=>root.dataset.platform==='darwin'&&root.dataset.glass==='native'&&!workspace.hidden&&!workspace.classList.contains('studio-canvas-only')&&!workspace.classList.contains('studio-live-edit')&&!workspace.classList.contains('studio-panel-moving')&&!document.querySelector('dialog[open]')&&!matchMedia('(prefers-reduced-transparency: reduce)').matches;
- function clearVisual(){workspace.removeAttribute('data-native-panels');for(const el of elements)el.removeAttribute('data-native-glass-panel');board.style.removeProperty('--native-board-clip');header.style.removeProperty('--native-header-clip');}
+ const settings=()=>document.querySelector('.mac-settings-overlay[open]');
+ const sidebar=()=>settings()?.querySelector('.preferences-nav');
+ const modeElements=()=>settings()?[sidebar()].filter(Boolean):elements;
+ const enabled=()=>root.dataset.platform==='darwin'&&root.dataset.glass==='native'&&!workspace.hidden&&!workspace.classList.contains('studio-canvas-only')&&!workspace.classList.contains('studio-live-edit')&&!workspace.classList.contains('studio-panel-moving')&&(!document.querySelector('dialog[open]')||!!settings())&&!matchMedia('(prefers-reduced-transparency: reduce)').matches;
+ function clearVisual(){workspace.removeAttribute('data-native-panels');for(const el of elements)el.removeAttribute('data-native-glass-panel');board.style.removeProperty('--native-board-clip');header.style.removeProperty('--native-header-clip');const modal=document.querySelector('.mac-settings-overlay');modal?.removeAttribute('data-native-settings-glass');modal?.style.removeProperty('--native-settings-backdrop-clip');for(const el of elements)el.style.removeProperty('--native-settings-panel-clip');}
  function schedule(){if(inflight){again=true;return;}if(!scheduled)scheduled=requestAnimationFrame(sync);}
  function artwork(){revision++;schedule();}
  function makeImage(){const z=Math.min(1,1024/Math.max(canvas.width,canvas.height));preview.width=Math.max(1,Math.round(canvas.width*z));preview.height=Math.max(1,Math.round(canvas.height*z));const c=preview.getContext('2d'),checker=workspace.dataset.checker,dark=root.dataset.theme==='dark';
@@ -22,14 +25,14 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
 
  async function sync(){scheduled=0;if(inflight){again=true;return;}inflight=true;try{
    if(!enabled()||!visible(board)||!visible(canvas)){clearVisual();if(native||lastGeometry){await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;}return;}
-   const active=elements.filter(visible),panels=active.map(el=>{const r=rect(el);return {...r,radius:Math.min(40,r.width/2,r.height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0)};});
+   const active=modeElements().filter(visible),panels=active.map(el=>{const r=rect(el);return {...r,radius:Math.min(40,r.width/2,r.height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0)};});
    if(!panels.length){clearVisual();if(native)await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
    const bounds=rect(board),headerBounds=rect(header);
    // Even-odd cutouts cannot represent overlapping glass rectangles. Use the real DOM backdrop in that case or when a moved group crosses material boundaries.
    const overlap=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height;
    const contains=(a,b)=>b.x>=a.x&&b.y>=a.y&&b.x+b.width<=a.x+a.width&&b.y+b.height<=a.y+a.height;
    if(panels.some((p,i)=>panels.slice(i+1).some(q=>overlap(p,q)))||active.some((el,i)=>el.hasAttribute('data-studio-panel-custom')&&!contains(bounds,panels[i])&&!contains(headerBounds,panels[i]))){clearVisual();if(native||lastGeometry)await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
-   const art=rect(canvas),geometry={panels,board:bounds,artwork:art,dark:root.dataset.theme==='dark'},key=JSON.stringify(geometry),now=performance.now();
+   const art=rect(canvas),geometry={panels,board:bounds,artwork:art,dark:root.dataset.theme==='dark'},key=JSON.stringify([geometry,!!settings()]),now=performance.now();
    const material=root.dataset.theme+'|'+workspace.dataset.checker;if(material!==lastMaterial){lastMaterial=material;revision++;}
    const needImage=sentRevision!==revision,sendImage=needImage&&(sentRevision<0||now-lastImage>=120),sending=revision;
    if(needImage&&!sendImage&&!imageTimer)imageTimer=setTimeout(()=>{imageTimer=0;schedule();},Math.max(1,120-(now-lastImage)));
@@ -40,10 +43,10 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
    native=true;lastGeometry=key;if(sendImage){sentRevision=sending;lastImage=now;}
    if(!enabled()){clearVisual();await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
    // Recheck geometry after asynchronous IPC, avoiding stale holes on resize.
-   if(elements.filter(visible).length!==active.length||active.some((el,i)=>JSON.stringify(rect(el))!==JSON.stringify({x:panels[i].x,y:panels[i].y,width:panels[i].width,height:panels[i].height}))||JSON.stringify(rect(board))!==JSON.stringify(bounds)||JSON.stringify(rect(canvas))!==JSON.stringify(art)){clearVisual();again=true;return;}
-   board.style.setProperty('--native-board-clip',cutoutPath(bounds,panels));header.style.setProperty('--native-header-clip',cutoutPath(rect(header),panels));for(const el of elements)el.toggleAttribute('data-native-glass-panel',active.includes(el));workspace.dataset.nativePanels='true';
+   if(modeElements().filter(visible).length!==active.length||active.some((el,i)=>JSON.stringify(rect(el))!==JSON.stringify({x:panels[i].x,y:panels[i].y,width:panels[i].width,height:panels[i].height}))||JSON.stringify(rect(board))!==JSON.stringify(bounds)||JSON.stringify(rect(canvas))!==JSON.stringify(art)){clearVisual();again=true;return;}
+   board.style.setProperty('--native-board-clip',cutoutPath(bounds,panels));header.style.setProperty('--native-header-clip',cutoutPath(rect(header),panels));for(const el of elements)el.toggleAttribute('data-native-glass-panel',active.includes(el));const modal=settings();if(modal&&active.includes(sidebar())){modal.style.setProperty('--native-settings-backdrop-clip',cutoutPath({x:0,y:0,width:innerWidth,height:innerHeight},panels));for(const el of elements)el.style.setProperty('--native-settings-panel-clip',cutoutPath(rect(el),panels));modal.setAttribute('data-native-settings-glass','true');}workspace.dataset.nativePanels='true';
  }catch{clearVisual();try{await api.setGlassPanels(null);}catch{}native=false;lastGeometry='';sentRevision=-1;}finally{inflight=false;if(again){again=false;schedule();}}}
  const observer=new ResizeObserver(schedule);for(const el of [workspace,board,header,canvas,...elements])observer.observe(el);
- const mutation=new MutationObserver(schedule);mutation.observe(root,{attributes:true,attributeFilter:['data-glass','data-theme','data-platform','data-sidebar','data-active-workspace']});mutation.observe(workspace,{attributes:true,attributeFilter:['class','hidden','data-checker']});for(const el of elements)mutation.observe(el,{attributes:true,attributeFilter:['hidden','class']});const dialogs=new MutationObserver(records=>{if(records.some(r=>r.target instanceof HTMLDialogElement))schedule();});dialogs.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ const mutation=new MutationObserver(schedule);mutation.observe(root,{attributes:true,attributeFilter:['data-glass','data-theme','data-platform','data-sidebar','data-active-workspace']});mutation.observe(workspace,{attributes:true,attributeFilter:['class','hidden','data-checker']});for(const el of elements)mutation.observe(el,{attributes:true,attributeFilter:['hidden','class']});const dialogs=new MutationObserver(records=>{if(records.some(r=>r.target instanceof HTMLDialogElement)){const nav=sidebar();if(nav)observer.observe(nav);schedule();}});dialogs.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  board.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change',schedule);schedule();return {layout:schedule,artwork};
 }

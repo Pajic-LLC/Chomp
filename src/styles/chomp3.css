@@ -246,3 +246,29 @@
 :root[data-product=editor] .editor-update-indicator{background:var(--studio-active)!important;color:var(--studio-active-ink)!important;border:0!important;border-radius:999px!important;font-size:11px;padding:6px 10px;min-height:29px;white-space:nowrap}
 :root[data-product=editor] .updates-toast{z-index:10001;border-radius:18px;padding:14px 16px}
 @media(max-width:1050px){:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header{gap:6px;padding-right:6px}:root[data-product=editor][data-platform=darwin] .studio-header :is(.studio-file-group,.studio-header-actions){gap:1px;padding:2px}}
+
+/* Settings is one material hierarchy, with a genuine AppKit glass sidebar
+   when the bridge acknowledges it. Older systems use a translucent fallback. */
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay{
+ border:0;border-radius:24px;background:var(--studio-glass);box-shadow:0 24px 90px #0006;
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay #settings-workspace{background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .intro{padding:15px 20px;background:var(--surface);border:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-layout{grid-template-columns:216px minmax(0,1fr);gap:0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{
+ margin:8px;padding:14px 10px;gap:5px;border:0;border-radius:20px;background:color-mix(in srgb,var(--surface) 62%,transparent);backdrop-filter:blur(30px) saturate(145%);-webkit-backdrop-filter:blur(30px) saturate(145%);
+}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button{min-height:35px;padding:8px 12px;gap:10px;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav input[type=search]{min-height:34px;background:var(--studio-control);border:0;padding:8px 12px;border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-scroll{background:var(--surface);padding:24px 26px;border-radius:20px 0 0 0}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-card{border:0;background:var(--studio-control);border-radius:16px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row{min-height:58px;padding:14px 16px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay :is(.pref-row select,.pref-row input[type=number],.button){border:0;background:var(--studio-control-hover);border-radius:999px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .button.primary{background:var(--studio-active);color:var(--studio-active-ink)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]{background:transparent}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true] .preferences-nav{background:var(--studio-native-tint);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay[data-native-settings-glass=true]::backdrop{backdrop-filter:none;clip-path:var(--native-settings-backdrop-clip,none)}
+:root[data-product=editor][data-platform=darwin]:has(.mac-settings-overlay[data-native-settings-glass=true]) .studio-workspace :is(.studio-file-group,.studio-header-actions,.studio-layers-panel,.studio-inspector,.studio-tools,.studio-zoom-controls){clip-path:var(--native-settings-panel-clip,none)}
+@media(prefers-reduced-transparency:reduce){
+ :root[data-product=editor][data-platform=darwin] .mac-settings-overlay,:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
