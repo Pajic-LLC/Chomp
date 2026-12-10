@@ -22,7 +22,6 @@
 :root[data-product=editor][data-platform=darwin] .chomp-titlebar{padding-left:88px;padding-right:14px}
 .chomp-wordmark{font-size:13px;font-weight:650;letter-spacing:-.2px}
 #editor-status{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:root[data-product=editor] #updates-open{margin-left:auto;-webkit-app-region:no-drag;app-region:no-drag;border:0;background:transparent;color:var(--muted);padding:4px 10px;border-radius:7px}
 :root[data-product=editor] #s-nav-toggle{display:none!important}
 :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-header{min-height:42px;padding:5px 12px;gap:9px;background:var(--bg);color:var(--ink);border:0}
 :root[data-product=editor] .studio-header h2{display:none}
