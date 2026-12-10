@@ -187,3 +187,28 @@
 
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab{background:var(--studio-control);border-radius:999px}
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-viewport>.studio-document-dock:not([hidden]) .studio-document-tab.is-active{background:var(--studio-control-hover)}
+
+/* Native-feeling panels: drag the heading or unused chrome, not a visible handle.
+   Object properties stay with the selection; tool and color controls stay right. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace [data-panel-drag-surface]{-webkit-app-region:no-drag;app-region:no-drag}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-layer-header,.studio-panel-heading)[data-panel-drag-surface]{cursor:default;user-select:none;touch-action:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-panel-grip,
+:root[data-product=editor][data-platform=darwin] .toolbar-reorder-grip{display:none!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layer-details{flex:0 1 auto;min-height:0;max-height:66%;overflow:auto;border:0;border-top:1px solid var(--studio-edge);padding-top:8px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layers{flex:1 1 120px;min-height:64px;overflow:auto}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details>summary{font-size:12px;font-weight:650;cursor:pointer;color:var(--ink);padding:5px 0 8px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties:not([hidden]){display:grid;gap:9px;min-width:0;max-width:100%}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details .studio-properties-header h3{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details .studio-properties-header{justify-content:flex-end}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties label{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties :is(input,select,textarea,button){max-width:100%;min-width:0}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties details{border:0;border-top:1px solid var(--studio-edge);padding:8px 0;background:none}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties details[open]{display:grid;gap:8px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties summary{font-size:12px;font-weight:600;cursor:pointer;margin-bottom:5px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties button{border:0;background:var(--studio-control);color:var(--ink);padding:5px 7px;border-radius:999px;font-size:11px}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties button:hover{background:var(--studio-control-hover)}
+:root[data-product=editor][data-platform=darwin] .studio-layer-details #s-properties button[aria-pressed=true]{background:var(--studio-selection);color:var(--accent-ink)}
+:root[data-product=editor][data-platform=darwin] .studio-inspector>#s-photo{border:0;background:var(--studio-control);border-radius:var(--mac-inner-radius);padding:10px;flex:none}
+:root[data-product=editor][data-platform=darwin] .studio-inspector>#s-photo[open]{display:grid;gap:10px}
+:root[data-product=editor][data-platform=darwin] .studio-inspector>#s-photo summary{font-size:12px;font-weight:650}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel #s-no-selection{font-size:12px;color:var(--muted)}
