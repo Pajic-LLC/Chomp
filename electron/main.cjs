@@ -5,7 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {createEditorUpdater:createUpdateService}=require('./editor-updater.cjs');
 const {createDeedsActivation,showActivationWindow}=require('./deeds-activation.cjs');
-let deedsActivation=null;
+let deedsActivation=null,activationWindowTransition=false;
 const {resolveChannel,defaultChannel}=require('./editor-releases.cjs');
 app.setName('Chomp');
 app.setPath('userData',path.join(app.getPath('appData'),'Chomp Editor 3'));
@@ -147,7 +147,7 @@ app.whenReady().then(async () => {
   let opening=false;
   async function openAuthorizedEditor(){
     if(opening||win&&!win.isDestroyed())return;
-    opening=true;
+    opening=true;activationWindowTransition=true;
     try{
       if(!await deedsActivation.startup()){
         const accepted=await showActivationWindow({BrowserWindow,ipcMain,activation:deedsActivation,updates});
@@ -155,7 +155,7 @@ app.whenReady().then(async () => {
       }
       createWindow();
     }catch{dialog.showErrorBox('Chomp activation','The activation service or installation is unavailable. Reinstall an official signed copy or contact support.');app.quit();}
-    finally{opening=false;}
+    finally{opening=false;activationWindowTransition=false;}
   }
   await openAuthorizedEditor();
   if(preferences.autoUpdateChecks)updates.start();
@@ -172,4 +172,4 @@ app.whenReady().then(async () => {
   app.once('before-quit',()=>clearInterval(licenseTimer));
 });
 app.on('before-quit', () => {updates?.dispose();});
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin'&&!activationWindowTransition) app.quit(); });

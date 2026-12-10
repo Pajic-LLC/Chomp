@@ -45,7 +45,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   const home=path.join(app.getPath('userData'),'deeds-beta');
   const stateFile=path.join(home,'grant.json');
   const executable=path.join(resource,process.platform==='win32'?'dade-beta.exe':'dade-beta');
-  let configPromise,expiry=0,lastRenew=0,grant=null,inFlight=null;
+  let configPromise,expiry=0,monotonicExpiry=0,lastRenew=0,grant=null,inFlight=null;
   async function config(){return configPromise??=(fs.readFile(path.join(resource,'config.json'),'utf8').then(JSON.parse).then(validateConfig));}
   async function native(operation,fields={}){
     const c=await config();
@@ -60,10 +60,10 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
   function accepted(result){
-    if(result?.allowed===true&&result.decision===0&&Number.isSafeInteger(result.expires)&&result.expires>Date.now()/1000){expiry=result.expires;return true;}
+    if(result?.allowed===true&&result.decision===0&&Number.isSafeInteger(result.expires)&&result.expires>Date.now()/1000){expiry=result.expires;monotonicExpiry=performance.now()+Math.max(0,(expiry-Date.now()/1000)*1000);return true;}
     return false;
   }
-  function authorized(){return expiry>Date.now()/1000;}
+  function authorized(){return expiry>Date.now()/1000&&performance.now()<monotonicExpiry;}
   async function verify(){
     try{const result=await native('verify');if(accepted(result))return true;expiry=0;return false;}catch{expiry=0;return false;}
   }
@@ -105,7 +105,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   async function startup(){
     await getGrant();
     const local=await verify();
-    if(local){if(grant)transact(grant).catch(()=>{});return true;}
+    if(local){if(grant)transact(grant).catch(()=>{lastRenew=Date.now();});return true;}
     if(grant)try{return await transact(grant);}catch{}
     return false;
   }

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --check electron/main.cjs && node --check electron/deeds-activation.cjs && node --check electron/deeds-activation-preload.cjs && node --check electron/deeds-activation-renderer.cjs
+      - run: node --check electron/main.cjs && node --check electron/deeds-activation.cjs && node --check electron/deeds-activation-preload.cjs && node --check electron/deeds-activation-renderer.js
       - run: node --test tests/deeds-activation.test.cjs
   native-helper:
     strategy:
