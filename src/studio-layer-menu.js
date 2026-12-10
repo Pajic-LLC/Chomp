@@ -1,3 +1,4 @@
+import {presentNativeMenu,menuAction} from './editor-context-menu.js';
 // Context menus share the existing command catalog rather than implementing edits twice.
 export function layerMenuGroups(layer,{index,count,range,below,selection}={}){
  if(!layer)return [];
@@ -18,7 +19,7 @@ export function layerMenuGroups(layer,{index,count,range,below,selection}={}){
 }
 export function layerMenuLabel(id,layer,fallback){return ({hide:layer.hidden?'Show Layer':'Hide Layer',lock:layer.locked?'Unlock Layer':'Lock Layer','clip-layer':layer.clipToBelow?'Remove Clipping Mask':'Create Clipping Mask'})[id]||fallback;}
 export function layerMenuAllowed(id,layer,{index,count}={}){if(['layer-top','up'].includes(id)&&index>=count-1)return false;if(['layer-bottom','down','clip-layer'].includes(id)&&index<=0)return false;if(['duplicate','paste-layer','rasterize-copy'].includes(id)&&count>=200)return false;return true;}
-export function mountLayerMenu({getCommand,getState,execute,getTarget}){
+export function mountLayerMenu({api,getCommand,getState,execute,getTarget}){
  const popup=document.createElement('div');popup.className='studio-menu-popup studio-layer-menu';popup.setAttribute('role','menu');popup.setAttribute('aria-label','Layer options');popup.hidden=true;document.body.append(popup);
  let current=null,section=null;
  function close(restore=false){const old=current;current=null;section=null;popup.hidden=true;popup.replaceChildren();old?.row.setAttribute('aria-expanded','false');if(restore&&old?.row.isConnected)old.row.focus({preventScroll:true});}
@@ -30,7 +31,11 @@ export function mountLayerMenu({getCommand,getState,execute,getTarget}){
  else for(const [i,group] of current.groups.entries()){if(i){const sep=document.createElement('div');sep.setAttribute('role','separator');popup.append(sep);}for(const id of group.ids||[])add(id);for(const menu of group.menus||[]){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.setAttribute('aria-haspopup','menu');b.dataset.layerSubmenu=menu.label;b.textContent=menu.label;const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(arrow);b.disabled=!menu.ids.some(enabled);b.onclick=()=>{section=menu;render();};popup.append(b);}}
  popup.hidden=false;popup.scrollTop=0;position();if(focus)([...popup.querySelectorAll('button:not(:disabled)')].find(b=>b.dataset.layerSubmenu===backFocus)||popup.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
  }
- function open({row,layer,context,x,y}){close();current={row,layer,context,x,y,groups:layerMenuGroups(layer,context)};row.setAttribute('aria-expanded','true');render();}
+ function open({row,layer,context,x,y}){close();current={row,layer,context,x,y,groups:layerMenuGroups(layer,context)};row.setAttribute('aria-expanded','true');
+ const opened=current,checked=id=>({hide:!!layer.hidden,lock:!!layer.locked,'clip-layer':!!layer.clipToBelow})[id];
+ const describe=id=>{const item=getCommand(id);if(!item)return null;const state=checked(id),label=state===undefined?layerMenuLabel(id,layer,item.label):({hide:'Hidden',lock:'Locked','clip-layer':'Clipping Mask'})[id];return menuAction(id,label,enabled(id),state);};
+ const items=[{type:'heading',label:layer.name.slice(0,240)||'Layer',enabled:false}];for(const group of opened.groups){if(items.length>1)items.push({type:'separator'});items.push(...(group.ids||[]).map(describe).filter(Boolean));for(const sub of group.menus||[]){const children=sub.ids.map(describe).filter(Boolean);if(children.length)items.push({type:'submenu',label:sub.label,enabled:children.some(i=>i.enabled),items:children});}}
+ if(!presentNativeMenu(api,{x,y,items,onSelect:id=>{if(current!==opened)return;if(getTarget()!==opened.layer||!enabled(id)){close();return;}close();execute(id);},onDismiss:()=>{if(current===opened)close(true);},onFallback:()=>{if(current===opened)render();}}))render();}
  popup.addEventListener('keydown',e=>{const buttons=[...popup.querySelectorAll('button:not(:disabled)')],index=buttons.indexOf(document.activeElement);if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(section){const name=section.label;section=null;render(true,name);}else close(true);}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();e.stopPropagation();buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(index+(e.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();}else if(e.key==='ArrowRight'&&document.activeElement?.dataset.layerSubmenu){e.preventDefault();document.activeElement.click();}else if(e.key==='ArrowLeft'&&section){e.preventDefault();const name=section.label;section=null;render(true,name);}else if(e.key==='Tab')close();});
  document.addEventListener('pointerdown',e=>{if(current&&!popup.contains(e.target))close();},true);window.addEventListener('resize',()=>close());window.addEventListener('blur',()=>close());
  return {open,close};
