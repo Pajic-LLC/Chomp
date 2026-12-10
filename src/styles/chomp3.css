@@ -3,18 +3,18 @@
    One product material system; no unscreened transparent control surfaces. */
 :root[data-product=editor]{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --bg:#e8e8ec;--surface:#f7f7fa;--raised:#e9e9ef;--ink:#24242b;--muted:#53535f;--faint:#64646f;--line:#d0d0d9;--soft:#e5e1fa;--accent:#6b53d5;--accent-ink:#5941c1;
+  --bg:#e8e8ec;--surface:#f7f7fa;--raised:#e9e9ef;--ink:#24242b;--muted:#53535f;--faint:#64646f;--line:#d0d0d9;--soft:#dcefe9;--accent:#00aa91;--accent-ink:#006b5a;
   --checker:#dedee5;--studio-pasteboard:#d5d5dc;--studio-check-a:#eeeeF2;--studio-check-b:#dedee5;--studio-ruler-material:rgba(232,232,237,.82);--studio-ruler-tick:#666671;--studio-ruler-label:#41414b;
   --studio-glass:rgba(249,249,252,.87);--studio-native-tint:rgba(249,249,252,.87);--studio-control:rgba(35,35,50,.07);
   --studio-control-hover:rgba(35,35,50,.12);--studio-edge:rgba(43,43,65,.16);--studio-highlight:rgba(255,255,255,.76);--studio-shadow:0 8px 28px rgba(25,25,40,.15),0 1px 3px rgba(25,25,40,.1);
-  --studio-active:#6048cb;--studio-active-ink:#ffffff;--studio-selection:rgba(106,80,218,.16);
+  --studio-active:#007b68;--studio-active-ink:#ffffff;--studio-selection:rgba(0,170,145,.16);
 }
 :root[data-product=editor][data-theme=dark]{
-  --bg:#1c1c20;--surface:#29292f;--raised:#35353e;--ink:#f5f5f8;--muted:#c5c5ce;--faint:#aaaab6;--line:#484851;--soft:#39334e;--accent:#a393ff;--accent-ink:#c4b8ff;
+  --bg:#1c1c20;--surface:#29292f;--raised:#35353e;--ink:#f5f5f8;--muted:#c5c5ce;--faint:#aaaab6;--line:#484851;--soft:#203c38;--accent:#35d2b6;--accent-ink:#48dcc1;
   --checker:#34343c;--studio-pasteboard:#24242a;--studio-check-a:#41414a;--studio-check-b:#36363e;--studio-ruler-material:rgba(32,32,38,.82);--studio-ruler-tick:#b0b0bc;--studio-ruler-label:#e1e1e9;
   --studio-glass:rgba(30,30,37,.82);--studio-native-tint:rgba(24,24,31,.78);--studio-control:rgba(255,255,255,.09);
   --studio-control-hover:rgba(255,255,255,.15);--studio-edge:rgba(255,255,255,.15);--studio-highlight:rgba(255,255,255,.12);--studio-shadow:0 8px 28px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.24);
-  --studio-active:#ad9bff;--studio-active-ink:#21183f;--studio-selection:rgba(164,139,255,.23);
+  --studio-active:#35d2b6;--studio-active-ink:#102b25;--studio-selection:rgba(53,210,182,.20);
 }
 :root[data-product=editor] .app-shell{display:flex!important;grid-template-columns:none!important;flex:1;min-height:0}
 :root[data-product=editor] .app-shell>main{flex:1;min-width:0;width:100%;min-height:0}
@@ -126,3 +126,30 @@
 .studio-inspector[data-inspector-mode=layer]>.studio-options,.studio-inspector[data-inspector-mode=tool]>#s-properties,.studio-inspector[data-inspector-mode=tool]>#s-no-selection{display:none!important}
 .studio-board,.studio-board canvas{touch-action:none}.studio-pencil-options{padding:8px 0;border-top:1px solid var(--line);width:100%;flex:none}.studio-pencil-options summary{cursor:pointer;font-size:12px;font-weight:600;margin-bottom:6px}.studio-pencil-options label{margin:5px 0}.studio-pencil-options small{display:block;color:var(--muted);line-height:1.4}
 .studio-node-controls{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex:none}.studio-node-controls[hidden]{display:none!important}.studio-node-controls small{color:var(--muted);font-size:11px;line-height:1.4}.studio-node-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.studio-node-controls button{font-size:11px;min-height:28px;border-radius:8px}.studio-node-controls button:disabled{opacity:.4}
+
+/* macOS Tahoe: concentric container geometry, continuous visual hierarchy.
+   Keep neutral materials around artwork. Brand tint is reserved for selection and primary action. */
+:root[data-product=editor][data-platform=darwin]{
+  --mac-panel-radius:22px;--mac-panel-inset:8px;--mac-inner-radius:calc(var(--mac-panel-radius) - var(--mac-panel-inset));--mac-capsule:999px;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector){
+  border-radius:var(--mac-panel-radius);padding:var(--mac-panel-inset);
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{border-radius:var(--mac-capsule);padding:8px 5px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools.studio-toolbar-expanded{border-radius:var(--mac-panel-radius)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-file-group,.studio-header-actions){border-radius:var(--mac-capsule);padding:3px;flex-wrap:nowrap}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-header button.studio-icon-button:not([hidden]),
+:root[data-product=editor][data-platform=darwin] .studio-workspace #s-export:not([hidden]){border-radius:var(--mac-capsule)!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid button:not([hidden]){border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid.studio-toolbar-labels button:not([hidden]){border-radius:var(--mac-inner-radius)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-row,
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout :is(.studio-layers-panel,.studio-inspector) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select){border-radius:var(--mac-inner-radius)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace :is(.studio-inspector-modes,.studio-inspector-modes button,.studio-select-modes,.studio-select-modes button,.studio-zoom-controls,.studio-document-tab){border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-document-tab.is-active::after{display:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-glyph{border-radius:8px}
+:root[data-product=editor][data-platform=darwin] :is(.mac-settings-overlay,.chomp-dialog){border-radius:var(--mac-panel-radius)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-card{border-radius:var(--mac-inner-radius)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav button{border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] :is(.mac-settings-overlay,.chomp-dialog,.studio-welcome) :is(.button,select,input[type=search]){border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav input[type=search]{border-radius:var(--mac-capsule)}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .editor-update-symbol{border-radius:50%}
