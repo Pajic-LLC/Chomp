@@ -44,17 +44,17 @@ export function installNativeControls(api,root=document.documentElement){
   // Rich canvas widgets and drag surfaces cannot be flattened into generic
   // buttons without losing their interaction semantics.
   if(el.matches('[draggable=true],.studio-layer-row,.studio-document-tab,.studio-panel-grip')||el.closest('.studio-layer-row,.studio-document-tab,[contenteditable=true]'))return null;
-  if(kind==='button'&&(el.matches('[type=submit]')||el.querySelector('img,canvas,video')||el.closest('.preferences-nav')))return null;
+  if(kind==='button'&&(el.matches('[type=submit]')||el.querySelector('img,canvas,video')))return null;
   if(['text','number','search'].includes(kind)&&document.activeElement===el&&editing!==ids.get(el)?.id)return null;
-  let label=plain(el.getAttribute('aria-label')||el.title||el.textContent),value='',image='',options=[],selected=!!el.checked||el.getAttribute('aria-pressed')==='true',primary=el.classList.contains('primary'),readonly=!!el.readOnly;
+  let label=plain(el.getAttribute('aria-label')||el.title||el.textContent),value='',image='',options=[],selected=!!el.checked||el.getAttribute('aria-pressed')==='true',primary=el.classList.contains('primary'),readonly=!!el.readOnly,iconOnly=false,sidebar=!!el.closest('.preferences-nav');
   if(kind==='button'){
-   const text=plain(el.textContent);if(el.querySelector('svg')&&!text&&el.id!=='s-export'){image=icon(el);if(!image)return null;}else if(text)label=text;else if(el.id==='s-export')label='Export';
+   const text=plain(el.textContent);if(el.querySelector('svg')&&(!text||sidebar||el.id==='s-export')){image=icon(el);if(!image)return null;iconOnly=!text&&!sidebar&&el.id!=='s-export';}if(text)label=text;else if(el.id==='s-export')label='Export';if(sidebar)selected=el.classList.contains('active');
    if(!image&&!label)return null;
   }else if(kind==='select'){options=[...el.options].map(o=>({label:plain(o.label).slice(0,512),disabled:o.disabled||!!o.closest('optgroup:disabled')}));if(options.length>2048)return null;value=String(el.selectedIndex);}
   else if(kind==='segments'){options=buttons.map(b=>({label:plain(b.textContent).slice(0,512),disabled:b.disabled}));value=String(buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'));}
   else if(kind==='progress')value=String(Math.max(0,Math.min(1,el.value/el.max)));
-  else if(['text','number','search','color'].includes(kind))value=plain(el.value);
-  return {...r,id:id(el,kind),kind,label,value,image,options,selected,primary,readonly,disabled:!!el.disabled,placeholder:plain(el.placeholder)};
+  else if(['text','number','search','color'].includes(kind)){value=String(el.value??'');if(value.length>4096)return null;}
+  return {...r,id:id(el,kind),kind,label,value,image,options,selected,primary,readonly,iconOnly,sidebar,disabled:!!el.disabled,placeholder:plain(el.placeholder)};
  }
  async function sync(){
   frame=0;if(busy){again=true;return;}busy=true;const ticket=epoch;
@@ -69,7 +69,7 @@ export function installNativeControls(api,root=document.documentElement){
    for(const el of root.querySelectorAll(selector)){if(grouped.has(el))continue;const kind=controlKind(el);if(!kind)continue;const d=describe(el,kind);if(d)descriptors.push(d);if(descriptors.length>=200)break;}
    for(const [key,n] of nodes)if(!n.el.isConnected)nodes.delete(key);
    const payload={dark:root.dataset.theme==='dark',controls:descriptors},key=JSON.stringify(payload);if(key===last)return;
-   const accepted=await api.setNativeControls(payload);
+   const accepted=await api.setNativeControls(payload);if(!Array.isArray(accepted)||(!accepted.length&&descriptors.length))await api.setNativeControls(null);
    if(ticket!==epoch||!eligible()){clear();await api.setNativeControls(null);return;}
    const next=new Set((Array.isArray(accepted)?accepted:[]).map(key=>nodes.get(key)?.el).filter(Boolean));
    for(const el of painted)if(!next.has(el))el.removeAttribute('data-native-control');painted.clear();

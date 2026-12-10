@@ -6,7 +6,7 @@ function validControlPayload(payload,bounds){
  for(const c of payload.controls){
   if(!c||!/^control-[1-9]\d{0,9}$/.test(c.id)||ids.has(c.id)||!kinds.has(c.kind))return false;ids.add(c.id);
   if(!['x','y','width','height'].every(k=>Number.isFinite(c[k]))||c.x<0||c.y<0||c.width<10||c.height<10||c.x+c.width>bounds.width+1||c.y+c.height>bounds.height+1)return false;
-  for(const k of ['disabled','selected','primary','readonly'])if(typeof c[k]!=='boolean')return false;
+  for(const k of ['disabled','selected','primary','readonly','iconOnly','sidebar'])if(typeof c[k]!=='boolean')return false;
   for(const k of ['label','value','placeholder'])if(typeof c[k]!=='string'||c[k].length>4096)return false;
   if(!Array.isArray(c.options)||c.options.length>2048||c.options.some(o=>!o||typeof o.label!=='string'||o.label.length>512||typeof o.disabled!=='boolean'))return false;
   if(typeof c.image!=='string'||c.image.length>24000||!(/^[A-Za-z0-9+/=]*$/.test(c.image)))return false;
