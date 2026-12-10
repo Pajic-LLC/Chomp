@@ -1,0 +1,155 @@
+name: Chomp Beta 1 private evaluation candidates
+on:
+  push:
+    branches: [editor-beta-activation]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beta-1-evaluation-candidates
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/editor-beta-activation'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26-intel, macos-26]
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Pajic-LLC/DADE
+          ref: 0b2406b04d39e8b7202b2f98eba26f83ed1fcb69
+          path: dade-source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: node --test tests/deeds-production-config.test.cjs
+      - name: Stage real issuer public trust configuration
+        run: node scripts/stage-deeds-production.mjs
+      - name: Collect production dependency license notices
+        shell: bash
+        run: |
+          pnpm list --prod --depth Infinity --json > "$RUNNER_TEMP/chomp-dependencies.json"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            const roots=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+            const destination=path.resolve("licenses/beta-dependencies");
+            fs.mkdirSync(destination,{recursive:true});
+            const seen=new Set(),records=[];
+            function visit(deps){
+              for(const [name,d] of Object.entries(deps||{})){
+                if(!d.path||seen.has(d.path))continue;
+                seen.add(d.path);
+                const p=JSON.parse(fs.readFileSync(path.join(d.path,"package.json"),"utf8"));
+                const target=path.join(destination,(p.name||name).replace(/[^a-zA-Z0-9._-]/g,"_")+"-"+p.version);
+                fs.mkdirSync(target,{recursive:true});
+                const files=fs.readdirSync(d.path).filter(n=>/^(licen[sc]e|copying|notice|copyright)([._-].*|$)/i.test(n)&&fs.statSync(path.join(d.path,n)).isFile());
+                for(const file of files)fs.copyFileSync(path.join(d.path,file),path.join(target,file));
+                records.push({name:p.name||name,version:p.version,license:p.license||null,files});
+                visit(d.dependencies);visit(d.optionalDependencies);
+              }
+            }
+            for(const root of roots){visit(root.dependencies);visit(root.optionalDependencies);}
+            if(!records.length)throw Error("No production dependency inventory");
+            for(const name of ["ag-psd","base64-js","pako"]){const found=records.find(r=>r.name===name);if(!found||!found.files.length)throw Error("Missing required license text: "+name);}
+            fs.writeFileSync(path.join(destination,"inventory.json"),JSON.stringify(records,null,2));
+          ' "$RUNNER_TEMP/chomp-dependencies.json"
+      - run: node node_modules/electron/install.js
+      - name: Build Windows evaluation installer (not Authenticode signed)
+        if: runner.os == 'Windows'
+        run: pnpm run dist:win
+      - name: Build macOS evaluation installers (ad hoc signed, not notarized)
+        if: runner.os == 'macOS'
+        run: pnpm run dist:mac
+      - run: node scripts/prepare-update-metadata.mjs
+      - run: node scripts/verify-editor-package-boundary.mjs
+      - if: runner.os == 'macOS'
+        run: node scripts/test-mac-updater.mjs
+      - name: Check packaged public trust, activation gate and installer outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import fs from "node:fs";import path from "node:path";import assert from "node:assert/strict";
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.1");
+            const arch=process.arch;const root=process.platform==="win32"?path.resolve("release/win-unpacked/resources"):path.resolve("release",arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/Resources");
+            const cfg=JSON.parse(fs.readFileSync(path.join(root,"deeds/config.json"),"utf8"));
+            assert.deepEqual(cfg,JSON.parse(fs.readFileSync("config/deeds-production.json","utf8")));
+            assert.ok(fs.statSync(path.join(root,"deeds",process.platform==="win32"?"dade-beta.exe":"dade-beta")).size>4096);
+            const names=fs.readdirSync("release");const suffixes=process.platform==="win32"?["-Setup.exe"]:[".dmg",".zip"];
+            for(const suffix of suffixes){const matches=names.filter(n=>n.endsWith(suffix)&&n.includes(p.version));assert.equal(matches.length,1);assert.ok(fs.statSync("release/"+matches[0]).size>1024*1024);}
+            assert.ok(!names.some(n=>/^(latest|beta|alpha)(-mac)?\.yml$/i.test(n)));
+          '
+          export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path");process.platform==="win32"?p.resolve("release/win-unpacked/Chomp.exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/MacOS/Chomp")')"
+          node tests/deeds-locked-desktop.cjs
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            app="$(dirname "$(dirname "$(dirname "$CHOMP_TEST_EXECUTABLE")")")"
+            codesign --verify --deep --strict "$app"
+          fi
+      - name: Prepare evaluation-only files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p beta-candidates
+          for file in release/*3.0.0-beta.1*.exe release/*3.0.0-beta.1*.dmg release/*3.0.0-beta.1*.zip; do
+            if [[ -f "$file" ]]; then cp "$file" beta-candidates/; fi
+          done
+          tar -czf "beta-candidates/editor-licenses-$RUNNER_OS-$(node -p 'process.arch').tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-beta1-${{ matrix.os }}
+          path: beta-candidates/
+          if-no-files-found: error
+          retention-days: 3
+  draft-release:
+    if: github.ref == 'refs/heads/editor-beta-activation'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: beta-assets
+          pattern: evaluation-beta1-*
+          merge-multiple: true
+      - name: Create a draft release for owner evaluation only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v3.0.0-beta.1
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/editor-beta-activation" --jq .object.sha)" = "$GITHUB_SHA"
+          cd beta-assets
+          for file in Chomp-3.0.0-beta.1-win-x64-Setup.exe Chomp-3.0.0-beta.1-mac-x64.dmg Chomp-3.0.0-beta.1-mac-arm64.dmg Chomp-3.0.0-beta.1-mac-x64.zip Chomp-3.0.0-beta.1-mac-arm64.zip; do
+            test -s "$file"
+          done
+          sha256sum Chomp-3.0.0-beta.1-* > SHA256SUMS.txt
+          if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/beta-existing.json" 2>/dev/null; then
+            test "$(jq -r .isDraft "$RUNNER_TEMP/beta-existing.json")" = true
+            test "$(jq -r .targetCommitish "$RUNNER_TEMP/beta-existing.json")" = "$GITHUB_SHA"
+          else
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 1 — private evaluation" --notes "Private evaluation build for Pajic LLC. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Physical hardware and release signing validation remain outstanding. Do not publish or expose to the updater until the release gates have passed. Back up existing work before testing."
+          fi
+          gh release upload "$tag" Chomp-3.0.0-beta.1-* editor-licenses-*.tar.gz SHA256SUMS.txt
+          gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft and .isPrerelease)|.url'

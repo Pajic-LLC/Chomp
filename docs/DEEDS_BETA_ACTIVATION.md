@@ -50,3 +50,7 @@ The AWS issuer was provisioned by the operator in us-east-1, with health reporte
 ## Local private Mac evaluation
 
 The operator can run `bash scripts/build-private-mac-beta.sh` on their Mac with Node 24+, Rust and Xcode 26 SDK. It builds a local ad-hoc signed application using the reviewed live issuer pin; it neither publishes nor installs over an existing application. The app uses the existing Chomp Editor 3 user-data directory. Close other Chomp instances and back up existing work before launching. Developer ID notarization and real hardware tests remain release gates. This script does not disable Gatekeeper or create a shipping artifact.
+
+## Private evaluation candidate release
+
+The editor-beta-evaluation.yml workflow builds the production-pinned installers for all three supported platforms and checks the locked UI. It stages short-retention Actions artifacts and a GitHub draft prerelease for owner evaluation, never a public release or updater entry. The Mac candidates are ad hoc signed (not notarized), and the Windows candidate is unsigned. These are not commercial distribution packages. The separate signed-candidate workflow and physical hardware validation remain release gates.
