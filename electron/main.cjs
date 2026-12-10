@@ -34,7 +34,7 @@ const themeState = () => ({ preference: themePreference, dark: nativeTheme.shoul
 function updateTheme() {
   if (!win || win.isDestroyed()) return;
   const dark = nativeTheme.shouldUseDarkColors;
-  glassActive=macGlass?.apply(win)===true;if(!glassActive)macGlass?.setPanels(win,null);win.setBackgroundColor(glassActive?'#00000000':dark ? '#101e25' : '#f1f8f7');
+  glassActive=macGlass?.apply(win)===true;if(!glassActive){macGlass?.setPanels(win,null);macGlass?.setSliders(win,null);}win.setBackgroundColor(glassActive?'#00000000':dark ? '#101e25' : '#f1f8f7');
   if (process.platform === 'win32') win.setTitleBarOverlay({ color: dark ? '#10242c' : '#e9f6f2', symbolColor: dark ? '#d8f6ed' : '#164e4d', height: 40 });
   win.webContents.send('theme-changed', themeState());
 }
@@ -104,6 +104,8 @@ app.whenReady().then(async () => {
   handle('set-preference',async (key,value)=>{preferences[key]=validateOption(key,value);await persistPreferences();if(key==='autoUpdateChecks'){updates.dispose();if(value)updates.start();}return {...preferences,theme:themePreference,version:app.getVersion()};});
   handle('studio-dirty',value=>{studioDirty=value===true;});
   handle('studio-menu-state',value=>{studioMenuState=Object.fromEntries(['active','layer','unlocked','photo','vector','text','path','shape','group','range','clip','raster','selection','artwork','undo','redo','paste',...studioLayoutCommands.map(id=>'checked-'+id)].map(key=>[key,value?.[key]===true]));refreshStudioMenu();});
+  const nativeSliderAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-slider-action',{id,value,phase});};
+  handle('studio-native-sliders',payload=>{if(!glassActive||!payload||!win?.isFocused()){macGlass?.setSliders(win,null);return false;}return macGlass?.setSliders(win,payload,nativeSliderAction)===true;});
   handle('studio-glass-panels',payload=>{if(!glassActive||!payload){macGlass?.setPanels(win,null);return false;}return macGlass?.setPanels(win,payload)===true;});
   handle('studio-color-loupe',payload=>{if(!glassActive||!win?.isFocused()){macGlass?.setLoupe(win,null);return false;}return macGlass?.setLoupe(win,payload)===true;});
   registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
@@ -119,7 +121,7 @@ app.whenReady().then(async () => {
     win.webContents.on('did-fail-load',(_event,code,description,url,main)=>{if(main)console.error('Editor renderer load failed:',code,description,url);});
     win.loadURL('chomp://app/index.html').catch(error=>console.error('Editor renderer navigation:',error.message));
     win.webContents.once('did-finish-load', () => {if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
-    win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>macGlass?.setLoupe(win,null));win.on('resize',()=>macGlass?.setLoupe(win,null));
+    win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>{macGlass?.setLoupe(win,null);macGlass?.setSliders(win,null);win.webContents.send('native-sliders-reset');});win.on('resize',()=>macGlass?.setLoupe(win,null));
   }
   if(process.platform==='darwin'){
     const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{id:'chomp-settings',label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{id:'chomp-updates',label:'Check for Updates…',click:()=>{win?.webContents.send('open-settings','updates');updates.check().catch(error=>console.error('Update check:',error));}},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};

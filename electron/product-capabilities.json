@@ -41,6 +41,9 @@
     "studioImportDocument",
     "studioAutosave",
     "studioClearAutosave",
-    "studioOpenRecovery"
+    "studioOpenRecovery",
+    "setNativeSliders",
+    "onNativeSliderAction",
+    "onNativeSlidersReset"
   ]
 }
