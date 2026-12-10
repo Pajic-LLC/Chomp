@@ -34,7 +34,7 @@ const themeState = () => ({ preference: themePreference, dark: nativeTheme.shoul
 function updateTheme() {
   if (!win || win.isDestroyed()) return;
   const dark = nativeTheme.shouldUseDarkColors;
-  glassActive=macGlass?.apply(win)===true;if(!glassActive){macGlass?.setPanels(win,null);macGlass?.setSliders(win,null);}win.setBackgroundColor(glassActive?'#00000000':dark ? '#101e25' : '#f1f8f7');
+  glassActive=macGlass?.apply(win)===true;if(!glassActive){macGlass?.setPanels(win,null);macGlass?.setSliders(win,null);macGlass?.setControls(win,null);}win.setBackgroundColor(glassActive?'#00000000':dark ? '#101e25' : '#f1f8f7');
   if (process.platform === 'win32') win.setTitleBarOverlay({ color: dark ? '#10242c' : '#e9f6f2', symbolColor: dark ? '#d8f6ed' : '#164e4d', height: 40 });
   win.webContents.send('theme-changed', themeState());
 }
@@ -104,6 +104,8 @@ app.whenReady().then(async () => {
   handle('set-preference',async (key,value)=>{preferences[key]=validateOption(key,value);await persistPreferences();if(key==='autoUpdateChecks'){updates.dispose();if(value)updates.start();}return {...preferences,theme:themePreference,version:app.getVersion()};});
   handle('studio-dirty',value=>{studioDirty=value===true;});
   handle('studio-menu-state',value=>{studioMenuState=Object.fromEntries(['active','layer','unlocked','photo','vector','text','path','shape','group','range','clip','raster','selection','artwork','undo','redo','paste',...studioLayoutCommands.map(id=>'checked-'+id)].map(key=>[key,value?.[key]===true]));refreshStudioMenu();});
+  const nativeControlAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-control-action',{id,value,phase});};
+  handle('studio-native-controls',payload=>{if(!glassActive||!payload){macGlass?.setControls(win,null);return [];}return macGlass?.setControls(win,payload,nativeControlAction)||[];});
   const nativeSliderAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-slider-action',{id,value,phase});};
   handle('studio-native-sliders',payload=>{if(!glassActive||!payload||!win?.isFocused()){macGlass?.setSliders(win,null);return false;}return macGlass?.setSliders(win,payload,nativeSliderAction)===true;});
   handle('studio-glass-panels',payload=>{if(!glassActive||!payload){macGlass?.setPanels(win,null);return false;}return macGlass?.setPanels(win,payload)===true;});

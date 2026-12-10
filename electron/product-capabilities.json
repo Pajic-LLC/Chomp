@@ -44,6 +44,8 @@
     "studioOpenRecovery",
     "setNativeSliders",
     "onNativeSliderAction",
-    "onNativeSlidersReset"
+    "onNativeSlidersReset",
+    "setNativeControls",
+    "onNativeControlAction"
   ]
 }

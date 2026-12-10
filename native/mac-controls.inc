@@ -59,7 +59,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
   if(argc==1){if(host.editing)[host.window makeFirstResponder:handle];[host removeFromSuperview];objc_setAssociatedObject(container,&ControlsKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);return ControlIDs(env,@[]);}
   size_t bytes=0;napi_valuetype type;if(argc!=3||napi_get_value_string_utf8(env,argv[1],nullptr,0,&bytes)!=napi_ok||bytes>4000000||napi_typeof(env,argv[2],&type)!=napi_ok||type!=napi_function)return ControlIDs(env,@[]);
   NSMutableData *raw=[NSMutableData dataWithLength:bytes+1];napi_get_value_string_utf8(env,argv[1],(char *)raw.mutableBytes,bytes+1,&bytes);raw.length=bytes;
-  NSDictionary *payload=[NSJSONSerialization JSONObjectWithData:raw options:0 error:nil];if(![payload isKindOfClass:NSDictionary.class])return ControlIDs(env,@[]);
+  NSDictionary *payload=[NSJSONSerialization JSONObjectWithData:raw options:0 error:nullptr];if(![payload isKindOfClass:NSDictionary.class])return ControlIDs(env,@[]);
   NSArray *items=payload[@"controls"];if(![items isKindOfClass:NSArray.class]||items.count>200)return ControlIDs(env,@[]);
   if(!host){host=[[ChompControlHost alloc]initWithFrame:container.bounds];host.env=env;host.controls=[NSMutableDictionary dictionary];napi_ref ref=nullptr;if(napi_create_reference(env,argv[2],1,&ref)!=napi_ok)return ControlIDs(env,@[]);host.callbackRef=ref;host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[container addSubview:host positioned:NSWindowAbove relativeTo:nil];objc_setAssociatedObject(container,&ControlsKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
   host.frame=container.bounds;BOOL dark=[payload[@"dark"] boolValue];host.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];NSColor *teal=ControlColor(dark?@"#35d2b6":@"#007b68");NSMutableArray<NSString *> *accepted=[NSMutableArray array];
@@ -78,7 +78,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     objc_setAssociatedObject(view,&ControlIDKey,key,OBJC_ASSOCIATION_COPY_NONATOMIC);
     [view setAccessibilityElement:NO];host.controls[key]=view;[host addSubview:view];
     if([view isKindOfClass:NSControl.class]){NSControl *c=(NSControl *)view;c.target=host;c.action=@selector(action:);c.controlSize=NSControlSizeRegular;}
-    if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.delegate=host;f.bezeled=YES;f.bezelStyle=NSTextFieldRoundedBezel;f.editable=YES;f.selectable=YES;f.usesSingleLineMode=YES;}
+    if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.delegate=host;f.bezeled=YES;f.bezelStyle=NSTextFieldRoundedBezel;f.editable=YES;f.selectable=YES;f.cell.usesSingleLineMode=YES;}
    }
    if(view==host.editing){[accepted addObject:key];continue;}
    NSRect r=NSMakeRect([d[@"x"] doubleValue],[d[@"y"] doubleValue],[d[@"width"] doubleValue],[d[@"height"] doubleValue]);
@@ -89,9 +89,9 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     if([kind isEqual:@"check"]||[kind isEqual:@"radio"]){[b setButtonType:[kind isEqual:@"radio"]?NSButtonTypeRadio:NSButtonTypeSwitch];b.title=@"";b.state=selected?NSControlStateValueOn:NSControlStateValueOff;b.contentTintColor=teal;}
     else if([kind isEqual:@"disclosure"]){[b setButtonType:NSButtonTypePushOnPushOff];b.bezelStyle=NSBezelStyleDisclosure;b.title=@"";b.state=selected?NSControlStateValueOn:NSControlStateValueOff;}
     else{[b setButtonType:NSButtonTypeMomentaryPushIn];b.bezelStyle=NSBezelStyleGlass;b.borderShape=icon&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;b.contentTintColor=selected||[d[@"primary"] boolValue]?teal:nil;
-     if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);image.template=YES;b.image=image;b.imagePosition=NSImageOnly;}}
+     if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);[image setTemplate:YES];b.image=image;b.imagePosition=NSImageOnly;}}
    }else if([view isKindOfClass:NSSwitch.class]){[(NSSwitch *)view setState:[d[@"selected"] boolValue]?NSControlStateValueOn:NSControlStateValueOff];}
-   else if([view isKindOfClass:NSPopUpButton.class]){NSPopUpButton *p=(NSPopUpButton *)view;[p removeAllItems];p.autoenablesItems=NO;for(NSDictionary *opt in d[@"options"]){[p addItemWithTitle:opt[@"label"]];p.lastItem.enabled=![opt[@"disabled"] boolValue];}[p selectItemAtIndex:value.integerValue];}
+   else if([view isKindOfClass:NSPopUpButton.class]){NSPopUpButton *p=(NSPopUpButton *)view;[p removeAllItems];p.autoenablesItems=NO;for(NSDictionary *opt in d[@"options"]){[p addItemWithTitle:opt[@"label"]];[p lastItem].enabled=![opt[@"disabled"] boolValue];}[p selectItemAtIndex:value.integerValue];}
    else if([view isKindOfClass:NSSegmentedControl.class]){NSSegmentedControl *p=(NSSegmentedControl *)view;NSArray *opts=d[@"options"];p.segmentCount=opts.count;p.segmentStyle=NSSegmentStyleAutomatic;p.trackingMode=NSSegmentSwitchTrackingSelectOne;for(NSUInteger i=0;i<opts.count;i++){[p setLabel:opts[i][@"label"] forSegment:i];[p setEnabled:![opts[i][@"disabled"] boolValue] forSegment:i];}p.selectedSegment=value.integerValue;}
    else if([view isKindOfClass:NSTextField.class]){NSTextField *f=(NSTextField *)view;f.stringValue=value?:@"";f.placeholderString=d[@"placeholder"];f.editable=![d[@"readonly"] boolValue];}
    else if([view isKindOfClass:NSColorWell.class]){NSColor *c=ControlColor(value);if(c)[(NSColorWell *)view setColor:c];}

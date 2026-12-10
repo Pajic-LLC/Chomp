@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld('desktop', {
   studioMenuState:value=>ipcRenderer.invoke('studio-menu-state',value),
   onStudioCommand:callback=>{const listener=(_event,id)=>callback(id);ipcRenderer.on('studio-command',listener);return()=>ipcRenderer.removeListener('studio-command',listener);},
   setColorLoupe:payload=>ipcRenderer.invoke('studio-color-loupe',payload),
+  setNativeControls:payload=>ipcRenderer.invoke('studio-native-controls',payload),
+  onNativeControlAction:callback=>{const listener=(_event,data)=>callback(data);ipcRenderer.on('native-control-action',listener);return()=>ipcRenderer.removeListener('native-control-action',listener);},
   setNativeSliders:payload=>ipcRenderer.invoke('studio-native-sliders',payload),
   onNativeSliderAction:callback=>{const listener=(_event,data)=>callback(data);ipcRenderer.on('native-slider-action',listener);return()=>ipcRenderer.removeListener('native-slider-action',listener);},
   onNativeSlidersReset:callback=>{const listener=()=>callback();ipcRenderer.on('native-sliders-reset',listener);return()=>ipcRenderer.removeListener('native-sliders-reset',listener);},
