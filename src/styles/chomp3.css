@@ -237,7 +237,6 @@
 :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){
  box-sizing:border-box;width:34px;min-width:34px;max-width:34px;height:34px;min-height:34px;max-height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;padding:6px;margin:0 auto
 }
-:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout.studio-compact-tools .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){width:28px;min-width:28px;max-width:28px;height:28px;min-height:28px;max-height:28px;flex-basis:28px}
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties:not([hidden]){gap:13px}
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties label{gap:6px}
 :root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layer-details #s-properties :is(.studio-transform,.studio-fields){gap:10px}

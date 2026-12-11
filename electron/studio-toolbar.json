@@ -75,7 +75,6 @@
     "tabs": true,
     "zoomBar": true,
     "shortcuts": false,
-    "compactTools": false,
     "canvasPadding": 24,
     "panelWidth": 248
   }

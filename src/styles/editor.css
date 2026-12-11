@@ -278,8 +278,6 @@
 .studio-workspace.studio-mac-layout.studio-focus{--studio-inspector-width:0px}
 .studio-workspace.studio-mac-layout.studio-canvas-only{--studio-inspector-width:0px}
 .studio-workspace .studio-tool-grid:not(.studio-toolbar-labels) button[data-tool],.studio-workspace .studio-tool-grid:not(.studio-toolbar-labels) button[data-toolbar-command]{height:34px;min-height:34px;max-height:34px;flex:0 0 34px;box-sizing:border-box}
-.studio-workspace.studio-compact-tools .studio-tool-grid:not(.studio-toolbar-labels) button[data-tool],.studio-workspace.studio-compact-tools .studio-tool-grid:not(.studio-toolbar-labels) button[data-toolbar-command]{height:28px;min-height:28px;max-height:28px;flex-basis:28px}
-.studio-workspace.studio-compact-tools .studio-tool-grid{gap:2px}
 .studio-workspace.studio-canvas-only .studio-menu-bar{display:none!important}
 .studio-menu-popup [role=menuitemcheckbox]::before{content:'○';display:inline-block;width:18px;color:var(--muted)}
 .studio-menu-popup [aria-checked=true]::before{content:'✓';color:var(--accent)}
@@ -289,7 +287,6 @@
 
 /* Keep tool rows equal-sized in either platform's icon-only rail. */
 .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]){height:34px;min-height:34px;max-height:34px;flex:0 0 34px}
-.studio-workspace.studio-mac-layout.studio-compact-tools .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]){height:28px;min-height:28px;max-height:28px;flex:0 0 28px}
 .studio-workspace:not(.studio-mac-layout) .studio-side-stack .studio-layers{flex:1;min-height:0;overflow:auto;align-content:start}
 
 
