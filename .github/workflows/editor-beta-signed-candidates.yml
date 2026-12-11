@@ -101,6 +101,7 @@ jobs:
           node scripts/verify-deeds-resources.mjs
           node scripts/icons.mjs
           node scripts/prepare-mac-icon.mjs
+          node scripts/prepare-relight-model.mjs --verify
           pnpm exec vite build
           pnpm exec electron-builder --mac dmg zip --publish never -c.mac.identity="$MAC_SIGN_IDENTITY" -c.mac.hardenedRuntime=true -c.mac.notarize=true
           app="$(find release -type d -name Chomp.app -maxdepth 3 | head -1)"
