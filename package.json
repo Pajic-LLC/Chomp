@@ -15,14 +15,15 @@
     "test:desktop": "node tests/desktop.cjs",
     "test:vector": "node tests/vector-desktop.cjs",
     "pack": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --dir --publish never",
-    "dist:win": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --win nsis --publish never && node scripts/prepare-update-metadata.mjs",
+    "dist:win": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && node scripts/installer-art.mjs && vite build && electron-builder --win nsis --publish never && node scripts/prepare-update-metadata.mjs",
     "dist:mac": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && node scripts/prepare-mac-icon.mjs && vite build && electron-builder --mac dmg zip --publish never",
     "icons": "node scripts/icons.mjs",
     "test:appearance": "node tests/appearance-size.cjs",
     "test:package": "node scripts/verify-package.mjs",
     "verify:updates": "node scripts/verify-update-metadata.mjs",
     "build:preview:editor": "vite build --mode editor-preview",
-    "test:clipboard": "node tests/clipboard-desktop.cjs"
+    "test:clipboard": "node tests/clipboard-desktop.cjs",
+    "installer:art": "node scripts/installer-art.mjs"
   },
   "dependencies": {
     "@jsquash/avif": "2.1.1",
@@ -138,7 +139,11 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "allowElevation": false,
-      "packElevateHelper": false
+      "packElevateHelper": false,
+      "include": "installer/pajic-setup.nsh",
+      "installerHeader": "build/installerHeader.bmp",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp"
     },
     "dmg": {
       "contents": [
