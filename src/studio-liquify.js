@@ -15,10 +15,10 @@ export function brushLiquifySegment(field,from,to,options){
  if(!validLiquify(field)||!Array.isArray(from)||!Array.isArray(to)||from.length!==2||to.length!==2||![...from,...to,options.radius,options.aspect].every(Number.isFinite)||options.radius<=0||options.aspect<=0)return field;
  const ax=Math.max(1,options.aspect),ay=1/Math.min(1,options.aspect),dx=to[0]-from[0],dy=to[1]-from[1],distance=Math.hypot(dx*ax,dy*ay);
  if(distance<1e-8)return field;
- const n=Math.min(96,Math.max(1,Math.ceil(distance/(options.radius*.22))));
+ const step=Math.max(options.radius*.22,options.pixelStep||0),n=Math.min(96,Math.max(1,Math.ceil(distance/step)));
  for(let i=1;i<=n;i++){const t=(i-.5)/n,x=from[0]+dx*t,y=from[1]+dy*t;if(x<0||x>1||y<0||y>1)continue;
   // Push integrates displacement. Other brushes integrate travelled distance.
-  const strength=options.kind==='push'?options.strength:options.strength*Math.min(1,distance/n/(options.radius*.22));
+  const strength=options.kind==='push'?options.strength:options.strength*Math.min(1,distance/n/step);
   field=dab(field,{...options,x,y,dx:dx/n,dy:dy/n,strength});
  }return field;
 }
