@@ -814,7 +814,7 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   function lockWarpControls(){warpLockedControls=[grid,inspector,layersPanel,tabBar,options,...d.querySelectorAll('.studio-header-actions,.studio-file-actions')].filter(Boolean).map(el=>[el,el.inert]);for(const [el] of warpLockedControls)el.inert=true;}
   function unlockWarpControls(){for(const [el,wasInert] of warpLockedControls)el.inert=wasInert;warpLockedControls=[];}
   function prepareSelectionTransform(l,sel){
-    if(l.clipToBelow||layers[selected+1]?.clipToBelow)throw Error('Release the clipping relationship before transforming selected pixels; it depends on neighboring artwork.');
+    const at=layers.indexOf(l),isClipped=!!l.clipToBelow,joinsBase=!isClipped&&(!!l.clipJoinPrevious||!!layers[at+1]?.clipToBelow||!!layers[at+1]?.clipJoinPrevious);
     const styled=!!(l.mask?.length||l.layerStyle||l.opacity!==1||l.blend&&l.blend!=='source-over'||l.warp||l.liquify||l.adjust&&Object.keys(l.adjust).some(k=>!['brightness','contrast','saturation','sepia'].includes(k))||l.curves||l.selective?.length||l.effects?.some(e=>e.enabled));
     if(layers.length+(styled?2:1)>200)throw Error('Layer limit reached.');
     const im=images.get(l.image),sourceBounds=selectionBounds(sel.mask,im.width,im.height);if(!sourceBounds)return null;
@@ -828,15 +828,15 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
       const a=frameLocal(l,[.5,.5]),dx=frameLocal(l,[1.5,.5]).map((v,i)=>v-a[i]),dy=frameLocal(l,[.5,1.5]).map((v,i)=>v-a[i]);
       for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){const u=Math.floor((a[0]+dx[0]*x+dy[0]*y)*im.width),v=Math.floor((a[1]+dx[1]*x+dy[1]*y)*im.height);if(u>=0&&u<im.width&&v>=0&&v<im.height)mask[y*sourceWidth+x]=sel.mask[v*im.width+u];}
       b=selectionBounds(mask,sourceWidth,sourceHeight);if(!b)return null;
-      backup={...structuredClone(l),hidden:true,name:l.name.slice(0,260)+' · editable source'};
-      baseLayer={type:'image',name:l.name,x:0,y:0,w:sourceWidth,h:sourceHeight,originalW:sourceWidth,originalH:sourceHeight,opacity:1,blend:l.blend||'source-over',...(l.group?{group:structuredClone(l.group)}:{})};
+      backup={...structuredClone(l),hidden:true,clipToBelow:isClipped||joinsBase,clipJoinPrevious:false,name:l.name.slice(0,260)+' · editable source'};
+      baseLayer={type:'image',name:l.name,x:0,y:0,w:sourceWidth,h:sourceHeight,originalW:sourceWidth,originalH:sourceHeight,opacity:1,clipToBelow:isClipped,clipJoinPrevious:!!l.clipJoinPrevious,blend:l.blend||'source-over',...(l.group?{group:structuredClone(l.group)}:{})};
     }
     if(residentPixels(images)+sourceWidth*sourceHeight+b.w*b.h>MAX_DOCUMENT_PIXELS||images.size+2>MAX_RASTER_ASSETS)throw Error('Not enough raster capacity for this selection. Close other layers or clear older undo snapshots.');
     const baseCanvas=brushSurface(sourceWidth,sourceHeight),baseCtx=baseCanvas.getContext('2d',{willReadFrequently:true});if(styled)paint(l,baseCtx,'source-over');else baseCtx.drawImage(im,0,0);
     const part=brushSurface(b.w,b.h),pc=part.getContext('2d');
     for(const t of tileRegions(b.w,b.h,512,0)){const region={x:b.x+t.x,y:b.y+t.y,w:t.w,h:t.h},data=baseCtx.getImageData(region.x,region.y,region.w,region.h),parts=splitSelectedPixels(data.data,mask,sourceWidth,region);data.data.set(parts.remaining);baseCtx.putImageData(data,region.x,region.y);pc.putImageData(new ImageData(parts.selected,t.w,t.h),t.x,t.y);}
     const base={...structuredClone(baseLayer),image:-1},target={...structuredClone(baseLayer),image:-2,name:l.name.slice(0,250)+' selection',w:baseLayer.w*b.w/sourceWidth,h:baseLayer.h*b.h/sourceHeight,originalW:b.w,originalH:b.h};
-    const center=frameWorld(baseLayer,[(b.x+b.w/2)/sourceWidth,(b.y+b.h/2)/sourceHeight]);target.x=center[0]-target.w/2;target.y=center[1]-target.h/2;
+    target.clipToBelow=isClipped;target.clipJoinPrevious=joinsBase;const center=frameWorld(baseLayer,[(b.x+b.w/2)/sourceWidth,(b.y+b.h/2)/sourceHeight]);target.x=center[0]-target.w/2;target.y=center[1]-target.h/2;
     return {base,target,backup,rasters:new Map([[-1,baseCanvas],[-2,part]])};
   }
   function openWarp(mode='free',boundaryOnly=false){const l=active(),members=selectedLayers();if(!l||l.locked||l.hidden||warpPreview||loading)return;if(members.length>1&&(mode!=='free'||members.some(a=>a.locked||a.hidden))){status('Select visible, unlocked layers for a shared Free Transform.');return;}
