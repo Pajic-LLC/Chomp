@@ -66,7 +66,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     if(!layers.some(l=>l.clipToBelow)){layers.forEach(layer=>paint(layer,target,null,view));return;}
     for(const c of [clipBase,clipLayer])if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
     const bc=clipBase.getContext('2d'),lc=clipLayer.getContext('2d');bc.clearRect(0,0,w,h);
-    for(const l of layers){if(!l.clipToBelow){bc.clearRect(0,0,w,h);if(!l.hidden){paint(l,bc,'source-over',view);paint(l,target,null,view);}continue;}if(l.hidden)continue;
+    for(const l of layers){if(!l.clipToBelow){if(!l.clipJoinPrevious)bc.clearRect(0,0,w,h);if(!l.hidden){paint(l,bc,'source-over',view);paint(l,target,null,view);}continue;}if(l.hidden)continue;
       lc.clearRect(0,0,w,h);paint(l,lc,'source-over',view);lc.globalCompositeOperation='destination-in';lc.drawImage(clipBase,0,0);lc.globalCompositeOperation='source-over';target.save();target.globalCompositeOperation=l.blend||'source-over';target.drawImage(clipLayer,0,0);target.restore();}
   }
   function renderCompositionCore(layers){if(fullWarpCache&&!layers.includes(fullWarpCache.layer))fullWarpCache=null;
