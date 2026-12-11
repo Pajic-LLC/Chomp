@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('desktop', {
   editorMetadataOpenSidecar:id=>ipcRenderer.invoke('editor-metadata-open-metadata-sidecar',id),
   editorMetadataSaveEmbedded:payload=>ipcRenderer.invoke('editor-metadata-save-metadata-embedded',payload),
   editorMetadataSaveSidecar:payload=>ipcRenderer.invoke('editor-metadata-save-metadata-sidecar',payload),
+  getAuthorizationStatus:()=>ipcRenderer.invoke('get-authorization-status'),
   getBrandIcon:()=>ipcRenderer.invoke('get-brand-icon'),
   getUpdateState: () => ipcRenderer.invoke('get-update-state'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
