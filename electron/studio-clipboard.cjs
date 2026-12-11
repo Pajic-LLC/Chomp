@@ -21,7 +21,7 @@ async function readArtworkFile(value){
   const info=await fs.lstat(file);if(!info.isFile()||info.isSymbolicLink()||info.size<=0||info.size>(ext==='.svg'?MAX_TEXT:MAX_IMAGE))throw Error('Copied artwork is unavailable or exceeds Chomp’s current capacity.');
   const handle=await fs.open(file,'r');try{
    const stat=await handle.stat();if(stat.ino!==info.ino||stat.dev!==info.dev||stat.size!==info.size)throw Error('Copied file changed.');
-   const data=await handle.readFile();if(data.length!==info.size||data.length>MAX_IMAGE)throw Error('Copied file changed.');
+   const buffer=Buffer.alloc(info.size+1);let offset=0;while(offset<buffer.length){const {bytesRead}=await handle.read(buffer,offset,buffer.length-offset,offset);if(!bytesRead)break;offset+=bytesRead;}if(offset!==info.size)throw Error('Copied file changed.');const data=buffer.subarray(0,offset);
    if(type){const header=pngSize(data);if(header&&!validImageSize(header.width,header.height))throw Error(imageSizeError(header.width,header.height));return {raster:data,type,name:path.basename(file)};}
    return ext==='.svg'?{svg:decodeSvg(data)}:{document:data,kind:vectorSignature(data)};
   }finally{await handle.close();}
