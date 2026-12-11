@@ -36,3 +36,7 @@ details button{width:100%}
 .secondary button:hover{color:var(--ink)}
 @media(max-height:640px){main{gap:10px;padding-top:0}.app-icon{width:70px;height:70px}h1{font-size:27px}.brand{margin-bottom:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Activation is application chrome; credentials remain editable. */
+html,body{-webkit-user-select:none;user-select:none}
+input:not([type]),input[type=text],input[type=password],input[type=search],textarea{-webkit-user-select:text;user-select:text}
