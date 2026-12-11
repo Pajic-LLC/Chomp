@@ -1,0 +1,63 @@
+name: Promote verified Chomp Beta 5
+on:
+  push:
+    branches: [release-promotion/beta.5]
+    paths: ['.github/workflows/promote-beta-5.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: chomp-beta-5-promotion
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.repository == 'Pajic-LLC/Chomp' && github.ref == 'refs/heads/release-promotion/beta.5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify immutable candidate and publish licensed prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v3.0.0-beta.5
+          sha=7c1d2dddad5177fd250a036747353d13a79bb4ee
+          run=48775490625
+          gh api "repos/$GH_REPO/actions/runs/$run" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success" and .head_branch=="beta-release/3.0.0-beta.5"' "$RUNNER_TEMP/run.json" >/dev/null
+          gh api "repos/$GH_REPO/releases?per_page=100" --paginate --slurp > "$RUNNER_TEMP/releases.json"
+          jq -e --arg tag "$tag" '[.[][]|select(.tag_name==$tag)]|length==1' "$RUNNER_TEMP/releases.json" >/dev/null
+          jq --arg tag "$tag" '.[][]|select(.tag_name==$tag)' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/release.json"
+          jq -e --arg sha "$sha" '.target_commitish==$sha and .prerelease==true' "$RUNNER_TEMP/release.json" >/dev/null
+          for suffix in win-x64-Setup.exe mac-x64.dmg mac-arm64.dmg mac-x64.zip mac-arm64.zip; do
+            name="Chomp-3.0.0-beta.5-$suffix"
+            jq -e --arg name "$name" '[.assets[]|select(.name==$name and .state=="uploaded" and .size>1048576 and .size<536870912 and (.digest|type=="string") and (.digest|test("^sha256:[a-f0-9]{64}$")))]|length==1' "$RUNNER_TEMP/release.json" >/dev/null
+          done
+          gh release download "$tag" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP"
+          for suffix in win-x64-Setup.exe mac-x64.dmg mac-arm64.dmg mac-x64.zip mac-arm64.zip; do
+            name="Chomp-3.0.0-beta.5-$suffix"
+            digest="$(jq -r --arg name "$name" '.assets[]|select(.name==$name)|.digest' "$RUNNER_TEMP/release.json")"
+            grep -Fx "${digest#sha256:}  $name" "$RUNNER_TEMP/SHA256SUMS.txt"
+          done
+          if jq -e '.draft==true' "$RUNNER_TEMP/release.json" >/dev/null; then
+            id="$(jq -r .id "$RUNNER_TEMP/release.json")"
+            cat > "$RUNNER_TEMP/notes.txt" <<'NOTES'
+          Licensed preview of Chomp 3.0. This is not the commercial launch.
+
+          - Added Settings → License with verified entitlement type, lease expiry and local verification time.
+          - Redesigned ID browser authentication handoff.
+          - Fixed canvas gesture finalization on mouse release.
+          - Production DADE activation remains required: a valid signed beta invitation entitlement or permanent deed. Signing in alone does not unlock the editor.
+          - Official sales and automatic commercial purchase claiming are not enabled.
+
+          Preview limitations: Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Existing activation was retained in owner testing of Beta 4; physical Beta 5 and cross-platform updater testing are still outstanding. Back up documents before updating. This is a prerelease, not the stable channel.
+          NOTES
+            gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -f name="Chomp 3.0 Beta 5" -F body=@"$RUNNER_TEMP/notes.txt" > "$RUNNER_TEMP/published.json"
+            jq -e '.draft==false and .prerelease==true' "$RUNNER_TEMP/published.json" >/dev/null
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$tag" > "$RUNNER_TEMP/public.json"
+          jq -e --arg tag "$tag" '.draft==false and .prerelease==true and .tag_name==$tag' "$RUNNER_TEMP/public.json" >/dev/null
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' | grep -Fx "$sha"
+          jq -r .html_url "$RUNNER_TEMP/public.json"
