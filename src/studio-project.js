@@ -17,7 +17,7 @@ import {validWarp} from './studio-warp.js';
 import {validCurves,validSelective,validEffects} from './studio-color-tools.js';
 import {validateDocumentMetadata,validSourceMetadata} from './project-metadata.js';
 import {validPenSamples} from './studio-stylus.js';
-import {validProjectPng,validateCxdStructure} from '../electron/cxd-structure.mjs';
+import {validateCxdStructure} from '../electron/cxd-structure.mjs';
 import {packCxd,unpackCxd,isCxd,CXD_MAX} from '../electron/cxd-envelope.mjs';
 const MAX_BYTES=CXD_MAX;
 const bounded=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;

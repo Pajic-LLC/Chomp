@@ -22,7 +22,7 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
   handle('studio-autosave',payload=>enqueueRecovery(async()=>{if(operations.writes||isBusy())return false;return saveRecovery(recoveryRoot(),payload);}));
   handle('studio-clear-autosave',id=>enqueueRecovery(async()=>{await removeRecovery(recoveryRoot(),id);return true;}));
   handle('studio-list-recovery',()=>enqueueRecovery(()=>listRecovery(recoveryRoot())));
-  handle('studio-read-recovery',id=>enqueueRecovery(()=>openRecovery(recoveryRoot(),id)));
+  handle('studio-read-recovery',(id,previousOnly=false)=>enqueueRecovery(()=>openRecovery(recoveryRoot(),id,previousOnly===true)));
   handle('studio-open-recovery',async()=>{if(operations.writes||isBusy())throw Error('Finish the active operation first.');await recoveryQueue;await fs.mkdir(recoveryRoot(),{recursive:true,mode:0o700});const pick=await dialog.showOpenDialog(getWindow(),{title:'Open a recovery copy',defaultPath:recoveryRoot(),properties:['openFile'],filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0],stat=await safeStat(file);if(!stat||stat.size>MAX_PROJECT_BYTES)throw Error('Recovery document exceeds limits.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Recovery changed while reading.');return {name:path.basename(file),bytes:new Uint8Array(bytes)};});
   const projectPaths=new Map(),crypto=require('node:crypto');
   const identity=s=>({size:s.size,mtimeMs:s.mtimeMs,ino:s.ino,dev:s.dev});

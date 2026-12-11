@@ -25,7 +25,7 @@ function compare(a,b){
 }
 function defaultChannel(version){return versionParts(version)?.stage||'stable';}
 function channelAllows(channel,stage){return CHANNELS.includes(channel)&&Object.hasOwn(rank,stage)&&rank[stage]>=rank[channel];}
-function assetName(version,{platform,arch,mode}){
+function assetName(version,{platform,arch,mode=platform==='darwin'?'mac':undefined}){
  if(!versionParts(version)||!['x64','arm64'].includes(arch))return null;
  if(platform==='darwin'&&['mac','mac-move'].includes(mode))return 'Chomp-'+version+'-mac-'+arch+'.zip';
  if(platform==='win32'&&arch==='x64'){const suffix={windows:'Setup.exe',portable:'Portable.exe',zip:'x64.zip'}[mode];return suffix?'Chomp-'+version+'-'+(mode==='zip'?'win-':'win-x64-')+suffix:null;}
