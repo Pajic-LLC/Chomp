@@ -371,3 +371,36 @@
 @media(prefers-reduced-transparency:reduce){:root[data-platform=darwin][data-glass=native] .studio-mac-layout :is(.studio-file-group,.studio-header-actions,.studio-zoom-controls):not([data-native-glass-panel]){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 .new-doc-clipboard{display:grid;gap:8px;padding:12px;margin-bottom:12px;border-radius:14px;background:rgba(128,128,128,.10)}.new-doc-clipboard>div{display:flex;flex-wrap:wrap;gap:6px}.new-doc-clipboard small{opacity:.8}.new-doc-clipboard button{min-width:0;white-space:normal}
+
+/* Compact inspector actions remain square; wrap the controls, never split
+   their labels. Longer descriptions and dialog actions retain readable text. */
+.studio-workspace button.studio-compact-action:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ flex:0 0 28px;width:28px;height:28px;min-width:28px;min-height:28px;
+ max-width:28px;padding:0;border-radius:50%;white-space:nowrap;line-height:1;
+ color:var(--ink);
+}
+.studio-workspace button.studio-compact-action svg{width:16px;height:16px;flex:none;display:block;pointer-events:none}
+.studio-workspace button.studio-compact-action[aria-pressed=true]{background:var(--soft);color:var(--accent-ink)}
+.studio-workspace button.studio-compact-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.studio-workspace button.studio-compact-action:disabled{opacity:.4}
+.studio-workspace .studio-node-controls:not([hidden]){display:flex;flex-direction:column;gap:8px;min-width:0}
+.studio-workspace .studio-node-controls>div,.studio-workspace #s-selection-actions:not([hidden]),.studio-workspace .liquify-brushes{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label:has(> :is(input:not([type=checkbox]):not([type=range]),select)):not(:has(>input[type=checkbox])){
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48%);align-items:center;gap:5px 7px;
+ width:100%;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.3
+}
+.studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label>select,
+.studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label>input:not([type=checkbox]):not([type=range]):not([type=color]){
+ width:100%;min-width:0;max-width:100%;box-sizing:border-box
+}
+.studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label>input[type=color]{justify-self:end;max-width:100%}
+.studio-workspace .studio-inspector :is(.studio-options,.studio-node-controls) :is(label,small,strong){overflow-wrap:normal;word-break:normal;hyphens:none}
+.studio-workspace .studio-inspector :is(.studio-options,.studio-node-controls) button:not(.studio-compact-action){word-break:normal;overflow-wrap:normal;white-space:normal;text-wrap:balance;line-height:1.25}
+.studio-workspace .studio-inspector #s-shape-picker{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.studio-workspace .studio-inspector #s-current-shape{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-workspace .studio-inspector #s-shape-picker>span:not(#s-current-shape){flex:none}
+.studio-workspace .studio-layer-label{min-width:0;overflow:hidden}
+.studio-workspace .studio-layer-label :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
+.studio-workspace .studio-inspector .studio-node-controls small{line-height:1.45}
+.studio-workspace .studio-inspector #s-curve-append{flex:none}
