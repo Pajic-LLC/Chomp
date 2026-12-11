@@ -40,6 +40,7 @@ import toolbarConfig from '../electron/studio-toolbar.json';
 import {mountNewDocument} from './studio-new-dialog.js';
 import {pngResolution,jpegResolution} from './studio-new-document.js';
 import {mountRulers,unitPixels} from './studio-rulers.js';
+import {toolWheelSize,wheelIntent,wheelDelta,nextToolSize} from './studio-tool-wheel.js';
 import {snapCanvasPoint,anglePoint,strokePoint} from './studio-constraints.js';
 import {layerGradient,validGradient,gradientGeometry} from './studio-gradient.js';
 import {normalizePath} from './studio-svg.js';
@@ -134,7 +135,7 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   const arrange=props.querySelector('details');arrange.open=true;if(nativeMac){layerActions.classList.add('studio-action-grid','studio-action-four');const rows=arrange.querySelectorAll(':scope > .studio-inline');rows[0]?.classList.add('studio-action-grid','studio-action-six');rows[1]?.classList.add('studio-action-grid','studio-action-three');props.querySelector('#s-photo')?.querySelector('.studio-inline')?.classList.add('studio-photo-action-row');inspector.querySelector('#s-photo .studio-inline')?.classList.add('studio-photo-action-row');}arrange.querySelector('summary').textContent='Arrange & transform';
   props.querySelector('#s-blend').closest('label').classList.add('studio-advanced-field');
   const advanced=document.createElement('details');advanced.className='studio-advanced';advanced.innerHTML='<summary>Advanced appearance</summary>';const blendSelect=props.querySelector('#s-blend');blendSelect.replaceChildren(...Object.entries(blendModes).map(([value,label])=>new Option(label,value)));blendSelect.closest('label').classList.remove('studio-advanced-field');blendSelect.closest('label').firstChild.textContent='Blend mode';
-  const toolsHelp=document.createElement('p');toolsHelp.className='studio-tool-shortcuts';const macModifiers=/Mac/.test(navigator.platform);toolsHelp.textContent=macModifiers?'Space: pan · Option + scroll: zoom · ⌘ + scroll: brush size · Shift: constrain strokes':'Space: pan · Alt + scroll: zoom · Ctrl + scroll: brush size · Shift: constrain strokes';footer.after(toolsHelp);
+  const toolsHelp=document.createElement('p');toolsHelp.className='studio-tool-shortcuts';const macModifiers=/Mac/.test(navigator.platform);toolsHelp.textContent=macModifiers?'Space: pan · Option + scroll: zoom · ⌘ + scroll: tool size · Shift: constrain strokes':'Space: pan · Alt + scroll: zoom · Ctrl + scroll: tool size · Shift: constrain strokes';footer.after(toolsHelp);
   const statusBar=d.querySelector('#s-status');statusBar.className='studio-status';viewport.append(statusBar);statusBar.setAttribute('aria-live','polite');
   
   for(const el of [...tools.children])if(el!==grid&&!['INPUT'].includes(el.tagName))el.remove();
@@ -410,7 +411,21 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   function caretAt(l,x,y){const [u,v]=toLocal(x,y,l);ctx.save();ctx.font=textFont(l);const i=textCaret(l,u*l.w,v*l.h,t=>ctx.measureText(t).width);ctx.restore();return i;}
     q('zoom').min=MIN_ZOOM;q('zoom').max=MAX_ZOOM;q('zoom').step='any';
   const zoomField=q('zoom');zoomField.addEventListener('focus',()=>{zoomField.dataset.editing='true';zoomField.select();});function commitZoom(){delete zoomField.dataset.editing;const value=zoomField.valueAsNumber;if(Number.isFinite(value)&&value>0)setZoom(value);else zoomField.value=String(Number(zoom.toFixed(2)));}zoomField.addEventListener('change',commitZoom);zoomField.addEventListener('blur',()=>{delete zoomField.dataset.editing;zoomField.value=String(Number(zoom.toFixed(2)));});zoomField.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitZoom();zoomField.blur();d.focus({preventScroll:true});}else if(e.key==='Escape'){e.preventDefault();zoomField.value=String(Number(zoom.toFixed(2)));zoomField.blur();d.focus({preventScroll:true});}});q('fit').onclick=fitCanvas;q('immersive').onclick=()=>{hideLoupe();zoomMode=zoomMode==='immersive'?'fit':'immersive';fit();selectionBox();drawHandles();drawPixelOverlay();};q('actual').onclick=()=>setZoom(100);q('zoom-in').onclick=()=>zoomStep(1);q('zoom-out').onclick=()=>zoomStep(-1);
-  board.addEventListener('wheel',e=>{const sizeModifier=macModifiers?e.metaKey:e.ctrlKey;if(e.altKey&&!e.metaKey&&!e.ctrlKey||macModifiers&&e.ctrlKey&&!e.metaKey&&!e.altKey||!macModifiers&&e.ctrlKey&&!e.altKey&&!e.shiftKey&&!liquifyPreview&&!['brush','mask','heal','clone','eraser'].includes(tool)){e.preventDefault();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1);setZoom(zoom*Math.exp(-delta*.002),e.clientX,e.clientY);if(cursorPosition)showCursor(e);return;}if(liquifyPreview&&sizeModifier&&!e.altKey&&!e.shiftKey&&e.deltaY){e.preventDefault();changeLiquifyDiameter(Math.sign(e.deltaY)>0?1/1.12:1.12);updateLiquifyCursor(e);return;}if(!gesture&&!loading&&sizeModifier&&!e.altKey&&!e.shiftKey&&['brush','mask','heal','clone','eraser'].includes(tool)&&e.deltaY){e.preventDefault();const id=tool==='brush'?'size':tool==='mask'?'mask-size':tool==='heal'?'heal-size':tool==='eraser'?'eraser-size':'clone-size',el=q(id),delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1),current=Number(el.value)||24;const next=clamp(Math.round(current*Math.exp(-clamp(delta,-240,240)*.006)),Number(el.min),Number(el.max));el.value=next===current?clamp(current-Math.sign(delta),Number(el.min),Number(el.max)):next;el.dispatchEvent(new Event('input',{bubbles:true}));if(tool==='brush')q('brush-preset').value='custom';status('Brush diameter: '+el.value+' px');showCursor(e);}}, {passive:false});
+  board.addEventListener('wheel',e=>{
+    const target=toolWheelSize(tool,{selectionKind:q('select-kind').value,shapeKind,arrow:q('shape-arrow').value});
+    const intent=wheelIntent({mac:macModifiers,metaKey:e.metaKey,ctrlKey:e.ctrlKey,altKey:e.altKey,shiftKey:e.shiftKey,liquify:!!liquifyPreview,target});
+    const delta=wheelDelta(e.deltaY,e.deltaMode);if(!delta)return;
+    if(intent==='zoom'){e.preventDefault();setZoom(zoom*Math.exp(-delta*.002),e.clientX,e.clientY);if(cursorPosition)showCursor(e);return;}
+    if(intent==='liquify'){e.preventDefault();changeLiquifyDiameter(delta>0?1/1.12:1.12);updateLiquifyCursor(e);return;}
+    if(intent!=='size'||gesture||loading||canvasEdit||warpPreview||inlineTarget||panGesture||atStart())return;
+    const el=q(target.id);if(!el||el.disabled)return;e.preventDefault();
+    const min=Math.max(Number(el.min),target.minimum??-Infinity),max=Number(el.max);
+    el.value=nextToolSize(Number(el.value),min,max,delta,target);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    if(tool==='brush')q('brush-preset').value='custom';
+    status(target.label+': '+el.value+' px');
+    if(cursorPosition)showCursor(e);
+  },{passive:false});
   board.addEventListener('pointerdown',e=>{if(liquifyStroke||gesture||loading||!(e.button===1||(e.button===0&&(spaceHeld||tool==='hand'))))return;e.preventDefault();e.stopPropagation();panGesture={id:e.pointerId,x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId);board.classList.add('panning');},true);
   board.addEventListener('pointermove',e=>{if(!panGesture||panGesture.id!==e.pointerId)return;e.stopPropagation();board.scrollLeft=panGesture.left-(e.clientX-panGesture.x);board.scrollTop=panGesture.top-(e.clientY-panGesture.y);},true);
   const endPan=e=>{if(panGesture?.id!==e.pointerId)return;panGesture=null;board.classList.remove('panning');e.stopPropagation();};board.addEventListener('pointerup',endPan,true);board.addEventListener('pointercancel',endPan,true);board.addEventListener('lostpointercapture',endPan,true);
