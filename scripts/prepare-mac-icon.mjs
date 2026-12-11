@@ -53,3 +53,4 @@ try {
 
 // The same native preparation step is used by PR and release packaging.
 await import('./prepare-mac-glass.mjs');
+await import('./prepare-subject-mask.mjs');

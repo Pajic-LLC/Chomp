@@ -639,6 +639,16 @@
     "label": "Select",
     "items": [
       [
+        "select-subject",
+        "Select Subject",
+        "subject"
+      ],
+      [
+        "select-mask",
+        "Select and Mask…",
+        "selection"
+      ],
+      [
         "select-all",
         "Select All Pixels",
         "raster"

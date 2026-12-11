@@ -19,7 +19,8 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('[data-tool="select"]').first().click();
  const art=page.locator('canvas[aria-label="Artwork canvas"]'),rect=await art.boundingBox();
  await page.mouse.move(rect.x+rect.width*.15,rect.y+rect.height*.15);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.55,rect.y+rect.height*.55,{steps:10});await page.mouse.up();
- await page.keyboard.press('Control+t');
+ await page.locator('#s-select-mask').click();await expect(page.locator('.studio-inspector .studio-canvas-edit-panel[open]')).toBeVisible();await page.locator('[data-smart]').click();await expect(page.locator('.studio-canvas-edit-panel [data-apply]')).toBeEnabled();await page.locator('.studio-canvas-edit-panel [data-cancel]').click();await expect(page.locator('.studio-canvas-edit-panel[open]')).toHaveCount(0);await expect.poll(alpha).toBe(255);
+ await page.locator('#studio-workspace').focus();await page.keyboard.press('Control+t');
  const bar=page.locator('.studio-warp-bar');await expect(bar).toBeVisible();await expect(page.locator('.studio-inspector .studio-context-options .studio-warp-bar')).toBeVisible();assert.equal(await page.locator('.studio-viewport > .studio-warp-bar,.studio-workspace > .studio-options').count(),0);await expect(page.locator('#s-warp-scope')).toHaveText('Selected pixels');
  await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-preset').selectOption('arc');await bar.locator('[data-cancel]').click();
  await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);

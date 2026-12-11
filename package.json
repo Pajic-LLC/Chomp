@@ -89,6 +89,10 @@
         {
           "from": "build/mac-icon-source.sha256",
           "to": "mac-brand/icon-source.sha256"
+        },
+        {
+          "from": "build/chomp-subject",
+          "to": "chomp-subject"
         }
       ],
       "extendInfo": {

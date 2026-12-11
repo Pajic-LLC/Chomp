@@ -1,0 +1,21 @@
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function blur(src,w,h,r){if(!r)return Float32Array.from(src);const a=new Float32Array(src.length),b=new Float32Array(src.length),n=2*r+1;for(let y=0;y<h;y++){let sum=0;for(let i=-r;i<=r;i++)sum+=src[y*w+clamp(i,0,w-1)];for(let x=0;x<w;x++){a[y*w+x]=sum/n;sum+=src[y*w+clamp(x+r+1,0,w-1)]-src[y*w+clamp(x-r,0,w-1)];}}for(let x=0;x<w;x++){let sum=0;for(let i=-r;i<=r;i++)sum+=a[clamp(i,0,h-1)*w+x];for(let y=0;y<h;y++){b[y*w+x]=sum/n;sum+=a[clamp(y+r+1,0,h-1)*w+x]-a[clamp(y-r,0,h-1)*w+x];}}return b;}
+// Estimate foreground/background colors from confident neighbors only, and
+// project uncertain pixels onto their local color line. Keep confident interiors
+// and exteriors unchanged. This is edge-aware color matting, not an ML model.
+export function refineMatte(rgba,mask,w,h,{radius=8,smooth=0,feather=0,shift=0,contrast=0,smart=true}={}){
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>2048*2048||rgba.length!==w*h*4||mask.length!==w*h)throw Error('Invalid matte dimensions.');
+ const n=w*h,r=clamp(Math.round(radius),1,48),base=Float32Array.from(mask,v=>v/255),neighborhood=blur(base,w,h,r),out=new Float32Array(n);
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,p=i*4,a=base[i],local=neighborhood[i];let v=a;
+  if(smart&&local>0.003&&local<.997){let fr=0,fg=0,fb=0,br=0,bg=0,bb=0,fw=0,bw=0;
+   for(const [dx,dy] of dirs)for(const step of [Math.max(1,Math.round(r/3)),r,Math.min(2*r,64)]){const j=clamp(y+dy*step,0,h-1)*w+clamp(x+dx*step,0,w-1),k=j*4,confidence=base[j],weight=1/(1+step);if(confidence>.94&&rgba[k+3]>20){fr+=rgba[k]*weight;fg+=rgba[k+1]*weight;fb+=rgba[k+2]*weight;fw+=weight;}else if(confidence<.06){br+=rgba[k]*weight;bg+=rgba[k+1]*weight;bb+=rgba[k+2]*weight;bw+=weight;}}
+   if(fw&&bw){fr/=fw;fg/=fw;fb/=fw;br/=bw;bg/=bw;bb/=bw;const dr=fr-br,dg=fg-bg,db=fb-bb,den=dr*dr+dg*dg+db*db;if(den>225){const estimate=clamp(((rgba[p]-br)*dr+(rgba[p+1]-bg)*dg+(rgba[p+2]-bb)*db)/den,0,1);const trust=clamp(den/2500,.2,1);v=a*(1-trust)+estimate*trust;}}
+  }out[i]=v;
+ }
+ let next=out;const smoothing=clamp(Math.round(smooth),0,16);if(smoothing){const averaged=blur(next,w,h,smoothing);next=Float32Array.from(averaged,v=>clamp((v-.25)*2,0,1));}const softness=clamp(Math.round(feather),0,32);if(softness)next=blur(next,w,h,softness);
+ const offset=clamp(shift,-100,100)/100,curve=1+clamp(contrast,0,100)/20;
+ return Uint8Array.from(next,(v,i)=>rgba[i*4+3]===0?0:Math.round(clamp((clamp(v+offset*4*v*(1-v),0,1)-.5)*curve+.5,0,1)*255));
+}
+export function paintMatte(mask,w,h,x,y,r,add){const rr=r*r;for(let py=Math.max(0,Math.floor(y-r));py<Math.min(h,Math.ceil(y+r));py++)for(let px=Math.max(0,Math.floor(x-r));px<Math.min(w,Math.ceil(x+r));px++){const d=(px-x)**2+(py-y)**2;if(d>rr)continue;const i=py*w+px,a=clamp((1-Math.sqrt(d)/r)*4,0,1);mask[i]=Math.round(mask[i]*(1-a)+(add?255:0)*a);}}
