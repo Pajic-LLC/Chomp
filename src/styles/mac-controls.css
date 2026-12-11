@@ -380,3 +380,52 @@
 :root[data-product=editor][data-platform=darwin] .studio-family-picker button::after{content:'';width:14px;margin-left:auto}:root[data-product=editor][data-platform=darwin] .studio-family-picker button[aria-checked=true]::after{content:'✓'}
 
 :root[data-platform=darwin][data-glass=native] .mac-settings-overlay .preferences-nav{transition-property:transform,opacity;}
+
+
+/* Beta 9: field geometry is shared across floating panels and layer properties.
+   A color caption occupies its own row; the swatch and sampler share a baseline. */
+:root[data-product=editor] .studio-workspace :is(.studio-inspector,.studio-layer-details,.studio-context-options) label.studio-color-field:not([hidden]){
+ display:grid!important;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto 30px;gap:5px 7px;align-items:center;inline-size:100%;min-inline-size:0;box-sizing:border-box
+}
+:root[data-product=editor] .studio-workspace label.studio-color-field>.studio-color-field-caption{grid-column:1/-1;grid-row:1;min-width:0;overflow-wrap:anywhere}
+:root[data-product=editor] .studio-workspace :is(.studio-inspector,.studio-layer-details,.studio-context-options) label.studio-color-field>input[type=color]{
+ grid-column:1;grid-row:2;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:30px;min-height:30px;max-height:30px;padding:3px;justify-self:stretch;align-self:center;margin:0;border-radius:15px
+}
+:root[data-product=editor] .studio-workspace :is(.studio-inspector,.studio-layer-details,.studio-context-options) label.studio-color-field>button.studio-field-eyedropper:not([hidden]){
+ grid-column:2;grid-row:2;box-sizing:border-box;display:grid;place-items:center;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0!important;margin:0;border:0;border-radius:15px;background:transparent;box-shadow:none
+}
+:root[data-product=editor] .studio-workspace label.studio-color-field>button.studio-field-eyedropper:is(:hover,[aria-pressed=true]){background:var(--studio-control-hover)}
+:root[data-product=editor] .studio-workspace #s-type-style:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+:root[data-product=editor] .studio-workspace #s-type-style>label:not([hidden]),:root[data-product=editor] .studio-workspace .studio-text-style>label:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;max-width:100%;width:100%;align-items:center
+}
+:root[data-product=editor] .studio-workspace #s-type-style :is(input,select,textarea){width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+:root[data-product=editor] .studio-workspace #s-type-style .studio-text-style{
+ display:grid;grid-template-columns:30px 30px minmax(0,1fr);gap:6px;align-items:center;justify-content:start;min-width:0;border-radius:0
+}
+:root[data-product=editor] .studio-workspace #s-type-style .studio-text-style>label{grid-column:1/-1;grid-row:2}
+:root[data-product=editor] .studio-workspace :is(#s-type-style,.studio-text-context) :is(#s-text-bold,#s-text-italic,#s-type-bold,#s-type-italic,#s-type-underline,#s-type-strike):not([hidden]){
+ display:grid;place-items:center;box-sizing:border-box;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0!important;margin:0;border-radius:15px;line-height:1;flex:0 0 30px
+}
+/* The icon-only rail is a capsule with an exactly concentric end disc.
+   Both axes use the same 34px disc and 6px radial inset. Native glass reads
+   the explicit radius from computed CSS; percentages and 999px are avoided. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools:not(.studio-toolbar-expanded){
+ --tool-disc:34px;--tool-inset:6px;--tool-rail:calc(var(--tool-disc) + 2 * var(--tool-inset));--tool-radius:calc(var(--tool-rail) / 2);
+ box-sizing:border-box;border:0;border-radius:var(--tool-radius);padding:var(--tool-inset);gap:0;
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not([data-toolbar-orientation=horizontal]) .studio-body>.studio-tools:not(.studio-toolbar-expanded){
+ width:var(--tool-rail);min-width:var(--tool-rail);max-width:var(--tool-rail);justify-self:center;margin-inline:0
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools:not(.studio-toolbar-expanded) .studio-tool-grid:not(.studio-toolbar-labels){
+ padding:0;gap:5px;align-items:center;scrollbar-width:none
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools:not(.studio-toolbar-expanded) .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){
+ box-sizing:border-box;display:grid;place-items:center;width:var(--tool-disc)!important;min-width:var(--tool-disc)!important;max-width:var(--tool-disc)!important;height:var(--tool-disc)!important;min-height:var(--tool-disc)!important;max-height:var(--tool-disc)!important;flex:0 0 var(--tool-disc)!important;border-radius:calc(var(--tool-disc) / 2);border:0;padding:0;margin:0;aspect-ratio:1
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools:not(.studio-toolbar-expanded){
+ width:max-content;min-height:var(--tool-rail);height:var(--tool-rail);max-height:var(--tool-rail);align-self:start;flex-direction:row;align-items:center
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools:not(.studio-toolbar-expanded) .studio-tool-grid{
+ flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:var(--tool-disc);height:var(--tool-disc)
+}
