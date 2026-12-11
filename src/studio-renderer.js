@@ -13,7 +13,7 @@ import {hasAdvanced,adjustPixels} from './studio-adjustments.js';
 import {applyColorTools,applyEffects} from './studio-color-tools.js';
 import {applyWarp,createWarpSampler,identityWarp,warpSize,warpRows} from './studio-warp.js';
 import {applyLiquify} from './studio-liquify.js';
-export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidden=()=>false,tileThreshold=16_000_000,tileEdge=1024}){
+export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidden=()=>false,tileThreshold=16_000_000,tileEdge=1024,getDocumentSize=()=>({width:canvas.width,height:canvas.height})}){
  const ctx=canvas.getContext('2d'),layerCanvas=document.createElement('canvas'),maskCanvas=document.createElement('canvas'),clipBase=document.createElement('canvas'),clipLayer=document.createElement('canvas');
   function transform(l,c=ctx){c.translate(l.x+l.w/2,l.y+l.h/2);if(l.affine)c.transform(...l.affine,0,0);c.rotate((l.rotation||0)*Math.PI/180);c.scale(l.flipX?-1:1,l.flipY?-1:1);c.translate(-l.w/2,-l.h/2);}
   let fullWarpCache=null;const adjustmentCache=createSurfaceCache(),tileCanvas=document.createElement('canvas');
@@ -42,14 +42,14 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
   }
   const styleSource=document.createElement('canvas'),styleMask=document.createElement('canvas');
   const styleComposite=document.createElement('canvas');
-  function paint(l,target=ctx,overrideBlend=null,view={x:0,y:0,w:canvas.width,h:canvas.height}){const st=l.layerStyle;if(l.hidden||isHidden(l))return;if(!st||!st.outline&&!st.shadow){paintRaw(l,target,undefined,overrideBlend,view);return;}
+  function paint(l,target=ctx,overrideBlend=null,view={x:0,y:0,w:getDocumentSize().width,h:getDocumentSize().height}){const st=l.layerStyle;if(l.hidden||isHidden(l))return;if(!st||!st.outline&&!st.shadow){paintRaw(l,target,undefined,overrideBlend,view);return;}
     // A shadow can enter the document from an object just outside the canvas.
     // Include the complete support of the shadow/outline before final clipping.
     const pad=Math.ceil(Math.max(st.outline||0,st.shadow?3*st.shadowBlur+Math.max(Math.abs(st.shadowX),Math.abs(st.shadowY)):0))+2,region={x:view.x-pad,y:view.y-pad,w:view.w+2*pad,h:view.h+2*pad},w=region.w,h=region.h;
     for(const c of [styleSource,styleMask,styleComposite])if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const sc=styleSource.getContext('2d',{willReadFrequently:true}),mc=styleMask.getContext('2d'),cc=styleComposite.getContext('2d');sc.clearRect(0,0,w,h);cc.clearRect(0,0,w,h);paintRaw(l,sc,1,'source-over',region);
     if(st.shadow){mc.clearRect(0,0,w,h);mc.drawImage(styleSource,0,0);mc.globalCompositeOperation='source-in';mc.fillStyle=st.shadowColor;mc.fillRect(0,0,w,h);mc.globalCompositeOperation='source-over';cc.save();cc.globalAlpha=st.shadow/100;cc.filter='blur('+st.shadowBlur+'px)';cc.drawImage(styleMask,st.shadowX,st.shadowY);cc.restore();}
     if(st.outline){const a=dilateAlpha(sc.getImageData(0,0,w,h).data,w,h,st.outline);mc.putImageData(new ImageData(colorMask(a,st.outlineColor),w,h),0,0);cc.drawImage(styleMask,0,0);}cc.drawImage(styleSource,0,0);target.save();target.globalAlpha=l.opacity;target.globalCompositeOperation=overrideBlend||l.blend||'source-over';target.drawImage(styleComposite,-pad,-pad);target.restore();}
-  function paintRaw(l,target=ctx,opacityOverride,blendOverride,region={x:0,y:0,w:canvas.width,h:canvas.height}){
+  function paintRaw(l,target=ctx,opacityOverride,blendOverride,region={x:0,y:0,w:getDocumentSize().width,h:getDocumentSize().height}){
     if(l.hidden||isHidden(l))return;const ctx=target;ctx.save();ctx.globalAlpha=opacityOverride??l.opacity;ctx.globalCompositeOperation=blendOverride||l.blend||'source-over';
     if(!l.mask?.length){ctx.translate(-region.x,-region.y);paintContent(l,ctx);}
     else{
@@ -69,20 +69,21 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     for(const l of layers){if(!l.clipToBelow){if(!l.clipJoinPrevious)bc.clearRect(0,0,w,h);if(!l.hidden){paint(l,bc,'source-over',view);paint(l,target,null,view);}continue;}if(l.hidden)continue;
       lc.clearRect(0,0,w,h);paint(l,lc,'source-over',view);lc.globalCompositeOperation='destination-in';lc.drawImage(clipBase,0,0);lc.globalCompositeOperation='source-over';target.save();target.globalCompositeOperation=l.blend||'source-over';target.drawImage(clipLayer,0,0);target.restore();}
   }
-  function renderCompositionCore(layers){if(fullWarpCache&&!layers.includes(fullWarpCache.layer))fullWarpCache=null;
-    const w=canvas.width,h=canvas.height,complex=layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle&&(l.layerStyle.outline||l.layerStyle.shadow)));
-    // Simple compositions already draw directly to the destination. Tile
-    // large masked, styled and clipped compositions to bound scratch surfaces.
+  function guardBand(layers){let halo=96;for(const l of layers){if(l.hidden)continue;const m=l.affine||[1,0,0,1],stretch=Math.max(1,Math.hypot(m[0],m[1])+Math.hypot(m[2],m[3]));for(const mask of l.mask||[]){if(mask.circular)halo=Math.max(halo,Math.ceil(mask.size*Math.max(l.w,l.h)*(1-(mask.hardness??100)/100)/2*stretch)+4);}if(l.type==='brush')halo=Math.max(halo,Math.ceil(l.size*(1-(l.hardness??100)/100)/2*Math.max(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h))*stretch)+4);if(l.adjust?.blur)halo=Math.max(halo,Math.ceil(l.adjust.blur*4*stretch)+4);}return halo;}
+  function beginComposition(layers){if(fullWarpCache&&!layers.includes(fullWarpCache.layer))fullWarpCache=null;}
+  function renderTile(layers,target,box,halo=guardBand(layers)){
+    const {width:w,height:h}=getDocumentSize(),{x,y,w:tw,h:th}=box;
+    const left=Math.max(0,x-halo),top=Math.max(0,y-halo),right=Math.min(w,x+tw+halo),bottom=Math.min(h,y+th+halo),region={x:left,y:top,w:right-left,h:bottom-top};
+    if(tileCanvas.width!==region.w||tileCanvas.height!==region.h){tileCanvas.width=region.w;tileCanvas.height=region.h;}
+    renderRegion(layers,tileCanvas.getContext('2d'),region);
+    target.clearRect(0,0,tw,th);target.drawImage(tileCanvas,x-left,y-top,tw,th,0,0,tw,th);
+  }
+  function renderCompositionCore(layers){beginComposition(layers);const {width:w,height:h}=getDocumentSize(),complex=layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle&&(l.layerStyle.outline||l.layerStyle.shadow)));
     if(w*h<=tileThreshold||!complex){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
-    let halo=96;
-    for(const l of layers){if(l.hidden)continue;for(const mask of l.mask||[]){if(mask.circular)halo=Math.max(halo,Math.ceil(mask.size*Math.max(l.w,l.h)*(1-(mask.hardness??100)/100)/2)+4);}
-      if(l.type==='brush')halo=Math.max(halo,Math.ceil(l.size*(1-(l.hardness??100)/100)/2*Math.max(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h)))+4);}
-    // Extremely broad soft masks require a whole-image working region to
-    // avoid seams. Preserve correctness rather than silently truncating blur.
-    if(halo>512){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
+    const halo=guardBand(layers);if(halo>512){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
     ctx.clearRect(0,0,w,h);
     for(const tile of tileRegions(w,h,tileEdge,halo)){const {region}=tile;if(tileCanvas.width!==region.w||tileCanvas.height!==region.h){tileCanvas.width=region.w;tileCanvas.height=region.h;}
       renderRegion(layers,tileCanvas.getContext('2d'),region);ctx.drawImage(tileCanvas,tile.sx,tile.sy,tile.w,tile.h,tile.x,tile.y,tile.w,tile.h);}
   }
- return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,invalidate:l=>{adjustmentCache.delete(l);if(fullWarpCache?.layer===l)fullWarpCache=null;}};
+ return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,renderTile,beginComposition,guardBand,invalidate:l=>{adjustmentCache.delete(l);if(fullWarpCache?.layer===l)fullWarpCache=null;}};
 }
