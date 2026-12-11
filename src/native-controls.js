@@ -31,7 +31,7 @@ export function controlKind(el){
 // AppKit overlays have independent frame acknowledgements. The editor's moving
 // workspace must use one Chromium composition tree, just like its range inputs.
 // Native menus, dialogs outside the workspace and settings remain supported.
-export function usesNativeControlMirror(el){return !el.closest?.('.studio-workspace,.studio-canvas-edit-panel,.studio-adjustment-dialog,.studio-gradient-dialog,.studio-export-dialog,.chomp-metadata-workspace,.toolbar-customizer');}
+export function usesNativeControlMirror(el){return !el.closest?.('.studio-workspace,.studio-canvas-edit-panel,.studio-adjustment-dialog,.studio-gradient-dialog,.studio-export-dialog,.chomp-metadata-workspace,.toolbar-customizer,.studio-preview-picker');}
 export function installNativeControls(api,root=document.documentElement){
  if(root.dataset.platform!=='darwin'||!api?.setNativeControls)return;
  let serial=0,frame=0,busy=false,again=false,last='',editing=null,initial='',epoch=0;
