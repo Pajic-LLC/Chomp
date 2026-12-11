@@ -38,7 +38,7 @@ export function proposeSubject(rgba,w,h){
  const strip=Math.max(1,Math.round(Math.min(w,h)*.035));
  // Learn peripheral appearance from corners and outer side strips. The
  // center of top/bottom is not a mandatory background seed (cropped portraits).
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,u=(x+.5)/w,v=(y+.5)/h;if(rgba[i*4+3]<16){hard[i]=2;continue;}if((x<strip||x>=w-strip)&&(v<.18||v>.82)|| (y<strip||y>=h-strip)&&(u<.22||u>.78)||((x===0||x===w-1)&&v>.18&&v<.82))border.push(i);if(u>.16&&u<.84&&v>.1&&v<.94)central.push(i);}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,u=(x+.5)/w,v=(y+.5)/h;if(rgba[i*4+3]<16){hard[i]=2;continue;}if((x<strip||x>=w-strip)&&(v<.18||v>.82)|| (y<strip||y>=h-strip)&&(u<.09||u>.91)||((x===0||x===w-1)&&v>.18&&v<.82))border.push(i);if(u>.16&&u<.84&&v>.1&&v<.94)central.push(i);}
  const bg=palette(c,border,10);if(!bg.length)throw Error('Foreground is ambiguous.');
  const noise=border.map(i=>nearest(c,i,bg)).sort((a,b)=>a-b),threshold=clamp(noise[Math.floor(noise.length*.85)]+15,19,52);
  for(let i=0;i<n;i++)bgDistance[i]=nearest(c,i,bg);
