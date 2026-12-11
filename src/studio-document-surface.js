@@ -6,7 +6,7 @@ export function createDocumentSurface({canvas,wrap,board,size,renderer,threshold
  let snapshot=[],generation=0,visible=new Map(),scheduled=0,halo=96;
  const large=()=>size.width*size.height>threshold;
  function resize(c,w,h){if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return c.getContext('2d');}
- function clearDetails(){for(const c of visible.values()){c.remove();c.width=c.height=1;}visible.clear();}
+ function clearDetails(){canvas.style.opacity='';for(const c of visible.values()){c.remove();c.width=c.height=1;}visible.clear();}
  function paintTile(c,t){const ctx=resize(c,t.w,t.h);renderer.renderTile(snapshot,ctx,t,halo);return c;}
  function copyTo(target,dx=0,dy=0,dw=size.width,dh=size.height){const w=size.width,h=size.height;if(!large()){target.drawImage(canvas,dx,dy,dw,dh);return;}for(const t of tileRegions(w,h,edge,0)){paintTile(scratch,t);const x0=Math.round(dx+t.x*dw/w),y0=Math.round(dy+t.y*dh/h),x1=Math.round(dx+(t.x+t.w)*dw/w),y1=Math.round(dy+(t.y+t.h)*dh/h);if(x1>x0&&y1>y0)target.drawImage(scratch,x0,y0,x1-x0,y1-y0);}}
  function updateDetails(){scheduled=0;if(!large()||!wrap.clientWidth||!wrap.clientHeight){clearDetails();return;}
@@ -14,7 +14,7 @@ export function createDocumentSurface({canvas,wrap,board,size,renderer,threshold
   const region={x:Math.max(0,(b.left-a.left)/a.width*size.width),y:Math.max(0,(b.top-a.top)/a.height*size.height),w:Math.min(size.width,b.width/a.width*size.width),h:Math.min(size.height,b.height/a.height*size.height)},tiles=viewportTiles(size.width,size.height,region,edge);
   if(tiles.length>maxVisible){clearDetails();return;}
   const needed=new Set(tiles.map(t=>t.x+','+t.y));for(const [k,c] of visible)if(!needed.has(k)){c.remove();c.width=c.height=1;visible.delete(k);}
-  for(const t of tiles){const key=t.x+','+t.y;let c=visible.get(key);if(!c){c=make();c.style.cssText='position:absolute;left:'+t.x/size.width*100+'%;top:'+t.y/size.height*100+'%;width:'+t.w/size.width*100+'%;height:'+t.h/size.height*100+'%;';details.append(c);visible.set(key,c);}if(c.dataset.generation!==String(generation)){paintTile(c,t);c.dataset.generation=String(generation);}}
+  for(const t of tiles){const key=t.x+','+t.y;let c=visible.get(key);if(!c){c=make();c.style.cssText='position:absolute;left:'+t.x/size.width*100+'%;top:'+t.y/size.height*100+'%;width:'+t.w/size.width*100+'%;height:'+t.h/size.height*100+'%;';details.append(c);visible.set(key,c);}if(c.dataset.generation!==String(generation)){paintTile(c,t);c.dataset.generation=String(generation);}}canvas.style.opacity=tiles.length?'0':'';
  }
  function schedule(){if(!scheduled)scheduled=requestAnimationFrame(updateDetails);}
  function render(layers){snapshot=layers.slice();generation++;renderer.beginComposition(snapshot);halo=renderer.guardBand(snapshot);if(!large()){resize(canvas,size.width,size.height);renderer.renderComposition(snapshot);clearDetails();details.hidden=true;return;}
