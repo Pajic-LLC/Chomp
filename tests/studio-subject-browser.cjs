@@ -7,6 +7,6 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('[data-tool="select"]').click();
  const button=page.locator('#s-select-subject');await expect(button).toBeEnabled();await button.click();
  await expect(page.locator('#s-status')).toContainText('Chomp local segmentation',{timeout:20000});await expect(page.locator('#s-selection-count')).toContainText('px selected');await expect(page.locator('#s-select-mask')).toBeEnabled();
- await page.locator('#s-select-mask').click();await expect(page.locator('#s-matte-preview')).toBeVisible();
+ await page.locator('#s-select-mask').click();await expect(page.locator('[data-matte-preview]')).toBeVisible();
  console.log('PASS Select Subject without native or neural model, editable selection and mask refinement');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
