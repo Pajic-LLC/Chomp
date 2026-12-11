@@ -1,4 +1,5 @@
-import {parseVectorPath,serializeVectorPath,vectorPathBounds} from './vector-path.js';
+import {parseVectorPath,serializeVectorPath} from './vector-path.js';
+import {styledPathParts,pathSubpaths} from './studio-path-parts.js';
 export const isVectorLayer=l=>['path','rect','ellipse','shape','text'].includes(l?.type);
 const near=(a,b,epsilon=.02)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=epsilon;
 const end=c=>c.values.slice(-2);
@@ -18,13 +19,15 @@ function sameStyle(a,b){return a.stroke.toLowerCase()===b.stroke.toLowerCase()&&
  * vector artwork must be grouped, never silently rasterized or restyled.
  * Disjoint paths remain separate subpaths in the compound path.
  */
-export function mergeVectorPaths(layers){
+export function mergeVectorPaths(layers,preserveStyles=false){
  if(layers.length<2)return null;
- const styles=layers.map(pathStyle),style=styles[0];
- if(!style||styles.some(s=>!s||!sameStyle(style,s))||style.strokeWidth>100)return null;
+ const parts=layers.flatMap(styledPathParts),styles=parts.map(pathStyle),style=styles[0];
+ if(!style||styles.some(s=>!s||s.strokeWidth>100)||!preserveStyles&&styles.some(s=>!sameStyle(style,s)))return null;
+ const mixed=styles.some(s=>!sameStyle(style,s)),pathStyles=[];
  const commands=[];
- for(const l of layers){
+ for(const [i,l] of parts.entries()){
   for(const c of parseVectorPath(l.d)){
+   if(c.type==='M')pathStyles.push({...styles[i]});
    const values=[];
    for(let i=0;i<c.values.length;i+=2)values.push(...world(l,c.values[i],c.values[i+1]));
    commands.push({type:c.type,values});
@@ -33,15 +36,15 @@ export function mergeVectorPaths(layers){
  // Bounds from control coordinates, not the previous layer rectangles.
  const pts=commands.flatMap(c=>Array.from({length:c.values.length/2},(_,i)=>c.values.slice(2*i,2*i+2)));
  if(!pts.length)return null;
- const pad=style.strokeWidth*Math.max(style.startCap?.includes('arrow')||style.endCap?.includes('arrow')?4:1,style.lineJoin==='miter'?style.miterLimit/2:1);
+ const pad=Math.max(...styles.map(s=>s.strokeWidth*Math.max(s.startCap?.includes('arrow')||s.endCap?.includes('arrow')?4:1,s.lineJoin==='miter'?s.miterLimit/2:1)));
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
  for(const [x,y] of pts){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
  const x=minX-pad,y=minY-pad,w=Math.max(1,maxX-minX+2*pad),h=Math.max(1,maxY-minY+2*pad);
  if(Math.abs(x)>32768||Math.abs(y)>32768||w>32768||h>32768)return null;
  const d=serializeVectorPath(commands.map(c=>({type:c.type,values:c.values.map((v,i)=>v-(i%2?y:x))})));
- if(d.length>500000)return null;
+ if(d.length>500000||pathStyles.length>600)return null;
  try{parseVectorPath(d);}catch{return null;}
- return {type:'path',name:'Merged vector paths',x,y,w,h,originalW:w,originalH:h,d,noFill:true,color:style.stroke,opacity:1,fillRule:'nonzero',...style};
+ return {type:'path',name:'Merged vector paths',x,y,w,h,originalW:w,originalH:h,d,noFill:true,color:style.stroke,opacity:1,fillRule:'nonzero',...style,...(mixed?{pathStyles}: {})};
 }
 function reverseOpen(path){
  let p=path[0].values;
