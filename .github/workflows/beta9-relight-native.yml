@@ -1,0 +1,26 @@
+name: Beta 9 native relighting inference
+on:
+  push:
+    branches: [beta-fixes/3.0.0-beta.9]
+    paths:
+      - electron/relight-model.cjs
+      - scripts/prepare-relight-model.mjs
+      - .github/workflows/beta9-relight-native.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beta9-relight-native
+  cancel-in-progress: true
+jobs:
+  local-depth:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/prepare-relight-model.mjs --verify
