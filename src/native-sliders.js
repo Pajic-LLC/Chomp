@@ -8,6 +8,9 @@ export function installNativeSliders(api,root=document.documentElement){
  function schedule(){if(busy){again=true;return;}if(!frame)frame=requestAnimationFrame(sync);}
  function identify(input){let id=ids.get(input);if(!id){id='slider-'+(++serial);ids.set(input,id);}byId.set(id,input);return id;}
  function descriptor(input){
+  // Editor range controls must not use AppKit’s nested mouse tracking loop.
+  // Chromium delivers input continuously while native glass panels remain active.
+  if(input.closest('.studio-workspace,.studio-canvas-edit-panel,.studio-adjustment-dialog,.studio-gradient-dialog,.studio-export-dialog'))return null;
   if(input.closest('[hidden],[inert]')||!input.getClientRects().length)return null;
   const r=input.getBoundingClientRect(),style=getComputedStyle(input);
   if(r.width<32||r.height<16||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||style.visibility!=='visible')return null;
