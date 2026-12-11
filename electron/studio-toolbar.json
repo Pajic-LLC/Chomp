@@ -31,7 +31,6 @@
     "tool:move",
     "tool:crop",
     "cmd:transform-layer",
-    "cmd:mesh-warp",
     "cmd:liquify",
     "tool:select",
     "tool:wand",
