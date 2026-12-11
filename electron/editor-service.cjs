@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {Worker}=require('node:worker_threads');
+const {MAX_PROJECT_BYTES,MAX_EXPORT_BYTES}=require('./image-limits.mjs');
 function readDocument(bytes,kind){if(kind==='eps')throw Error('Legacy EPS/PostScript is available in Chomp Convert. Export SVG there, then open it here.');if(!(bytes instanceof Uint8Array)||bytes.length>64*1024*1024)throw Error('Document exceeds import limits.');return new Promise((resolve,reject)=>{const worker=new Worker(path.join(__dirname,'chomp-pdf-worker.cjs'),{workerData:bytes,resourceLimits:{maxOldGenerationSizeMb:192}});let done=false;const finish=(error,pages)=>{if(done)return;done=true;clearTimeout(timer);worker.terminate().catch(()=>{});error?reject(error):resolve(pages);};const timer=setTimeout(()=>finish(Error('Document import timed out.')),20000);worker.once('message',m=>finish(m.error?Error(m.error):null,m.pages));worker.once('error',e=>finish(e));worker.once('exit',()=>finish(Error('Document worker exited unexpectedly.')));});}
 const {embedExportMetadata}=require('./editor-export-metadata.cjs');
 // Editor file and clipboard operations are independent of the conversion queue.
@@ -19,17 +20,17 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
   const recoveryRoot=()=>path.join(require('electron').app.getPath('userData'),'CXD Recovery');const {saveRecovery,removeRecovery}=require('./cxd-recovery.cjs');let recovering=false;
   handle('studio-autosave',async payload=>{if(recovering||operations.writes||isBusy())return false;recovering=true;try{return await saveRecovery(recoveryRoot(),payload);}finally{recovering=false;}});
   handle('studio-clear-autosave',async id=>{if(recovering)return false;await removeRecovery(recoveryRoot(),id);return true;});
-  handle('studio-open-recovery',async()=>{if(recovering||operations.writes||isBusy())throw Error('Finish the active operation first.');await fs.mkdir(recoveryRoot(),{recursive:true,mode:0o700});const pick=await dialog.showOpenDialog(getWindow(),{title:'Open a recovery copy',defaultPath:recoveryRoot(),properties:['openFile'],filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0],stat=await safeStat(file);if(!stat||stat.size>128*1024*1024)throw Error('Recovery document exceeds limits.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Recovery changed while reading.');return {name:path.basename(file),bytes:new Uint8Array(bytes)};});
+  handle('studio-open-recovery',async()=>{if(recovering||operations.writes||isBusy())throw Error('Finish the active operation first.');await fs.mkdir(recoveryRoot(),{recursive:true,mode:0o700});const pick=await dialog.showOpenDialog(getWindow(),{title:'Open a recovery copy',defaultPath:recoveryRoot(),properties:['openFile'],filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0],stat=await safeStat(file);if(!stat||stat.size>MAX_PROJECT_BYTES)throw Error('Recovery document exceeds limits.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Recovery changed while reading.');return {name:path.basename(file),bytes:new Uint8Array(bytes)};});
   const projectPaths=new Map(),crypto=require('node:crypto');
   const identity=s=>({size:s.size,mtimeMs:s.mtimeMs,ino:s.ino,dev:s.dev});
   const same=(a,b)=>a&&b&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ino===b.ino&&a.dev===b.dev;
   async function safeStat(file){try{const s=await fs.lstat(file);if(!s.isFile()||s.isSymbolicLink())throw Error('Project destination is not a regular file.');return identity(s);}catch(e){if(e.code==='ENOENT')return null;throw e;}}
   function grant(file,stat){const token=crypto.randomUUID();projectPaths.set(token,{file,stat});while(projectPaths.size>128)projectPaths.delete(projectPaths.keys().next().value);return token;}
-  handle('studio-open-project',async()=>{if(isBusy()||operations.writes)throw Error('Finish the current operation first.');const pick=await dialog.showOpenDialog(getWindow(),{title:'Open project',properties:process.platform==='darwin'?['openFile','openDirectory']:['openFile'],filters:[{name:'Supported project documents',extensions:process.platform==='darwin'?['cxd','chomp','pxd']:['cxd','chomp']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0];if(process.platform==='darwin'&&path.extname(file).toLowerCase()==='.pxd')return openPxdPreview(file);const stat=await safeStat(file);if(!stat||stat.size>128*1024*1024)throw Error('Project exceeds size limit.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Project changed while opening.');return {name:path.basename(file),bytes:new Uint8Array(bytes),token:path.extname(file).toLowerCase()==='.cxd'?grant(file,stat):null};});
+  handle('studio-open-project',async()=>{if(isBusy()||operations.writes)throw Error('Finish the current operation first.');const pick=await dialog.showOpenDialog(getWindow(),{title:'Open project',properties:process.platform==='darwin'?['openFile','openDirectory']:['openFile'],filters:[{name:'Supported project documents',extensions:process.platform==='darwin'?['cxd','chomp','pxd']:['cxd','chomp']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0];if(process.platform==='darwin'&&path.extname(file).toLowerCase()==='.pxd')return openPxdPreview(file);const stat=await safeStat(file);if(!stat||stat.size>MAX_PROJECT_BYTES)throw Error('Project exceeds size limit.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Project changed while opening.');return {name:path.basename(file),bytes:new Uint8Array(bytes),token:path.extname(file).toLowerCase()==='.cxd'?grant(file,stat):null};});
   handle('studio-save-project',async payload=>{
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
     const bytes=payload instanceof Uint8Array?payload:payload?.bytes;
-    if(!(bytes instanceof Uint8Array)||bytes.length>128*1024*1024||bytes.length<20)throw Error('Invalid project.');
+    if(!(bytes instanceof Uint8Array)||bytes.length>MAX_PROJECT_BYTES||bytes.length<20)throw Error('Invalid project.');
     const {unpackCxd}=await import('./cxd-envelope.mjs');unpackCxd(bytes);
     operations.writes++;
     let temp;
@@ -50,7 +51,7 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
   });
   handle('studio-save',async ({format,bytes,metadata}={})=>{
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
-    if(!(bytes instanceof Uint8Array)||bytes.length<8||bytes.length>128*1024*1024)throw Error('Invalid artwork export.');
+    if(!(bytes instanceof Uint8Array)||bytes.length<8||bytes.length>MAX_EXPORT_BYTES)throw Error('Invalid artwork export.');
     const b=Buffer.from(bytes),{exportFormats,validExport}=await import('./export-formats.mjs');
     if(!validExport(format,b))throw Error('Artwork does not match a supported export format.');
     const entry=exportFormats[format];if(metadata&&Object.keys(metadata).length&&!entry.metadata)throw Error('Metadata embedding is not supported for this format.');
