@@ -7,6 +7,10 @@
         "New Project…"
       ],
       [
+        "new-from-clipboard",
+        "New from Clipboard"
+      ],
+      [
         "open",
         "Open Image…"
       ],
@@ -134,6 +138,10 @@
   {
     "label": "Layer",
     "items": [
+      [
+        "new-empty-layer",
+        "New Empty Layer"
+      ],
       [
         "rename-layer",
         "Rename Layer…",
