@@ -40,3 +40,4 @@ jobs:
           node tests/studio-panel-motion-browser.cjs
           node tests/studio-color-picker-browser.cjs
           node tests/studio-toolbar-orientation-browser.cjs
+          node tests/studio-toolbar-settings-browser.cjs
