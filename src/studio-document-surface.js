@@ -18,10 +18,11 @@ export function createDocumentSurface({canvas,wrap,board,size,renderer,threshold
  }
  function schedule(){if(!scheduled)scheduled=requestAnimationFrame(updateDetails);}
  function render(layers){snapshot=layers.slice();generation++;renderer.beginComposition(snapshot);halo=renderer.guardBand(snapshot);if(!large()){resize(canvas,size.width,size.height);renderer.renderComposition(snapshot);clearDetails();details.hidden=true;return;}
-  details.hidden=false;const {width,height}=displaySize(size.width,size.height),ctx=resize(canvas,width,height);ctx.clearRect(0,0,width,height);copyTo(ctx,0,0,width,height);updateDetails();
+  details.hidden=false;const {width,height}=displaySize(size.width,size.height),ctx=resize(canvas,width,height);ctx.clearRect(0,0,width,height);if(!renderer.renderOverview(snapshot,ctx,width,height))copyTo(ctx,0,0,width,height);updateDetails();
  }
  function getImageData(x,y,w,h){if(!large())return canvas.getContext('2d').getImageData(x,y,w,h);if(x<0||y<0||x+w>size.width||y+h>size.height)throw Error('Requested sample outside document.');paintTile(scratch,{x,y,w,h});return scratch.getContext('2d').getImageData(0,0,w,h);}
  function bounds(){let l=size.width,t=size.height,r=-1,b=-1;for(const tile of tileRegions(size.width,size.height,edge,0)){const data=getImageData(tile.x,tile.y,tile.w,tile.h).data;for(let y=0;y<tile.h;y++)for(let x=0;x<tile.w;x++)if(data[(y*tile.w+x)*4+3]){l=Math.min(l,tile.x+x);t=Math.min(t,tile.y+y);r=Math.max(r,tile.x+x);b=Math.max(b,tile.y+y);}}return r<l?null:{x:l,y:t,width:r-l+1,height:b-t+1};}
  function materialize(){if(!large())return canvas;const c=make();c.width=size.width;c.height=size.height;copyTo(c.getContext('2d'));return c;}
- board.addEventListener('scroll',schedule,{passive:true});return {render,schedule,copyTo,getImageData,bounds,materialize,large,release(){clearDetails();scratch.width=scratch.height=1;snapshot=[];}};
+ async function withMaterialized(fn){const c=materialize();try{return await fn(c);}finally{if(c!==canvas)c.width=c.height=1;}}
+ board.addEventListener('scroll',schedule,{passive:true});return {render,schedule,copyTo,getImageData,bounds,materialize,withMaterialized,large,release(){if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;clearDetails();scratch.width=scratch.height=1;snapshot=[];}};
 }
