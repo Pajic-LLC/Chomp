@@ -1,6 +1,7 @@
 {
   "shared": [
     "getBrandIcon",
+    "getAuthorizationStatus",
     "getUpdateState",
     "checkForUpdates",
     "downloadUpdate",
