@@ -36,13 +36,14 @@ export function presetMesh(n,kind,amount,rows=n){const a=clamp(amount,-100,100)/
 
 // Shared world-space geometry for pivots, grouped transform frames and
 // selection-only transformations. Rotation and flip are part of each frame.
-export function frameWorld(f,p){const a=(f.rotation||0)*Math.PI/180,x=(p[0]-.5)*f.w*(f.flipX?-1:1),y=(p[1]-.5)*f.h*(f.flipY?-1:1);return [f.x+f.w/2+x*Math.cos(a)-y*Math.sin(a),f.y+f.h/2+x*Math.sin(a)+y*Math.cos(a)];}
-export function frameLocal(f,p){const a=-(f.rotation||0)*Math.PI/180,x=p[0]-f.x-f.w/2,y=p[1]-f.y-f.h/2;return [.5+(x*Math.cos(a)-y*Math.sin(a))*(f.flipX?-1:1)/f.w,.5+(x*Math.sin(a)+y*Math.cos(a))*(f.flipY?-1:1)/f.h];}
+export const validAffine=a=>Array.isArray(a)&&a.length===4&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1000)&&Math.abs(a[0]*a[3]-a[1]*a[2])>1e-8;
+export function frameWorld(f,p){const a=(f.rotation||0)*Math.PI/180,x=(p[0]-.5)*f.w*(f.flipX?-1:1),y=(p[1]-.5)*f.h*(f.flipY?-1:1);const u=x*Math.cos(a)-y*Math.sin(a),v=x*Math.sin(a)+y*Math.cos(a),m=f.affine||[1,0,0,1];return [f.x+f.w/2+m[0]*u+m[2]*v,f.y+f.h/2+m[1]*u+m[3]*v];}
+export function frameLocal(f,p){const a=-(f.rotation||0)*Math.PI/180,dx=p[0]-f.x-f.w/2,dy=p[1]-f.y-f.h/2,m=f.affine||[1,0,0,1],det=m[0]*m[3]-m[1]*m[2],x=(m[3]*dx-m[2]*dy)/det,y=(-m[1]*dx+m[0]*dy)/det;return [.5+(x*Math.cos(a)-y*Math.sin(a))*(f.flipX?-1:1)/f.w,.5+(x*Math.sin(a)+y*Math.cos(a))*(f.flipY?-1:1)/f.h];}
 export function holdPivot(before,after,pivot){const a=frameWorld(before,pivot),b=frameWorld(after,pivot);return {...after,x:after.x+a[0]-b[0],y:after.y+a[1]-b[1]};}
 export function layerFrame(layers){let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;for(const l of layers)for(const p of [[0,0],[1,0],[1,1],[0,1]]){const [a,b]=frameWorld(l,p);x=Math.min(x,a);y=Math.min(y,b);right=Math.max(right,a);bottom=Math.max(bottom,b);}return {x,y,w:Math.max(.001,right-x),h:Math.max(.001,bottom-y),rotation:0};}
 // Uniform scale, translation, rotation and reflection are representable by
 // every layer type without introducing an unrepresentable shear.
-export function transformLayerSet(layers,from,to){const sx=to.w/from.w,sy=to.h/from.h;if(Math.abs(sx-sy)>1e-6*Math.max(sx,sy))return null;
+export function transformLayerSet(layers,from,to){const sx=to.w/from.w,sy=to.h/from.h;if(Math.abs(sx-sy)>1e-6*Math.max(sx,sy)||layers.some(l=>l.affine)||from.affine||to.affine){const map=p=>frameWorld(to,frameLocal(from,p)),o=map([0,0]),a=map([1,0]),b=map([0,1]),g=[a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1]];const next=layers.map(l=>{const n=structuredClone(l),c=map([l.x+l.w/2,l.y+l.h/2]),m=l.affine||[1,0,0,1];n.x=c[0]-l.w/2;n.y=c[1]-l.h/2;n.affine=[g[0]*m[0]+g[2]*m[1],g[1]*m[0]+g[3]*m[1],g[0]*m[2]+g[2]*m[3],g[1]*m[2]+g[3]*m[3]];return n;});return next.every(l=>validAffine(l.affine))?next:null;}
  const flipX=!!from.flipX!==!!to.flipX,flipY=!!from.flipY!==!!to.flipY,rot=(to.rotation||0)-(from.rotation||0);
  return layers.map(l=>{const n=structuredClone(l),center=frameWorld(to,frameLocal(from,[l.x+l.w/2,l.y+l.h/2]));n.w=l.w*sx;n.h=l.h*sx;n.x=center[0]-n.w/2;n.y=center[1]-n.h/2;n.rotation=(flipX!==flipY?-(l.rotation||0):(l.rotation||0))+rot;n.flipX=!!l.flipX!==flipX;n.flipY=!!l.flipY!==flipY;if(l.type==='text'){n.size=l.size*sx;if(l.runs)n.runs=l.runs.map(r=>({...r,size:r.size*sx}));}else if(['rect','ellipse','shape'].includes(l.type)){if(l.strokeWidth!==undefined)n.strokeWidth=l.strokeWidth*sx;if(l.radius!==undefined)n.radius=l.radius*sx;}return n;});
 }
