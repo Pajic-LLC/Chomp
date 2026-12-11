@@ -343,7 +343,7 @@
 .studio-mac-layout .studio-panel-grip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:16px;width:18px;height:22px;padding:0!important;border:0!important;border-radius:6px;background:transparent!important;color:var(--muted);font-size:17px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-app-region:no-drag;app-region:no-drag}
 .studio-mac-layout .studio-panel-grip:hover,.studio-mac-layout .studio-panel-grip:focus-visible{background:var(--soft)!important;color:var(--ink)}
 .studio-mac-layout.studio-panel-moving .studio-panel-grip{cursor:grabbing}
-.studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools)[data-studio-panel-custom]{align-self:start;max-height:calc(72% - var(--studio-dock-height,36px));min-height:0;margin-bottom:0;z-index:7}
+.studio-workspace.studio-mac-layout .studio-body>:is(.studio-layers-panel,.studio-inspector,.studio-tools)[data-studio-panel-custom]{align-self:start;height:var(--studio-panel-positioned-height,auto);max-height:calc(100% - var(--studio-dock-height,36px) - 20px);min-height:0;margin-bottom:0;z-index:7}
 .studio-workspace.studio-mac-layout .studio-body>.studio-tools>.studio-panel-grip{align-self:center}
 .studio-workspace.studio-mac-layout .studio-header:has([data-studio-panel-custom]){z-index:9;overflow:visible}
 .studio-workspace.studio-mac-layout .studio-header [data-studio-panel-custom]{position:relative;z-index:1}
@@ -420,3 +420,10 @@
 .studio-workspace.studio-focus:not(.studio-context-edit) .studio-body>.studio-inspector{display:none!important}
 
 .studio-workspace .studio-inspector[hidden]{display:none!important}
+
+/* Drag one composed surface, not animated child controls or separate overlays. */
+.studio-workspace.studio-panel-moving [data-studio-panel-dragging]{will-change:translate;transition:none!important;animation:none!important;z-index:10}
+.studio-workspace.studio-panel-moving [data-studio-panel-dragging] *{transition:none!important;animation:none!important}
+.studio-workspace [data-panel-drag-surface]:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+.studio-workspace [data-panel-drag-surface]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.studio-workspace.studio-panel-moving [data-panel-drag-surface]:focus{outline:none!important;box-shadow:none!important}

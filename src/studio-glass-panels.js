@@ -11,12 +11,12 @@ export function cutoutPath(bounds,panels){const w=round(bounds.width),h=round(bo
 export function mountGlassPanels({api,workspace,canvas,board,header}) {
  if(!api?.setGlassPanels||!/Mac/.test(navigator.platform))return {layout(){},artwork(){}};
  const root=document.documentElement,preview=document.createElement('canvas'),elements=[...selectors.map(s=>workspace.querySelector(s)),document.getElementById('app-sidebar')].filter(Boolean);
- let scheduled=0,inflight=false,again=false,revision=0,sentRevision=-1,lastImage=0,imageTimer=0,lastGeometry='',native=false,lastMaterial='',fallbackUntil=0,settleTimer=0,lastAperture='';
+ let scheduled=0,inflight=false,again=false,revision=0,sentRevision=-1,lastImage=0,imageTimer=0,lastGeometry='',native=false,lastMaterial='',fallbackUntil=0,settleTimer=0,lastAperture='',motion=false,motionEpoch=0,motionTimer=0;
  const settings=()=>document.querySelector('.mac-settings-overlay[open]');
  const sidebar=()=>settings()?.querySelector('.preferences-nav');
  const start=()=>workspace.classList.contains('studio-starting')?workspace.querySelector('.studio-start-view'):null;
  const modeElements=()=>settings()?[sidebar()].filter(Boolean):elements;
- const enabled=()=>root.dataset.platform==='darwin'&&root.dataset.glass==='native'&&!workspace.hidden&&(!!settings()||!start()&&!workspace.classList.contains('studio-canvas-only'))&&(!document.querySelector('dialog[open]:not(.studio-canvas-edit-panel)')||!!settings())&&!matchMedia('(prefers-reduced-transparency: reduce)').matches;
+ const enabled=()=>!motion&&root.dataset.platform==='darwin'&&root.dataset.glass==='native'&&!workspace.hidden&&(!!settings()||!start()&&!workspace.classList.contains('studio-canvas-only'))&&(!document.querySelector('dialog[open]:not(.studio-canvas-edit-panel)')||!!settings())&&!matchMedia('(prefers-reduced-transparency: reduce)').matches;
  function clearVisual(){lastAperture='';workspace.querySelector('.studio-start-view')?.style.removeProperty('--native-start-clip');workspace.removeAttribute('data-native-panels');for(const el of elements)el.removeAttribute('data-native-glass-panel');board.style.removeProperty('--native-board-clip');header.style.removeProperty('--native-header-clip');const modal=document.querySelector('.mac-settings-overlay');modal?.querySelector('.preferences-nav')?.removeAttribute('data-native-glass-panel');modal?.removeAttribute('data-native-settings-glass');modal?.style.removeProperty('--native-settings-backdrop-clip');modal?.style.removeProperty('--native-settings-surface-clip');for(const el of elements)el.style.removeProperty('--native-settings-panel-clip');}
  function schedule(){if(inflight){again=true;return;}if(!scheduled)scheduled=requestAnimationFrame(sync);}
  function artwork(){revision++;schedule();}
@@ -25,7 +25,7 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
    // glaring white raster. The visible artwork still has the real checker.
    c.fillStyle=checker==='dark'?'#30353b':checker==='light'?'#ffffff':dark?'#3c3c44':'#e6e6eb';c.fillRect(0,0,preview.width,preview.height);c.drawImage(canvas,0,0,preview.width,preview.height);return preview.toDataURL('image/png');}
 
- async function sync(){scheduled=0;if(inflight){again=true;return;}inflight=true;try{
+ async function sync(){scheduled=0;if(inflight){again=true;return;}inflight=true;const ticket=motionEpoch;try{
    if(!enabled()||(!start()&&(!visible(board)||!visible(canvas)))){clearVisual();if(native||lastGeometry){await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;}return;}
    const active=modeElements().filter(visible),panels=active.map(el=>{const r=rect(el);return {...r,radius:Math.min(40,r.width/2,r.height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),squareRight:el===sidebar()&&!!settings()?.classList.contains('mac-settings-split')};});
    if(!panels.length){clearVisual();if(native)await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
@@ -45,7 +45,7 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
    const payload=sendImage?{...geometry,png:makeImage()}:geometry,ok=await api.setGlassPanels(payload);
    if(!ok){clearVisual();await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;fallbackUntil=performance.now()+180;return;}
    native=true;lastGeometry=key;if(sendImage){sentRevision=sending;lastImage=now;}
-   if(!enabled()){clearVisual();await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
+   if(ticket!==motionEpoch||!enabled()){clearVisual();await api.setGlassPanels(null);native=false;lastGeometry='';sentRevision=-1;return;}
    // Commit apertures against the acknowledged native frames, never clear them
    // merely because the canvas scrolled during the request. Coalesce newer geometry.
    const current=modeElements().filter(visible),sameMode=current.length===active.length&&active.every((el,i)=>el===current[i]);
@@ -54,6 +54,10 @@ export function mountGlassPanels({api,workspace,canvas,board,header}) {
    const aperture=JSON.stringify([bounds,headerBounds,panels,!!settings()]);if(aperture===lastAperture&&workspace.dataset.nativePanels==='true')return;lastAperture=aperture;
    board.style.setProperty('--native-board-clip',cutoutPath(bounds,panels));header.style.setProperty('--native-header-clip',cutoutPath(headerBounds,panels));for(const el of elements)el.toggleAttribute('data-native-glass-panel',active.includes(el));const modal=settings();if(modal&&active.includes(sidebar())){if(start())start().style.setProperty('--native-start-clip',cutoutPath(rect(start()),panels));modal.style.setProperty('--native-settings-backdrop-clip',cutoutPath({x:0,y:0,width:innerWidth,height:innerHeight},panels));if(!modal.classList.contains('mac-settings-split'))modal.style.setProperty('--native-settings-surface-clip',cutoutPath(rect(modal),panels));for(const el of elements)el.style.setProperty('--native-settings-panel-clip',cutoutPath(rect(el),panels));sidebar().setAttribute('data-native-glass-panel','true');modal.setAttribute('data-native-settings-glass','true');}workspace.dataset.nativePanels='true';
  }catch{clearVisual();try{await api.setGlassPanels(null);}catch{}native=false;lastGeometry='';sentRevision=-1;}finally{inflight=false;if(again){again=false;schedule();}}}
+ // In motion the DOM surface and all its descendants must share one frame.
+ // Clear apertures immediately, never accept a native frame from an old drag.
+ workspace.addEventListener('chomp-panel-motion-start',()=>{clearTimeout(motionTimer);motion=true;motionEpoch++;clearVisual();schedule();});
+ workspace.addEventListener('chomp-panel-motion-end',()=>{clearTimeout(motionTimer);motionTimer=setTimeout(()=>{motion=false;motionEpoch++;schedule();},100);});
  const observer=new ResizeObserver(schedule);for(const el of [workspace,board,header,canvas,...elements])observer.observe(el);
  const mutation=new MutationObserver(schedule);mutation.observe(root,{attributes:true,attributeFilter:['data-glass','data-theme','data-platform','data-sidebar','data-active-workspace']});mutation.observe(workspace,{attributes:true,attributeFilter:['class','hidden','data-checker']});for(const el of elements)mutation.observe(el,{attributes:true,attributeFilter:['hidden','class']});const dialogs=new MutationObserver(records=>{if(records.some(r=>r.target instanceof HTMLDialogElement)){const nav=sidebar();if(nav)observer.observe(nav);schedule();}});dialogs.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  board.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change',schedule);schedule();return {layout:schedule,artwork};

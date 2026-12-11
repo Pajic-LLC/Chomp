@@ -28,6 +28,10 @@ export function controlKind(el){
  if(textTypes.has(el.type))return el.type==='search'?'search':el.type==='number'?'number':'text';
  return null;
 }
+// AppKit overlays have independent frame acknowledgements. The editor's moving
+// workspace must use one Chromium composition tree, just like its range inputs.
+// Native menus, dialogs outside the workspace and settings remain supported.
+export function usesNativeControlMirror(el){return !el.closest?.('.studio-workspace,.studio-canvas-edit-panel,.studio-adjustment-dialog,.studio-gradient-dialog,.studio-export-dialog');}
 export function installNativeControls(api,root=document.documentElement){
  if(root.dataset.platform!=='darwin'||!api?.setNativeControls)return;
  let serial=0,frame=0,busy=false,again=false,last='',editing=null,initial='',epoch=0;
@@ -37,7 +41,7 @@ export function installNativeControls(api,root=document.documentElement){
  function id(el,kind){let record=ids.get(el);if(!record||record.kind!==kind){record={id:'control-'+(++serial),kind};ids.set(el,record);}nodes.set(record.id,{el,kind});return record.id;}
  function clear(){for(const el of painted)el.removeAttribute('data-native-control');painted.clear();last='';}
  function geometry(el){
-  if(!el.isConnected||el.closest('[hidden],[inert]')||!el.getClientRects().length)return null;
+  if(!usesNativeControlMirror(el)||!el.isConnected||el.closest('[hidden],[inert]')||!el.getClientRects().length)return null;
   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
   if(r.width<10||r.height<10||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||s.visibility!=='visible'||s.opacity==='0'&&!el.hasAttribute('data-native-control'))return null;
   const hit=(x,y)=>{const t=document.elementFromPoint(x,y);return t===el||el.contains(t);};
@@ -76,12 +80,12 @@ export function installNativeControls(api,root=document.documentElement){
   try{
    if(!eligible()){if(last||painted.size)await api.setNativeControls(null);clear();return;}
    const descriptors=[],grouped=new Set();
-   for(const group of root.querySelectorAll(groups)){
+   for(const group of root.querySelectorAll(groups)){if(!usesNativeControlMirror(group))continue;
     const buttons=[...group.querySelectorAll(':scope > button')].filter(b=>!b.hidden);
     if(buttons.length<2||buttons.some(b=>b.querySelector('svg')||!b.textContent.trim())||buttons.filter(b=>b.getAttribute('aria-pressed')==='true').length!==1)continue;
     const d=describe(group,'segments',buttons);if(d){descriptors.push(d);nodes.get(d.id).buttons=buttons;buttons.forEach(b=>grouped.add(b));}
    }
-   for(const el of root.querySelectorAll(selector)){if(grouped.has(el))continue;const kind=controlKind(el);if(!kind)continue;const d=describe(el,kind);if(d)descriptors.push(d);if(descriptors.length>=200)break;}
+   for(const el of root.querySelectorAll(selector)){if(grouped.has(el)||!usesNativeControlMirror(el))continue;const kind=controlKind(el);if(!kind)continue;const d=describe(el,kind);if(d)descriptors.push(d);if(descriptors.length>=200)break;}
    for(const [key,n] of nodes)if(!n.el.isConnected)nodes.delete(key);
    const payload={dark:root.dataset.theme==='dark',controls:descriptors},key=JSON.stringify(payload);if(key===last)return;
    const accepted=await api.setNativeControls(payload);if(!Array.isArray(accepted)||(!accepted.length&&descriptors.length))await api.setNativeControls(null);
@@ -93,7 +97,7 @@ export function installNativeControls(api,root=document.documentElement){
  }
  const emit=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
  api.onNativeControlAction?.(({id,value,phase})=>{
-  const item=nodes.get(id);if(!item||!item.el.isConnected||item.el.disabled)return;
+  const item=nodes.get(id);if(!item||!usesNativeControlMirror(item.el)||!item.el.isConnected||item.el.disabled)return;
   const {el,kind}=item;
   if(['text','number','search','multiline'].includes(kind)){
    if(phase==='begin'){editing=id;initial=el.value;return;}

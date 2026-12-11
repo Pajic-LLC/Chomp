@@ -272,3 +272,6 @@
 @media(prefers-reduced-transparency:reduce){
  :root[data-product=editor][data-platform=darwin] .mac-settings-overlay,:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .preferences-nav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+:root[data-product=editor][data-platform=darwin] .studio-workspace [data-panel-drag-surface]{-webkit-user-select:none;user-select:none}
+:root[data-product=editor][data-platform=darwin] .studio-workspace [data-panel-drag-surface]:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
