@@ -1,3 +1,4 @@
+import {treeFromLayers,compositeNodes,hasIsolatedGroups} from './studio-groups.js';
 import {tileRegions,createSurfaceCache,createImageTileSampler} from './studio-tile-render.js';
 import {effectSurfaceSize} from './studio-effect-bounds.js';
 import {layerGradient} from './studio-gradient.js';
@@ -61,7 +62,9 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     }ctx.restore();
   }
 
+  function renderGrouped(nodes,target,view){const {w,h}=view;target.clearRect(0,0,w,h);const entries=compositeNodes(nodes);let base=null,part=null;const scratch=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};const draw=(node,c,override=null)=>{if(node.layer){paint(node.layer,c,override,view);return;}const surface=scratch();renderGrouped(node.children,surface.getContext('2d'),view);c.save();c.globalAlpha=node.group.opacity??1;c.globalCompositeOperation=override||(node.group.blend==='pass-through'?'source-over':node.group.blend||'source-over');c.drawImage(surface,0,0);c.restore();surface.width=surface.height=1;};try{for(const node of entries){const l=node.layer;if(l?.hidden)continue;if(l?.clipToBelow){if(!base)continue;part??=scratch();const pc=part.getContext('2d');pc.clearRect(0,0,w,h);draw(node,pc,'source-over');pc.globalCompositeOperation='destination-in';pc.drawImage(base,0,0);pc.globalCompositeOperation='source-over';target.save();target.globalCompositeOperation=l.blend||'source-over';target.drawImage(part,0,0);target.restore();}else{draw(node,target);if(entries.some(n=>n.layer?.clipToBelow)){base??=scratch();const bc=base.getContext('2d');if(!l?.clipJoinPrevious)bc.clearRect(0,0,w,h);draw(node,bc,'source-over');}}}}finally{for(const c of [base,part])if(c)c.width=c.height=1;}}
   function renderRegion(layers,target,view){
+    if(hasIsolatedGroups(layers)){renderGrouped(treeFromLayers(layers),target,view);return;}
     const {w,h}=view;target.clearRect(0,0,w,h);
     if(!layers.some(l=>l.clipToBelow)){layers.forEach(layer=>paint(layer,target,null,view));return;}
     for(const c of [clipBase,clipLayer])if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
@@ -71,7 +74,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
   }
   function guardBand(layers){let halo=96;for(const l of layers){if(l.hidden)continue;const m=l.affine||[1,0,0,1],stretch=Math.max(1,Math.hypot(m[0],m[1])+Math.hypot(m[2],m[3]));for(const mask of l.mask||[]){if(mask.circular)halo=Math.max(halo,Math.ceil(mask.size*Math.max(l.w,l.h)*(1-(mask.hardness??100)/100)/2*stretch)+4);}if(l.type==='brush')halo=Math.max(halo,Math.ceil(l.size*(1-(l.hardness??100)/100)/2*Math.max(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h))*stretch)+4);if(l.adjust?.blur)halo=Math.max(halo,Math.ceil(l.adjust.blur*4*stretch)+4);}return halo;}
   function beginComposition(layers){if(fullWarpCache&&!layers.includes(fullWarpCache.layer))fullWarpCache=null;}
-  function renderOverview(layers,target,width,height){if(layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle?.outline||l.layerStyle?.shadow||l.adjust?.blur||l.type==='brush'&&(l.hardness??100)<100)))return false;const size=getDocumentSize();target.clearRect(0,0,width,height);target.save();try{target.scale(width/size.width,height/size.height);for(const l of layers)paint(l,target,null,{x:0,y:0,w:size.width,h:size.height});}finally{target.restore();}return true;}
+  function renderOverview(layers,target,width,height){if(hasIsolatedGroups(layers)||layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle?.outline||l.layerStyle?.shadow||l.adjust?.blur||l.type==='brush'&&(l.hardness??100)<100)))return false;const size=getDocumentSize();target.clearRect(0,0,width,height);target.save();try{target.scale(width/size.width,height/size.height);for(const l of layers)paint(l,target,null,{x:0,y:0,w:size.width,h:size.height});}finally{target.restore();}return true;}
   function renderTile(layers,target,box,halo=guardBand(layers)){
     const {width:w,height:h}=getDocumentSize(),{x,y,w:tw,h:th}=box;
     const left=Math.max(0,x-halo),top=Math.max(0,y-halo),right=Math.min(w,x+tw+halo),bottom=Math.min(h,y+th+halo),region={x:left,y:top,w:right-left,h:bottom-top};
@@ -79,7 +82,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     renderRegion(layers,tileCanvas.getContext('2d'),region);
     target.clearRect(0,0,tw,th);target.drawImage(tileCanvas,x-left,y-top,tw,th,0,0,tw,th);
   }
-  function renderCompositionCore(layers){beginComposition(layers);const {width:w,height:h}=getDocumentSize(),complex=layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle&&(l.layerStyle.outline||l.layerStyle.shadow)));
+  function renderCompositionCore(layers){beginComposition(layers);const {width:w,height:h}=getDocumentSize(),complex=hasIsolatedGroups(layers)||layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle&&(l.layerStyle.outline||l.layerStyle.shadow)));
     if(w*h<=tileThreshold||!complex){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
     const halo=guardBand(layers);if(halo>512){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
     ctx.clearRect(0,0,w,h);

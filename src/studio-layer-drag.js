@@ -5,7 +5,7 @@ export function reorderVisibleLayers(layers,orderedIndices){
  if(new Set(slots).size!==slots.length||slots.some(i=>!Number.isInteger(i)||i<0||i>=layers.length))return null;
  const result=layers.slice();slots.forEach((slot,i)=>{result[slot]=layers[orderedIndices[i]];});return result;
 }
-export function mountLayerDrag(list,{canStart,onCommit,onPreview,onCancel}){
+export function mountLayerDrag(list,{canStart,onCommit,onPreview,onCancel,enabled=()=>true}){
  let drag=null,frame=0,suppress=false;const animations=new Map();
  const rows=()=>[...list.children].filter(el=>el.classList.contains('studio-layer-row'));
  const cancelAnimation=el=>{animations.get(el)?.cancel();animations.delete(el);};
@@ -35,8 +35,8 @@ export function mountLayerDrag(list,{canStart,onCommit,onPreview,onCancel}){
   if(commit&&changed){const scroll=list.scrollTop;onCommit(order,Number(d.row.dataset.layerIndex));list.scrollTop=scroll;}
   else{for(const r of d.original)if(r.isConnected)list.append(r);if(!commit)list.scrollTop=d.scroll;onCancel?.();}
  }
- list.addEventListener('dragstart',e=>{if(e.target.closest('.studio-layer-row'))e.preventDefault();});
- list.addEventListener('pointerdown',e=>{suppress=false;if(drag||e.button!==0||e.isPrimary===false||e.shiftKey||e.metaKey||e.ctrlKey)return;const row=e.target.closest('.studio-layer-row');if(!row||rows().length<2||list.inert)return;drag={id:e.pointerId,row,y:e.clientY,start:e.clientY,grab:e.clientY-row.getBoundingClientRect().top,active:false};});
+ list.addEventListener('dragstart',e=>{if(enabled()&&e.target.closest('.studio-layer-row'))e.preventDefault();});
+ list.addEventListener('pointerdown',e=>{suppress=false;if(!enabled()||drag||e.button!==0||e.isPrimary===false||e.shiftKey||e.metaKey||e.ctrlKey)return;const row=e.target.closest('.studio-layer-row');if(!row||rows().length<2||list.inert)return;drag={id:e.pointerId,row,y:e.clientY,start:e.clientY,grab:e.clientY-row.getBoundingClientRect().top,active:false};});
  window.addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!==d.id)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){finish(false);return;}d.y=e.clientY;if(!d.active){if(Math.abs(d.y-d.start)<5)return;if(!canStart()||!d.row.isConnected||list.inert){drag=null;return;}for(const r of rows())cancelAnimation(r);d.original=rows();d.scroll=list.scrollTop;d.active=true;list.classList.add('is-layer-reordering');d.row.classList.add('layer-dragging');try{list.setPointerCapture(d.id);}catch{finish(false);return;}frame=requestAnimationFrame(tick);}e.preventDefault();arrange();},{passive:false});
  window.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)finish(true);});
  window.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)finish(false);});
