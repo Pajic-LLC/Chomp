@@ -35,6 +35,7 @@ jobs:
           node tests/studio-file-clipboard-browser.cjs
           node tests/studio-color-adjustments-layout-browser.cjs
           node tests/studio-relight-browser.cjs
+          node tests/studio-subject-browser.cjs
           node tests/studio-ui-selection-browser.cjs
           node tests/studio-tool-panels-browser.cjs
           node tests/studio-preview-picker-browser.cjs
