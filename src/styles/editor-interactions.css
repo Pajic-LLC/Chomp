@@ -102,3 +102,12 @@
    composites over the single document-wide checker, not another checker. */
 .studio-workspace .studio-canvas-wrap>.studio-document-tiles,.studio-workspace .studio-canvas-wrap>.studio-document-tiles>canvas{background:transparent!important;box-shadow:none!important;border:0!important;outline:0!important;border-radius:0!important;filter:none!important}
 .studio-workspace .studio-canvas-wrap>canvas{box-shadow:none!important}
+
+/* Direct Reshape controls: exact numeric diameter next to the slider. */
+.studio-context-options .studio-liquify-bar .liquify-diameter{display:grid;grid-template-columns:auto minmax(40px,1fr) 52px auto;align-items:center;gap:5px}
+.studio-context-options .liquify-diameter input[type=range]{width:100%;min-width:0}
+.studio-context-options .liquify-diameter input[type=number]{width:52px;min-width:0;padding:4px 6px;text-align:right;font-variant-numeric:tabular-nums}
+.studio-context-options .liquify-diameter>span{color:var(--muted)}
+.studio-liquify-ring.studio-fine-ring::after{width:9px;height:1px;border:0;background:white;border-radius:0;box-shadow:0 0 1px #141414}
+.studio-liquify-ring.studio-fine-ring::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:9px;width:1px;background:white;box-shadow:0 0 1px #141414}
+.studio-context-options :is(.studio-liquify-bar,.studio-warp-bar) [data-apply]{border-radius:999px}
