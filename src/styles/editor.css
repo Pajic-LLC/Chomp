@@ -427,3 +427,10 @@
 .studio-workspace [data-panel-drag-surface]:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
 .studio-workspace [data-panel-drag-surface]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .studio-workspace.studio-panel-moving [data-panel-drag-surface]:focus{outline:none!important;box-shadow:none!important}
+
+/* One compositor surface for the exact-pixel loupe and its color readout. */
+body>.studio-color-loupe{position:fixed;z-index:2147483000;pointer-events:none;display:block;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:none!important;animation:none!important}
+body>.studio-color-loupe[hidden]{display:none!important}
+body>.studio-color-loupe canvas{display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none}
+.studio-workspace button.studio-field-eyedropper:not([hidden]){display:inline-grid;place-items:center;flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px;padding:3px;border-radius:50%;border:0;background:transparent;box-shadow:none;color:var(--ink)}
+.studio-workspace button.studio-field-eyedropper:hover,.studio-workspace button.studio-field-eyedropper[aria-pressed=true]{background:var(--studio-control-hover,var(--soft));color:var(--accent-ink)}
