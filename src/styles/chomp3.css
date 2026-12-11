@@ -469,3 +469,9 @@
 .studio-context-options .studio-liquify-bar .liquify-footer{display:flex;gap:5px;align-items:center;min-width:0}
 .studio-context-options .studio-liquify-bar .liquify-footer [data-apply]{margin-left:auto;min-width:56px}
 @media(max-width:720px){.studio-context-options .studio-liquify-bar .liquify-reshape{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Overlays must sit above both the normal canvas and high-resolution tiles. */
+.studio-workspace .studio-canvas-wrap>.studio-liquify-protection{position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;z-index:4;pointer-events:none;object-fit:fill}
+.studio-liquify-active .studio-canvas-wrap>#s-pixel-overlay{z-index:5}
+.studio-context-options .liquify-section-title{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.studio-context-options .liquify-scope{font-size:10px;font-weight:500;color:var(--accent-ink)}
