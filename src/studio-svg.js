@@ -1,3 +1,4 @@
+import {validImageSize,imageSizeError} from '../electron/image-limits.mjs';
 import {parseVectorPath,serializeVectorPath,vectorPathBounds} from './vector-path.js';
 const finite=v=>Number.isFinite(v)&&Math.abs(v)<=32768;
 function invalid(){throw Error('Some SVG features are not supported by editable import.');}
@@ -55,7 +56,7 @@ export function importVectorSvg(source){
  if(typeof source!=='string'||source.length>2e6||/<!DOCTYPE|<!ENTITY/i.test(source))invalid();
  const doc=new DOMParser().parseFromString(source,'image/svg+xml'),root=doc.documentElement;if(root.localName!=='svg'||doc.querySelector('parsererror'))invalid();
  const vb=root.hasAttribute('viewBox')?list(root.getAttribute('viewBox')):[0,0,num(root.getAttribute('width'),512),num(root.getAttribute('height'),512)];if(vb.length!==4||vb[2]<=0||vb[3]<=0)invalid();
- const rw=num(root.getAttribute('width'),vb[2]),rh=num(root.getAttribute('height'),vb[3]);if(rw<=0||rh<=0)invalid();const fit=Math.min(1,4096/Math.max(rw,rh)),width=Math.max(1,Math.round(rw*fit)),height=Math.max(1,Math.round(rh*fit));
+ const rw=num(root.getAttribute('width'),vb[2]),rh=num(root.getAttribute('height'),vb[3]);if(rw<=0||rh<=0)invalid();const width=Math.max(1,Math.round(rw)),height=Math.max(1,Math.round(rh));if(!validImageSize(width,height))throw Error(imageSizeError(width,height));
  const aspect=root.getAttribute('preserveAspectRatio');if(aspect&&aspect!=='xMidYMid meet'&&aspect!=='none')invalid();const sx=width/vb[2],sy=height/vb[3],s=Math.min(sx,sy),base=aspect==='none'?new DOMMatrix().scale(sx,sy).translate(-vb[0],-vb[1]):new DOMMatrix().translate((width-vb[2]*s)/2,(height-vb[3]*s)/2).scale(s).translate(-vb[0],-vb[1]);
  const layers=[],styles=['fill','stroke','stroke-width','fill-rule','opacity','fill-opacity','stroke-opacity','display','visibility','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-miterlimit','color'];
  const allowed=new Set([...styles,'id','style','transform','d','x','y','width','height','rx','ry','r','cx','cy','x1','x2','y1','y2','points','viewBox','preserveAspectRatio','version','xmlns','xmlns:xlink','data-chomp-shape','class','href','xlink:href','xml:space','xml:lang']);
