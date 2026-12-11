@@ -33,7 +33,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);
  await page.keyboard.press('Control+t');await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-grid').selectOption('6');await page.locator('#s-warp-rows').selectOption('4');await expect(page.locator('[data-warp-handle]')).toHaveCount(24);await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(2);await page.locator('#s-undo').click();await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);await selectRegion();
  console.log('PASS selection boundary transform leaves pixels unchanged; custom mesh density');
- await page.locator('#s-opacity').fill('70');await expect.poll(alpha).toBeLessThan(200);
+ await page.locator('[data-inspector-mode="layer"]').click();await expect(page.locator('#s-opacity')).toBeVisible();await page.locator('#s-opacity').fill('70');await expect.poll(alpha).toBeLessThan(200);
  page.once('dialog',dialog=>dialog.accept());await page.locator('#studio-workspace').focus();await page.keyboard.press('Control+t');await expect(bar).toBeVisible();
  const before=Number(await page.locator('#s-warp-x').inputValue());await page.locator('#s-warp-x').fill(String(before+8));await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();
  await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(3);
