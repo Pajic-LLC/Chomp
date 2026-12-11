@@ -84,3 +84,5 @@ test('activation distinguishes server, device setup and local verification failu
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(home,'deeds-beta','grant.json'),'utf8')),{grant});
  }finally{await fs.rm(tmp,{recursive:true,force:true});}
 });
+
+test('ID handoff renders branded offline HTML without reflecting callback secrets',()=>{const {callbackPage,CSP}=require('../electron/id-callback-page.cjs');for(const state of ['received','cancelled','invalid']){const html=callbackPage(state);assert.match(html,/<!doctype html>/);assert.match(html,/data:image\/svg\+xml;base64,/);assert.match(html,/history.replaceState/);assert.doesNotMatch(html,/https?:\/\//);assert.match(CSP,/default-src 'none'/);assert.match(CSP,/frame-ancestors 'none'/);}assert.match(callbackPage('received'),/Continue in Chomp/);assert.match(callbackPage('received'),/finish connecting/);assert.match(callbackPage('cancelled'),/Sign-in not completed/);});
