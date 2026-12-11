@@ -16,5 +16,5 @@ test('affine layers and editable text warp survive CXD; singular transforms are 
  assert.deepEqual(decodeProject(encodeProject(p)),p);assert.match(vectorSvg([rect],400,400),/matrix\(1.5 0.2 0.3 0.8 0 0\)/);
  assert.throws(()=>encodeProject({...p,layers:[{...rect,affine:[1,1,1,1]}]}),/Invalid/);
  assert.throws(()=>encodeProject({...p,layers:[{...text,textWarpSource:undefined}]}),/Invalid/);
- assert.throws(()=>vectorSvg([text],400,400),/warped text/);
+ const svg=vectorSvg([text],400,400);assert.match(svg,/<text /);assert.match(svg,/<use href=/);assert.doesNotMatch(svg,/<image /);
 });
