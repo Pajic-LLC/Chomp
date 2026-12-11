@@ -5,7 +5,7 @@ export const canRasterizeLayer=l=>!!l&&!l.locked&&!l.hidden&&(l.type!=='image'||
 export const canBooleanLayer=l=>!!l&&!l.locked&&!l.hidden&&!l.noFill&&!l.mask?.length&&!l.clipToBelow&&['rect','ellipse','shape','path'].includes(l.type)&&!['line','arrow'].includes(l.shapeKind);
 // Context menus share the existing command catalog rather than implementing edits twice.
 export function layerMenuGroups(layer,{index,count,range,below,selection}={}){
- if(!layer)return [];if(arguments[1]?.group)return [{ids:['rename-layer','duplicate','transform-layer']},{ids:['group-visibility','group-lock','ungroup']},{ids:['delete']}];
+ if(!layer)return [];if(arguments[1]?.group)return [{ids:['rename-layer','duplicate','transform-layer']},{ids:['layer-top','up','down','layer-bottom']},{ids:['group-visibility','group-lock','ungroup']},{ids:['delete']}];
  if(range)return [{ids:['group-range','merge-selected',...(layer.group?['ungroup']:[])]},{ids:['duplicate','hide','lock']},{ids:['delete']}];
  const photo=layer.type==='image',text=layer.type==='text',path=layer.type==='path',shape=['rect','ellipse','shape'].includes(layer.type),vector=shape||path||text,group=!!layer.group;
  if(layer.locked)return [{ids:['copy-layer','layer-properties']},{ids:['hide','lock',...(group?['group-visibility','group-lock']:[])]}];
@@ -24,7 +24,7 @@ export function layerMenuGroups(layer,{index,count,range,below,selection}={}){
  entries.push({ids:['delete']});return entries;
 }
 export function layerMenuLabel(id,layer,fallback,context={}){if(layer.type==='image'&&['rasterize-layer','rasterize-copy'].includes(id))return id==='rasterize-layer'?'Bake Editable Effects into Pixels':'Bake Effects into a Copy';if(context.range)return ({hide:context.allHidden?'Show Selected Layers':'Hide Selected Layers',lock:context.allLocked?'Unlock Selected Layers':'Lock Selected Layers',duplicate:'Duplicate Selected Layers',delete:'Delete Selected Layers'})[id]||fallback;return ({hide:layer.hidden?'Show Layer':'Hide Layer',lock:layer.locked?'Unlock Layer':'Lock Layer','clip-layer':layer.clipToBelow?'Remove Clipping Mask':'Create Clipping Mask'})[id]||fallback;}
-export function layerMenuAllowed(id,layer,{index,count,selectedCount=1}={}){if(['rasterize-layer','rasterize-copy'].includes(id)&&!canRasterizeLayer(layer))return false;if(['layer-top','up'].includes(id)&&index>=count-1)return false;if(['layer-bottom','down','clip-layer'].includes(id)&&index<=0)return false;if(['duplicate','paste-layer','rasterize-copy'].includes(id)&&count+selectedCount>200)return false;return true;}
+export function layerMenuAllowed(id,layer,{index,count,selectedCount=1,group=false}={}){if(group&&['layer-top','up','down','layer-bottom'].includes(id))return true;if(['rasterize-layer','rasterize-copy'].includes(id)&&!canRasterizeLayer(layer))return false;if(['layer-top','up'].includes(id)&&index>=count-1)return false;if(['layer-bottom','down','clip-layer'].includes(id)&&index<=0)return false;if(['duplicate','paste-layer','rasterize-copy'].includes(id)&&count+selectedCount>200)return false;return true;}
 export function mountLayerMenu({api,getCommand,getState,execute,getTarget}){
  const popup=document.createElement('div');popup.className='studio-menu-popup studio-layer-menu';popup.setAttribute('role','menu');popup.setAttribute('aria-label','Layer options');popup.hidden=true;document.body.append(popup);
  let current=null,section=null;
