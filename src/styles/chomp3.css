@@ -433,3 +433,6 @@
 :root[data-product=editor] .studio-workspace.studio-context-edit .studio-panel-heading{
   flex:none;
 }
+
+/* Keep the icon-only horizontal rail square even with global button sizing. */
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){box-sizing:border-box!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;flex:0 0 34px!important;aspect-ratio:1;border-radius:50%}
