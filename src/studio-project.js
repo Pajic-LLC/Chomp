@@ -8,6 +8,7 @@ import {endpointCaps} from './studio-line-caps.js';
 import {parseVectorPath} from './vector-path.js';
 import {shapeKinds} from './studio-shapes.js';
 import {blendModes} from './studio-raster.js';
+import {validRelightDepth} from './studio-relight.js';
 import {ranges} from './studio-adjustments.js';
 import {validGradient} from './studio-gradient.js';
 import {validFontName,validRuns,MAX_TEXT} from './studio-text.js';
@@ -41,7 +42,7 @@ export function validateProject(p){
   let totalPoints=0;
   for(const l of p.layers){
     if(!l||!['image','rect','ellipse','text','brush','path','shape','group-anchor'].includes(l.type)||!str(l.name,300)||!bounded(l.x,-32768,32768)||!bounded(l.y,-32768,32768)||!bounded(l.w,.001,32768)||!bounded(l.h,.001,32768)||!bounded(l.opacity,0,1)||!optional(l.affine,validAffine)||!optional(l.rotation,v=>bounded(v,-36000,36000))||!bool(l.hidden)||!bool(l.locked)||!bool(l.flipX)||!bool(l.flipY)||!bool(l.noFill)||!optional(l.blend,v=>Object.hasOwn(blendModes,v)))fail();
-    if(!optional(l.layerStyle,validStyle))fail();
+    if(!optional(l.layerStyle,validStyle)||l.relightDepth!==undefined&&(l.type!=='image'||!validRelightDepth(l.relightDepth)))fail();
     if(!bool(l.clipJoinPrevious)||!bool(l.clipToBelow)||!optional(l.group,g=>validGroup(g,v=>Object.hasOwn(blendModes,v))))fail();
     if(l.type==='group-anchor'){if(!l.group||l.hidden!==true||l.opacity!==0||l.clipToBelow||l.clipJoinPrevious)fail();continue;}
     if(l.gradient!==undefined&&(!['rect','ellipse','shape','path','text'].includes(l.type)||!validGradient(l.gradient)))fail();
