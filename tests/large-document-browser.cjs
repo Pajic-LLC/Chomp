@@ -6,15 +6,24 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,64,64);return c.toDataURL().split(',')[1];});
  await page.locator('#s-file').setInputFiles({name:'red.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
  await expect(page.locator('#s-layer-type')).toHaveText('Image');
- const slider=page.locator('#s-opacity'),box=await slider.boundingBox();
+ const slider=page.locator('#s-opacity');await slider.scrollIntoViewIfNeeded();const box=await slider.boundingBox();
  assert.ok(box&&box.width>10);
  const alpha=()=>page.evaluate(()=>document.querySelector('canvas[aria-label="Artwork canvas"]').getContext('2d').getImageData(30,30,1,1).data[3]);
  assert.equal(await alpha(),255);
- await page.mouse.move(box.x+box.width-5,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width*.35,box.y+box.height/2,{steps:8});
+ const hit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.tagName};},{x:box.x+box.width*.5,y:box.y+box.height/2});console.log('Opacity slider hit target',hit);assert.equal(hit.id,'s-opacity');await page.mouse.move(box.x+box.width-8,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width*.35,box.y+box.height/2,{steps:8});console.log('Opacity value during drag',await slider.inputValue());
  await expect.poll(alpha).toBeLessThan(180);assert.ok(await alpha()>0);await page.mouse.up();
  await page.locator('#s-undo').click();await expect.poll(alpha).toBe(255);
  await page.locator('#s-redo').click();await expect.poll(alpha).toBeLessThan(180);
  console.log('PASS opacity changes before mouseup; one undo restores original');
+ await page.locator('#s-undo').click();await expect.poll(alpha).toBe(255);
+ await page.locator('[data-tool="select"]').first().click();
+ const art=page.locator('canvas[aria-label="Artwork canvas"]'),rect=await art.boundingBox();
+ await page.mouse.move(rect.x+rect.width*.15,rect.y+rect.height*.15);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.55,rect.y+rect.height*.55,{steps:10});await page.mouse.up();
+ await page.keyboard.press('Control+t');
+ const bar=page.locator('.studio-warp-bar');await expect(bar).toBeVisible();await expect(page.locator('#s-warp-scope')).toHaveText('Selected pixels');
+ await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-preset').selectOption('arc');await bar.locator('[data-cancel]').click();
+ await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);
+ console.log('PASS selected pixels enter mesh warp; Cancel preserves original artwork');
  const result=await page.evaluate(async()=>{
  const {createStudioRenderer}=await import('/src/studio-renderer.js'),{createHistoryStore,hydrateSnapshot}=await import('/src/studio-history-store.js');
  const make=()=>{const c=document.createElement('canvas');c.width=300;c.height=240;return c;};
