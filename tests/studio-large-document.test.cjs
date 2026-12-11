@@ -17,3 +17,5 @@ test('undo hydration is all-or-nothing; failed disk read does not replace live e
  assert.equal(map.get(1),a);assert.equal(map.get(2),b);assert.equal(closed,0);assert.equal(decodedClosed,1);assert.equal(residentPixels(map),100);
  await hydrateSnapshot(map,new Set([1,2,3]),{hydrate});assert.equal(closed,2);assert.equal(map.get(3),live);assert.equal(residentPixels(map),900);assert.deepEqual([...rasterIds([{type:'image',image:1},{type:'path'},{type:'image',image:1}])],[1]);
 });
+
+test('selection texture regions match whole-image preview across tile edges',async()=>{const {selectionPreview,selectionPreviewRegion}=await import('../src/studio-raster.js');const {tileRegions}=await import('../src/studio-tile-render.js');const w=19,h=13,mask=Uint8Array.from({length:w*h},(_,i)=>i%7!==0?1:0);for(const outline of [false,true]){const expected=selectionPreview(mask,w,h,outline),actual=new Uint8ClampedArray(w*h*4);for(const t of tileRegions(w,h,4,0)){const data=selectionPreviewRegion(mask,w,h,t,outline);for(let y=0;y<t.h;y++)actual.set(data.subarray(y*t.w*4,(y+1)*t.w*4),((t.y+y)*w+t.x)*4);}assert.deepEqual(actual,expected);}});
