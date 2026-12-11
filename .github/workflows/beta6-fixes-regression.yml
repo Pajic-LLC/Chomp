@@ -26,3 +26,12 @@ jobs:
       - run: pnpm test
       - run: pnpm run build:preview:editor
       - run: node --check electron/main.cjs && node --check electron/studio-clipboard.cjs
+      - run: pnpm exec playwright install chromium --with-deps
+      - name: Live slider, tile rendering and local history browser regression
+        shell: bash
+        run: |
+          pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort > /tmp/chomp-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/large-document-browser.cjs
