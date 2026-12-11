@@ -31,5 +31,26 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.keyboard.press('Control+z');await expect.poll(sample).toBe(before);await page.keyboard.press('Control+Shift+z');await expect.poll(sample).toBe(after);
  await page.locator('[data-toolbar-command="transform-layer"]').click();const warp=page.locator('.studio-warp-bar');await expect(warp).toBeVisible();const field=page.locator('#s-warp-x');const start=Number(await field.inputValue());await field.fill(String(start+20));await field.press('Tab');
  await page.locator('[data-tool="move"]').click();await expect(warp).toBeHidden();await expect(page.locator('#s-x')).toHaveValue(String(start+20));
+ // Selection must remain visible inside Liquify and the protection overlay must contain real painted pixels.
+ await page.locator('[data-tool="select"]').first().click();
+ await page.locator('#s-select-kind').selectOption('rect');
+ const box=await canvas.boundingBox(),x=box.x+box.width*.35,y=box.y+box.height*.35;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(box.x+box.width*.65,box.y+box.height*.65,{steps:8});await page.mouse.up();
+ await expect(page.locator('#s-pixel-overlay')).toBeVisible();
+ await page.locator('[data-toolbar-command="liquify"]').click();
+ await expect(bar.locator('#s-liquify-scope')).toHaveText('Selected pixels only');
+ await expect(page.locator('#s-pixel-overlay')).toBeVisible();
+ await bar.locator('[data-brush="freeze"]').click();
+ const region=await canvas.boundingBox();
+ await page.mouse.click(region.x+region.width*.5,region.y+region.height*.5);
+ const overlay=page.locator('.studio-liquify-protection');
+ await expect(overlay).toBeVisible();
+ await expect.poll(()=>overlay.evaluate(c=>{const bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<bytes.length;i+=4)if(bytes[i]>0)return true;return false;})).toBe(true);
+ await bar.getByRole('checkbox',{name:'Show protected areas'}).uncheck();await expect(overlay).toBeHidden();
+ await bar.getByRole('checkbox',{name:'Show protected areas'}).check();await expect(overlay).toBeVisible();
+ await bar.getByRole('button',{name:'Before',exact:true}).click();await expect(overlay).toBeHidden();
+ await bar.getByRole('button',{name:'Edited',exact:true}).click();await expect(overlay).toBeVisible();
+ await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();await expect(page.locator('#s-pixel-overlay')).toBeVisible();
+
  assert.deepEqual(errors,[]);console.log('PASS one-pixel size control, live reshape persistence, explicit comparison, protection visibility, document undo/redo and automatic Transform exit');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
