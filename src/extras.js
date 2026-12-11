@@ -29,7 +29,7 @@ export function mountExtras({api,createEditor,product='unified',isBusy,notify,on
  const nativeSettings=product==='editor'&&document.documentElement.dataset.platform==='darwin';
  for(const [id,label,host] of (createEditor?[['toolbar','Toolbar','pref-toolbar-current'],['layout','Workspace layout','pref-layout-host'],['guides','Rulers & guides','pref-view-host']]:[])){
    const page=document.createElement('section');page.dataset.settingsPage=id;page.hidden=true;
-   let block=q(host);if(id==='toolbar'){const card=block.closest('.pref-card'),description=card.previousElementSibling,heading=description.previousElementSibling;page.append(heading,description,card);}else page.append(block);
+   let block=q(host);if(id==='toolbar'){const card=block.closest('.pref-card'),description=card.previousElementSibling,heading=description.previousElementSibling;const customizer=card.querySelector('.toolbar-customizer');card.classList.add('toolbar-preferences-card');page.append(heading,description,card,customizer);}else page.append(block);
    scroll.append(page);const b=document.createElement('button');b.type='button';b.dataset.settingsSection=id;b.innerHTML=icon(id)+'<span>'+label+'</span>';nav.insertBefore(b,nav.querySelector('[data-settings-section="updates"]'));b.onclick=()=>select(id);
  }
  if(product==='editor'){const group=(label,ids)=>{const h=document.createElement('div');h.className='settings-nav-group';h.textContent=label;nav.append(h);for(const id of ids){const button=nav.querySelector('[data-settings-section="'+id+'"]');if(button)nav.append(button);}};group('Application',['general','license']);group('Editor',['studio','toolbar','layout','guides']);group('Support',['updates','feedback','about']);}
