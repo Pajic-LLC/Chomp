@@ -5,12 +5,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const MAX_FINE_DABS=20000;
 export const fineKinds=['push','expand','contract','twirl','restore','freeze','thaw'];
 export function validFineDabs(d){return Array.isArray(d)&&d.length<=MAX_FINE_DABS&&d.every(v=>Array.isArray(v)&&v.length===9&&fineKinds.includes(v[0])&&v.slice(1).every(Number.isFinite)&&v[1]>=0&&v[1]<=1&&v[2]>=0&&v[2]<=1&&Math.abs(v[3])<=2&&Math.abs(v[4])<=2&&v[5]>0&&v[5]<=1&&v[6]>0&&v[6]<=1&&v[7]>0&&v[7]<=1&&Math.abs(v[8])===1);}
-export function appendFineDab(field,{kind,x,y,dx=0,dy=0,radius=.15,strength=.4,aspect=1,direction=1}){
+export function appendFineDab(field,{kind,x,y,dx=0,dy=0,radius=.15,strength=.4,aspect=1,direction=1},batch=false){
  const rx=radius/Math.max(1,aspect),ry=radius*Math.min(1,aspect);
  const d=[kind,x,y,clamp(dx,-rx*.5,rx*.5),clamp(dy,-ry*.5,ry*.5),rx,ry,clamp(strength,0,1),direction<0?-1:1];
  if(!validFineDabs([d])||kind==='push'&&!dx&&!dy)return field;
  if(field.dabs.length>=MAX_FINE_DABS)throw Error('Liquify stroke capacity reached. Rasterize a copy to continue reshaping.');
- return {...field,dabs:[...field.dabs,d]};
+ if(batch){field.dabs.push(d);return field;}return {...field,dabs:[...field.dabs,d]};
 }
 // Store only changed 32x32 tiles. Each entry contains source coordinates and
 // protection coverage. Read previous state until the whole dab is evaluated.
