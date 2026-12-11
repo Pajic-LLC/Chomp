@@ -18,7 +18,7 @@ test('opaque fallback panel text stays readable over worst-case artwork in both 
 });
 test('native glass uses a contrast tint and artwork checker is scoped to the artwork surface',()=>{
   assert.match(css,/\[data-native-glass-panel\]\s*\{\s*background:var\(--studio-native-tint\)!important/);
-  assert.match(css,/canvas\[aria-label="Artwork canvas"\]\s*\{background:repeating-conic-gradient/);
+  assert.match(css,/\.studio-stage>\.studio-canvas-wrap\s*\{background:repeating-conic-gradient/);assert.match(css,/\.studio-canvas-wrap canvas\{background:transparent!important;box-shadow:none!important/);
 });
 
 test('original teal brand and macOS concentric capsule geometry are preserved',()=>{assert.equal(token(light,'accent'),'#00aa91');assert.equal(token(dark,'accent'),'#35d2b6');assert.match(css,/--mac-panel-radius:22px/);assert.match(css,/--mac-inner-radius:calc\(var\(--mac-panel-radius\) - var\(--mac-panel-inset\)\)/);assert.match(css,/--mac-capsule:999px/);});
