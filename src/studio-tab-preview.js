@@ -26,7 +26,7 @@ export function mountTabPreview(bar,{getPreview,canShow=()=>true,delay=350}){
  bar.addEventListener('pointerdown',hide,true);bar.addEventListener('scroll',hide,{passive:true});
  bar.addEventListener('focusin',e=>{if(e.target.matches('.studio-tab-select:focus-visible'))schedule(e.target.closest('.studio-document-tab'));});
  bar.addEventListener('focusout',hide);
- window.addEventListener('resize',hide);window.addEventListener('blur',hide);
+ document.addEventListener('pointerdown',hide,true);window.addEventListener('resize',hide);window.addEventListener('blur',hide);
  window.addEventListener('keydown',e=>{if(e.key==='Escape')hide();},true);
  const observer=new MutationObserver(()=>{if(target&&!allowed(target))hide();});observer.observe(bar,{childList:true,attributes:true,attributeFilter:['class','inert']});
  return {hide,refresh,get activeIndex(){return visible&&target?Number(target.dataset.tabIndex):null;}};
