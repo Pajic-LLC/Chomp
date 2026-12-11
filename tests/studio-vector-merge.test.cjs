@@ -23,3 +23,9 @@ test('gaps, closed paths and ambiguous branches are never automatically bridged'
  const {joinTouchingPaths}=await import('../src/studio-vector-merge.js');
  for(const d of ['M0 0L10 0M11 0L20 0','M0 0L10 0ZM0 0L20 0','M0 0L10 0M10 0L20 0M10 0L10 10'])assert.deepEqual(joinTouchingPaths(d),{d,joins:0});
 });
+
+test('merged and joined paths remain editable after a CXD save and reopen',async()=>{
+ const {mergeVectorPaths,joinTouchingPaths}=await import('../src/studio-vector-merge.js');const {encodeProject,decodeProject}=await import('../src/studio-project.js');const {moveVectorPathPoint}=await import('../src/vector-path.js');
+ const layer=mergeVectorPaths([base,{...base,x:100,y:100}]);const joined=joinTouchingPaths(layer.d);assert.equal(joined.joins,1);layer.d=joined.d;
+ const p={format:'chomp-cxd',version:2,width:400,height:400,layers:[layer],assets:[],metadata:{},history:[],future:[]};const reopened=decodeProject(encodeProject(p));assert.deepEqual(reopened,p);assert.notEqual(moveVectorPathPoint(reopened.layers[0].d,1,'anchor',50,50),layer.d);
+});
