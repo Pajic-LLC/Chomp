@@ -1,16 +1,45 @@
-name: Chomp Beta 5 gated distribution candidates
+name: Chomp Beta 6 gated distribution candidates
 on:
   push:
-    branches: [beta-release/3.0.0-beta.5]
+    branches: [beta-release/3.0.0-beta.6]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: beta-5-evaluation-candidates
+  group: beta-6-evaluation-candidates
   cancel-in-progress: true
 jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm run build:preview:editor
+      - run: node --check electron/main.cjs && node --check electron/studio-clipboard.cjs
+      - run: pnpm exec playwright install chromium --with-deps
+      - name: Live slider, tile rendering and local history browser regression
+        shell: bash
+        run: |
+          pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort > /tmp/chomp-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/large-document-browser.cjs
+
   build:
-    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.5'
+    needs: regression
+    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.6'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     strategy:
@@ -89,7 +118,7 @@ jobs:
           set -euo pipefail
           node --input-type=module -e '
             import fs from "node:fs";import path from "node:path";import assert from "node:assert/strict";
-            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.5");
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.6");
             const arch=process.arch;const root=process.platform==="win32"?path.resolve("release/win-unpacked/resources"):path.resolve("release",arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/Resources");
             const cfg=JSON.parse(fs.readFileSync(path.join(root,"deeds/config.json"),"utf8"));
             assert.deepEqual(cfg,JSON.parse(fs.readFileSync("config/deeds-production.json","utf8")));
@@ -110,18 +139,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p beta-candidates
-          for file in release/*3.0.0-beta.5*.exe release/*3.0.0-beta.5*.dmg release/*3.0.0-beta.5*.zip; do
+          for file in release/*3.0.0-beta.6*.exe release/*3.0.0-beta.6*.dmg release/*3.0.0-beta.6*.zip; do
             if [[ -f "$file" ]]; then cp "$file" beta-candidates/; fi
           done
           tar -czf "beta-candidates/editor-licenses-$RUNNER_OS-$(node -p 'process.arch').tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
       - uses: actions/upload-artifact@v4
         with:
-          name: evaluation-beta5-${{ matrix.os }}
+          name: evaluation-beta6-${{ matrix.os }}
           path: beta-candidates/
           if-no-files-found: error
           retention-days: 3
   draft-release:
-    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.5'
+    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.6'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -130,28 +159,52 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: beta-assets
-          pattern: evaluation-beta5-*
+          pattern: evaluation-beta6-*
           merge-multiple: true
-      - name: Create a draft release for owner evaluation only
+      - name: Create, verify and publish licensed beta prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          tag=v3.0.0-beta.5
-          current="$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.5" --jq .object.sha)"
+          tag=v3.0.0-beta.6
+          current="$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.6" --jq .object.sha)"
           [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Candidate branch moved; refusing stale assets"; exit 1; }
           cd beta-assets
-          for file in Chomp-3.0.0-beta.5-win-x64-Setup.exe Chomp-3.0.0-beta.5-mac-x64.dmg Chomp-3.0.0-beta.5-mac-arm64.dmg Chomp-3.0.0-beta.5-mac-x64.zip Chomp-3.0.0-beta.5-mac-arm64.zip; do
+          for file in Chomp-3.0.0-beta.6-win-x64-Setup.exe Chomp-3.0.0-beta.6-mac-x64.dmg Chomp-3.0.0-beta.6-mac-arm64.dmg Chomp-3.0.0-beta.6-mac-x64.zip Chomp-3.0.0-beta.6-mac-arm64.zip; do
             [[ -s "$file" ]] || { echo "::error::Missing candidate asset: $file"; ls -lh; exit 1; }
           done
-          sha256sum Chomp-3.0.0-beta.5-* > SHA256SUMS.txt
+          sha256sum Chomp-3.0.0-beta.6-* > SHA256SUMS.txt
           if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/beta-existing.json" 2>/dev/null; then
             [[ "$(jq -r .isDraft "$RUNNER_TEMP/beta-existing.json")" == true ]] || { echo "::error::Refusing to modify a published release"; exit 1; }
             [[ "$(jq -r .targetCommitish "$RUNNER_TEMP/beta-existing.json")" == "$GITHUB_SHA" ]] || { echo "::error::Existing draft targets a different commit; review before replacing"; exit 1; }
           else
-            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 5 — private evaluation" --notes "Distribution candidate for the licensed Chomp beta. Official sales remain disabled. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Verify production invitation and permanent-deed activation, clean-profile rejection, physical updater migration, and release signing before public promotion. Do not expose this draft to the updater before these gates have passed. Back up existing work before testing."
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 6 — private evaluation" --notes "Distribution candidate for the licensed Chomp beta. Official sales remain disabled. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Verify production invitation and permanent-deed activation, clean-profile rejection, physical updater migration, and release signing before public promotion. Do not expose this draft to the updater before these gates have passed. Back up existing work before testing."
           fi
-          gh release upload "$tag" --clobber Chomp-3.0.0-beta.5-* editor-licenses-*.tar.gz SHA256SUMS.txt
+          gh release upload "$tag" --clobber Chomp-3.0.0-beta.6-* editor-licenses-*.tar.gz SHA256SUMS.txt
           gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft and .isPrerelease)|.url'
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-beta.6" and .draft==true) | .id')"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/beta6-remote.json"
+          jq -e --arg sha "$GITHUB_SHA" '.draft==true and .prerelease==true and .target_commitish==$sha' "$RUNNER_TEMP/beta6-remote.json" >/dev/null
+          for file in *; do
+            digest="$(sha256sum "$file" | cut -d' ' -f1)"
+            size="$(wc -c < "$file" | tr -d ' ')"
+            jq -e --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" '[.assets[]|select(.name==$name and .state=="uploaded" and .size==$size and .digest==$digest)]|length==1' "$RUNNER_TEMP/beta6-remote.json" >/dev/null
+          done
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.6" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          cat > "$RUNNER_TEMP/beta6-notes.txt" <<'NOTES'
+          Licensed preview of Chomp 3.0 — editor only; Chomp Convert is unchanged.
+          
+          - Improved clipboard import and larger-document handling, including tiled rendering and local undo history.
+          - Sliders preview changes while dragging.
+          - Expanded transform and mesh warp, including selection-aware editing, angle snapping and vector warp export improvements.
+          - Refined vector merge, line caps, tool navigation, canvas controls and export handling.
+          - Production DADE entitlement activation remains required. This is not the commercial launch.
+          
+          Preview limitations: macOS builds are ad hoc signed, not notarized; Windows installer is not Authenticode signed. Physical activation and in-app update testing remain outstanding. Back up documents before updating.
+          NOTES
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -f name="Chomp 3.0 Beta 6" -F body=@"$RUNNER_TEMP/beta6-notes.txt" > "$RUNNER_TEMP/beta6-published.json"
+          jq -e '.draft==false and .prerelease==true and .tag_name=="v3.0.0-beta.6"' "$RUNNER_TEMP/beta6-published.json" >/dev/null
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' | grep -Fx "$GITHUB_SHA"
