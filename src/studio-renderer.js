@@ -1,6 +1,7 @@
 import {effectSurfaceSize} from './studio-effect-bounds.js';
 import {layerGradient} from './studio-gradient.js';
 import {shapeGeometry,isOpenShape} from './studio-shapes.js';
+import {endpointCapPath,hasEndpointCaps} from './studio-line-caps.js';
 import {strokeDash} from './studio-curve.js';
 import {textFont,textPosition,textLines,lineHeight,paintRich} from './studio-text.js';
 import {paintTrack} from './studio-text-track.js';
@@ -24,7 +25,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     if(l.type==='image'){const im=getImage(l),a=l.adjust||{};ctx.filter='brightness('+(a.brightness??100)+'%) contrast('+(a.contrast??100)+'%) saturate('+(a.saturation??100)+'%) blur('+(a.blur??0)+'px) sepia('+(a.sepia??0)+'%)';if(im){const surface=adjustedImage(l,im),sx=l.w/surface.w,sy=l.h/surface.h;ctx.drawImage(surface.canvas,-surface.pad*sx,-surface.pad*sy,surface.canvas.width*sx,surface.canvas.height*sy);}}
     if(l.type==='rect'||l.type==='ellipse'){ctx.beginPath();if(l.type==='rect')ctx.roundRect(0,0,l.w,l.h,Math.min(l.radius||0,l.w/2,l.h/2));else ctx.ellipse(l.w/2,l.h/2,l.w/2,l.h/2,0,0,Math.PI*2);if(!l.noFill)ctx.fill();if(l.strokeWidth)ctx.stroke();}
     if(l.type==='shape'){const shape=new Path2D(shapeGeometry(l.shapeKind,l.w,l.h,{...l,points:l.pointsCount}));ctx.lineJoin='round';ctx.lineCap='round';if(!l.noFill&&!isOpenShape(l))ctx.fill(shape);if(l.strokeWidth||isOpenShape(l)){ctx.strokeStyle=isOpenShape(l)?(l.strokeWidth?l.stroke:l.color):l.stroke;ctx.lineWidth=l.strokeWidth||3;ctx.stroke(shape);}}
-    if(l.type==='path'){ctx.scale(l.w/l.originalW,l.h/l.originalH);if(l.gradient)ctx.fillStyle=layerGradient(ctx,l);ctx.lineCap=l.lineCap||'butt';ctx.lineJoin=l.lineJoin||'round';ctx.miterLimit=l.miterLimit||4;ctx.setLineDash((strokeDash[l.lineDash]||[]).map(n=>n*(l.strokeWidth||1)));const path=new Path2D(l.d);if(!l.noFill)ctx.fill(path,l.fillRule||'nonzero');if(l.strokeWidth)ctx.stroke(path);}
+    if(l.type==='path'){ctx.scale(l.w/l.originalW,l.h/l.originalH);if(l.gradient)ctx.fillStyle=layerGradient(ctx,l);ctx.lineCap=hasEndpointCaps(l)?'butt':l.lineCap||'butt';ctx.lineJoin=l.lineJoin||'round';ctx.miterLimit=l.miterLimit||4;ctx.setLineDash((strokeDash[l.lineDash]||[]).map(n=>n*(l.strokeWidth||1)));const path=new Path2D(l.d);if(!l.noFill)ctx.fill(path,l.fillRule||'nonzero');if(l.strokeWidth){ctx.stroke(path);if(hasEndpointCaps(l)){const cap=endpointCapPath(l.d,l.strokeWidth,l.startCap??l.lineCap??'butt',l.endCap??l.lineCap??'butt');if(cap){ctx.fillStyle=l.stroke||'#000000';ctx.fill(new Path2D(cap));}}}}
     if(l.type==='text'){ctx.font=textFont(l);if(l.textTrack)paintTrack(ctx,l);else if(l.runs||l.underline||l.strike)paintRich(ctx,l);else{ctx.textBaseline='top';const pos=textPosition(l);ctx.textAlign=pos.align;ctx.lineJoin='round';textLines(l).forEach((line,i)=>{if(l.strokeWidth){ctx.lineWidth=l.strokeWidth*2;ctx.strokeText(line,pos.x,i*lineHeight(l));}ctx.fillText(line,pos.x,i*lineHeight(l));});}}
     if(l.type==='brush'){ctx.scale(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h));ctx.strokeStyle=l.color;ctx.lineWidth=l.size;strokePath(ctx,l.points,l.size,l.color,l.hardness??100,l.tip||'round',l.stylus);}
     ctx.restore();
