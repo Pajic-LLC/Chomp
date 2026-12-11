@@ -8,6 +8,7 @@ const {embedExportMetadata}=require('./editor-export-metadata.cjs');
 function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow,operations,isBusy}){
   async function convertDocument(bytes,kind='pdf'){if(isBusy()||operations.writes)throw Error('Finish the current operation before pasting artwork.');operations.writes++;try{const pages=await readDocument(new Uint8Array(bytes),kind);if(pages.length!==1)throw Error('Clipboard document must contain one artwork page.');return {svg:pages[0]};}finally{operations.writes--;}}
   require('./subject-mask.cjs').registerSubjectMask(handle,{app:require('electron').app});
+  require('./relight-model.cjs').registerRelight(handle,{app:require('electron').app});
   require('./studio-clipboard.cjs').registerClipboard(handle,{clipboard,ClipboardItem,nativeImage,convertDocument});
   async function openPxdPreview(chosen){
     if(process.platform!=='darwin')throw Error('PXD package preview import currently requires macOS. Export PSD from Pixelmator for layered import.');
