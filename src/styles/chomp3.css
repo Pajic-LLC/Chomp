@@ -374,3 +374,17 @@
 .studio-group-properties:not([hidden]){display:grid;gap:8px;flex:none;border-top:1px solid var(--studio-edge);padding-top:9px}.studio-group-properties h3{font-size:12px;margin:0}.studio-group-property-name{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}.studio-group-property-name strong{overflow-wrap:anywhere;font-size:12px}.studio-group-properties label{display:grid;gap:5px;font-size:11px;color:var(--muted)}.studio-group-properties .studio-group-opacity{grid-template-columns:1fr auto}.studio-group-opacity input{grid-column:1/-1}.studio-group-properties output{font-variant-numeric:tabular-nums}.studio-group-properties button{border-radius:999px;background:var(--studio-control);border:0;padding:5px 9px;color:var(--ink);font-size:11px}
 
 .studio-group-edit-actions{display:grid;gap:5px}.studio-group-edit-actions button[hidden]{display:none!important}.studio-group-edit-actions button{text-align:left}.studio-group-properties [data-group-name]{min-width:0}
+
+/* Compact modular adjustment inspector. */
+.studio-color-adjustments .studio-adjust-auto{display:grid;gap:7px;margin:6px 0 12px}
+.studio-color-adjustments .studio-adjust-auto>button{width:100%;min-height:29px;border-radius:999px;padding:5px 9px;font-weight:600}
+.studio-color-adjustments #s-adjust-match{background:var(--accent);color:#102824}
+.studio-color-adjustments .studio-adjust-auto label{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;font-size:11px}
+.studio-color-adjustments .studio-adjust-auto select{max-width:65%;min-width:0}
+.studio-color-adjustments .studio-adjust-auto input[type=range]{min-width:35px;width:100%;flex:1}
+.studio-color-adjustments .studio-adjust-auto output{min-width:29px;text-align:right}
+.studio-color-adjustments #s-adjust-fields summary{position:relative;padding-right:52px;min-height:24px;line-height:24px}
+.studio-color-adjustments #s-adjust-fields .studio-adjust-section-auto{position:absolute;right:0;top:0;min-width:40px;min-height:23px;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:600;background:var(--studio-control);color:var(--ink)}
+.studio-color-adjustments .studio-adjust-histogram summary{font-size:12px;font-weight:650;margin-bottom:6px}
+.studio-color-adjustments #s-adjust-histogram{width:100%;height:84px}
+.studio-color-adjustments #s-adjust-error{white-space:normal;overflow-wrap:anywhere;font-size:11px;color:var(--muted)}
