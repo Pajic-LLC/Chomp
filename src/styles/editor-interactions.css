@@ -97,3 +97,8 @@
 .studio-canvas-wrap>.studio-document-tiles{position:absolute;inset:0;pointer-events:none;overflow:hidden}.studio-canvas-wrap>.studio-document-tiles[hidden]{display:none}.studio-canvas-wrap>.studio-document-tiles>canvas{display:block;max-width:none;max-height:none;margin:0;pointer-events:none;image-rendering:pixelated}
 
 .studio-subject-actions{display:flex;flex-direction:column;gap:6px;width:100%}.studio-subject-actions[hidden]{display:none!important}.studio-canvas-edit-panel canvas[data-matte-preview]{width:100%;height:auto;max-height:180px;object-fit:contain;background:repeating-conic-gradient(#aaa 0 25%,#ddd 0 50%) 0/12px 12px;border-radius:6px}.studio-canvas-edit-panel [data-smart]{font-weight:600}.studio-context-options [data-status]{font-size:12px;line-height:1.4}
+
+/* Tiles must not inherit the generic board-canvas shadow/checker. Their alpha
+   composites over the single document-wide checker, not another checker. */
+.studio-workspace .studio-canvas-wrap>.studio-document-tiles,.studio-workspace .studio-canvas-wrap>.studio-document-tiles>canvas{background:transparent!important;box-shadow:none!important;border:0!important;outline:0!important;border-radius:0!important;filter:none!important}
+.studio-workspace .studio-canvas-wrap>canvas{box-shadow:none!important}

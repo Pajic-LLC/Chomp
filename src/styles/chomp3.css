@@ -35,9 +35,12 @@
 .studio-view-buttons{display:flex;align-items:center;gap:2px;border-right:1px solid var(--studio-edge);padding-right:4px;margin-right:3px}
 :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-viewport,:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-board{background:var(--studio-pasteboard)}
 /* Checker belongs to the artwork only, not the pasteboard or overlay canvases. */
-:root[data-product=editor] .studio-workspace .studio-stage>.studio-canvas-wrap>canvas[aria-label="Artwork canvas"]{background:repeating-conic-gradient(var(--studio-check-a) 0% 25%,var(--studio-check-b) 0% 50%) 50%/16px 16px;box-shadow:none}
-:root[data-product=editor] .studio-workspace[data-checker=light] .studio-stage>.studio-canvas-wrap>canvas[aria-label="Artwork canvas"]{background:#fff}
-:root[data-product=editor] .studio-workspace[data-checker=dark] .studio-stage>.studio-canvas-wrap>canvas[aria-label="Artwork canvas"]{background:#30353b}
+:root[data-product=editor] .studio-workspace .studio-stage>.studio-canvas-wrap{background:repeating-conic-gradient(var(--studio-check-a) 0% 25%,var(--studio-check-b) 0% 50%) 50%/16px 16px}
+:root[data-product=editor] .studio-workspace[data-checker=light] .studio-stage>.studio-canvas-wrap{background:#fff}
+:root[data-product=editor] .studio-workspace[data-checker=dark] .studio-stage>.studio-canvas-wrap{background:#30353b}
+/* All artwork/overlay canvases are unadorned compositing surfaces. Only
+   the document wrapper owns its background and exterior shadow. */
+:root[data-product=editor] .studio-workspace .studio-canvas-wrap canvas{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;outline:0!important;filter:none!important}
 :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-canvas-wrap{outline:1px solid var(--studio-edge);box-shadow:0 4px 22px #0003}
 :root[data-product=editor] .studio-workspace.studio-mac-layout[data-native-panels=true] .studio-viewport{background:transparent}
 :root[data-product=editor] .studio-workspace .studio-document-dock{min-height:30px;height:30px;background:var(--bg);border-bottom:1px solid var(--studio-edge)}

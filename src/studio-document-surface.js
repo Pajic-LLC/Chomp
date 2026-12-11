@@ -1,6 +1,9 @@
 import {tileRegions} from './studio-tile-render.js';
 export function displaySize(w,h,maxEdge=2048,maxPixels=4_000_000){const scale=Math.min(1,maxEdge/Math.max(w,h),Math.sqrt(maxPixels/(w*h)));return {width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))};}
 export function viewportTiles(w,h,region,edge=512){const left=Math.max(0,Math.floor(region.x/edge)*edge),top=Math.max(0,Math.floor(region.y/edge)*edge),right=Math.min(w,Math.ceil((region.x+region.w)/edge)*edge),bottom=Math.min(h,Math.ceil((region.y+region.h)/edge)*edge);if(right<=left||bottom<=top)return [];return Array.from(tileRegions(right-left,bottom-top,edge,0),t=>({x:left+t.x,y:top+t.y,w:t.w,h:t.h}));}
+// Adjacent tiles must share precisely the same physical-pixel boundary at
+// fractional zoom, DPR and scroll offsets. Never round widths independently.
+export function tileDisplayRect(t,size,rect,dpr=1){const sx=rect.width/size.width,sy=rect.height/size.height,snap=v=>Math.round(v*dpr)/dpr;const x0=snap(rect.left+t.x*sx),x1=snap(rect.left+(t.x+t.w)*sx),y0=snap(rect.top+t.y*sy),y1=snap(rect.top+(t.y+t.h)*sy);return {left:x0-rect.left,top:y0-rect.top,width:x1-x0,height:y1-y0};}
 export function createDocumentSurface({canvas,wrap,board,size,renderer,threshold=16_000_000,edge=512,maxVisible=64}){
  const make=()=>document.createElement('canvas'),scratch=make(),details=document.createElement('div');details.className='studio-document-tiles';details.setAttribute('aria-hidden','true');canvas.after(details);
  let snapshot=[],generation=0,visible=new Map(),scheduled=0,halo=96;
@@ -14,7 +17,7 @@ export function createDocumentSurface({canvas,wrap,board,size,renderer,threshold
   const region={x:Math.max(0,(b.left-a.left)/a.width*size.width),y:Math.max(0,(b.top-a.top)/a.height*size.height),w:Math.min(size.width,b.width/a.width*size.width),h:Math.min(size.height,b.height/a.height*size.height)},tiles=viewportTiles(size.width,size.height,region,edge);
   if(tiles.length>maxVisible){clearDetails();return;}
   const needed=new Set(tiles.map(t=>t.x+','+t.y));for(const [k,c] of visible)if(!needed.has(k)){c.remove();c.width=c.height=1;visible.delete(k);}
-  for(const t of tiles){const key=t.x+','+t.y;let c=visible.get(key);if(!c){c=make();c.style.cssText='position:absolute;left:'+t.x/size.width*100+'%;top:'+t.y/size.height*100+'%;width:'+t.w/size.width*100+'%;height:'+t.h/size.height*100+'%;';details.append(c);visible.set(key,c);}if(c.dataset.generation!==String(generation)){paintTile(c,t);c.dataset.generation=String(generation);}}canvas.style.opacity=tiles.length?'0':'';
+  for(const t of tiles){const key=t.x+','+t.y;let c=visible.get(key);if(!c){c=make();c.style.position='absolute';details.append(c);visible.set(key,c);}const geometry=tileDisplayRect(t,size,a,ratio);for(const [property,value] of Object.entries(geometry)){const css=value+'px';if(c.style[property]!==css)c.style[property]=css;}if(c.dataset.generation!==String(generation)){paintTile(c,t);c.dataset.generation=String(generation);}}canvas.style.opacity=tiles.length?'0':'';
  }
  function schedule(){if(!scheduled)scheduled=requestAnimationFrame(updateDetails);}
  function render(layers){snapshot=layers.slice();generation++;renderer.beginComposition(snapshot);halo=renderer.guardBand(snapshot);if(!large()){resize(canvas,size.width,size.height);renderer.renderComposition(snapshot);clearDetails();details.hidden=true;return;}
