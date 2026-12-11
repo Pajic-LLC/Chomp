@@ -7,7 +7,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
   await page.locator('#font').click();const pop=page.locator('.studio-preview-picker'),row=pop.getByRole('option',{name:'Apple Symbols',exact:true});await expect(row).toBeVisible();
   assert.equal(await row.evaluate(el=>window.mirror(el)),false);assert.equal(await pop.getByRole('searchbox').evaluate(el=>window.mirror(el)),false);
-  assert.equal(await row.locator('.studio-preview-picker-sample').evaluate(el=>el.style.fontFamily),'Apple Symbols');
+  assert.equal(await row.locator('.studio-preview-picker-sample').evaluate(el=>el.style.fontFamily.replace(/^['"]|['"]$/g,'')),'Apple Symbols');
   assert.equal(await row.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   const box=await pop.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=800&&box.y+box.height<=600);
   await pop.getByRole('searchbox').fill('georgia');await expect(pop.getByRole('option')).toHaveCount(1);
