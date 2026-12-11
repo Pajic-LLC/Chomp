@@ -1,3 +1,4 @@
+import {createHistoryStore,hydrateSnapshot,residentPixels,rasterIds} from './studio-history-store.js';
 import {MAX_IMAGE_EDGE,MAX_IMAGE_PIXELS,MAX_DOCUMENT_PIXELS,MAX_RASTER_ASSETS,MAX_IMAGE_BYTES,MAX_PROJECT_BYTES,validImageSize,imageSizeError,pngSize} from '../electron/image-limits.mjs';
 import {presentNativeMenu,menuAction} from './editor-context-menu.js';
 import {mountTabDrag} from './studio-tab-drag.js';
@@ -171,10 +172,27 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   const clone=()=>({width:canvas.width,height:canvas.height,layers:structuredClone(layers),selected,docName,documentInfo,metadata:structuredClone(documentMetadata),referenceGuides:structuredClone(referenceGuides)});
   // Reserve decoded raster space by retiring oldest undo snapshots only when
   // necessary. Never discard an image referenced by the current document.
+  const rasterArchive=createHistoryStore();let archiveBusy=false,archiveTimer=0;
+  function queueRasterArchive(){if(archiveTimer||archiveBusy)return;archiveTimer=setTimeout(()=>{archiveTimer=0;archiveHistory();},650);}
+  async function archiveHistory(){
+    if(archiveBusy||loading||gesture||sliderEdit||recoveryBusy||canvasEdit||warpPreview||liquifyPreview||d.hidden)return;
+    const map=images,live=()=>rasterIds([...layers,...(layerClipboard?[layerClipboard]:[])]);
+    if(residentPixels(map)<=96_000_000)return;archiveBusy=true;
+    try{
+      for(const [id,image] of map){
+        if(images!==map||loading||gesture||sliderEdit||recoveryBusy||canvasEdit||d.hidden||residentPixels(map)<=96_000_000)break;
+        if(image.archived||live().has(id))continue;
+        const entry=await rasterArchive.archive(image);
+        if(images!==map||loading||gesture||sliderEdit||recoveryBusy||canvasEdit||d.hidden||map.get(id)!==image||live().has(id)){entry.close();break;}
+        map.set(id,entry);image.close?.();
+      }
+    }catch(error){console.warn('Chomp raster history archive:',error.message);}finally{archiveBusy=false;}
+  }
+  rasterArchive.sweep().catch(()=>{});
   function reserveRaster(pixels,count=1){
     pruneImages();
     const live=new Set([...layers,...(layerClipboard?[layerClipboard]:[])].filter(l=>l.type==='image').map(l=>l.image));
-    const total=ids=>[...ids].reduce((n,id)=>{const im=images.get(id);return n+(im?im.width*im.height:0);},0);
+    const total=ids=>[...ids].reduce((n,id)=>{const im=images.get(id);return n+(im&&!im.archived?im.width*im.height:0);},0);
     if(live.size+count>MAX_RASTER_ASSETS||total(live)+pixels>MAX_DOCUMENT_PIXELS)return false;
     const exceeds=()=>images.size+count>MAX_RASTER_ASSETS||total(images.keys())+pixels>MAX_DOCUMENT_PIXELS;
     while(exceeds()&&(future.length||history.length)){if(future.length)future.shift();else history.shift();pruneImages();}
@@ -262,7 +280,7 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   function zoomStep(direction){setZoom(stepZoom(zoom,direction));}
   function renderComposition(){const original=layers;try{if(canvasEdit?.replacement){const i=layers.indexOf(canvasEdit.layer);if(i>=0)layers=[...layers.slice(0,i),...canvasEdit.replacement,...layers.slice(i+1)];}if(gesture?.type==='pixel-brush'&&gesture.created)layers=[...layers,gesture.layer];renderCompositionCore();}finally{layers=original;}}
   function renderCompositionCore(){studioRenderer.renderComposition(layers);}
-  function renderPixels(){renderComposition();selectionBox();drawHandles();drawPixelOverlay();refreshTabPreview();glassPanels.artwork();}
+  function renderPixels(){renderComposition();selectionBox();drawHandles();drawPixelOverlay();refreshTabPreview();glassPanels.artwork();queueRasterArchive();}
   function draw(){if(polygonDraft?.layer!==active())polygonDraft=null;layerDrag?.cancel();layerContext?.close();syncStart();syncTextControls();if(pixelSelection&&pixelSelection.layer!==active())pixelSelection=null;syncCommandMenu();syncPixelControls();q('document-title').textContent=docName+(dirty?' •':'');renderTabs();fit();renderPixels();
     q('layer-count').textContent=selectedLayers().length>1?selectedLayers().length+' selected':String(layers.length);q('layers').replaceChildren();const query=layerFilter.value.trim().toLowerCase();let matches=0;for(let i=layers.length-1;i>=0;i--){const l=layers[i];if(query&&!l.name.toLowerCase().includes(query)&&!(l.shapeKind||l.type).toLowerCase().includes(query))continue;matches++;const b=document.createElement('button');b.type='button';b.className='studio-layer-row';b.draggable=false;b.dataset.layerIndex=i;b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');b.setAttribute('aria-pressed',String(selectedLayers().includes(l)));b.title=l.name+(l.locked?' · Locked':'')+(l.hidden?' · Hidden':'');const glyph=document.createElement('span');glyph.className='studio-layer-glyph';glyph.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">'+(l.type==='image'?commandIcons.open:l.type==='shape'?shapeIcon(l.shapeKind):toolIcons[l.type==='path'?'pen':l.type]||toolIcons.move)+'</svg>';const label=document.createElement('span');label.className='studio-layer-label';const name=document.createElement('strong');name.textContent=l.name;const sub=document.createElement('small');sub.textContent=(l.group?'Group: '+l.group.name+' · ':'')+(l.clipToBelow?'Clipped · ':'')+(l.hidden?'Hidden · ':'')+(l.locked?'Locked · ':'')+(l.type==='shape'?shapeNames[l.shapeKind]:({rect:'Rectangle',ellipse:'Ellipse',brush:'Brush stroke',path:'Vector path',text:'Text',image:'Image'}[l.type]||l.type));label.append(name,sub);layerThumbnail(glyph,l);b.append(glyph,label);b.onclick=e=>selectLayerRow(i,e);if(selectedLayers().length>1&&selectedLayers().includes(l))b.classList.add('range-selected');b.ondblclick=()=>{if(selected===i&&l.type==='path'&&!l.locked&&!l.hidden){if(!curveDraft)selectTool('nodes');}else if(selected===i)runCommand('rename-layer');};b.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();openLayerContext(l,e.clientX,e.clientY);};b.onkeydown=e=>{if(e.altKey&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const order=[...layerList.querySelectorAll('.studio-layer-row')].map(row=>Number(row.dataset.layerIndex)),from=order.indexOf(i),to=from+(e.key==='ArrowUp'?-1:1);if(to>=0&&to<order.length&&readyTab()){[order[from],order[to]]=[order[to],order[from]];commitLayerOrder(order,i);layerList.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});}return;}if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();openLayerContext(l,r.left+12,r.bottom);}};q('layers').append(b);}layerEmpty.hidden=matches>0;layerEmpty.textContent=query?'No matching layers.':'Your layers will appear here.';
     const l=active();syncInspectorMode();q('properties').hidden=!l||selectedLayers().length>1;q('no-selection').hidden=!!l&&selectedLayers().length<=1;q('no-selection').textContent=selectedLayers().length>1?selectedLayers().length+' layers selected. Right-click for layer actions.':'Select a layer to edit its properties.';if(nativeMac)photoAdjustments.hidden=l?.type!=='image'||selectedLayers().length>1;q('undo').disabled=!history.length;q('redo').disabled=!future.length;
@@ -323,15 +341,32 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   async function importPxdPreview(p){const counts=p.inventory?.counts,summary=counts?Object.entries(counts).filter(([,n])=>n).map(([kind,n])=>n+' '+kind+' layer(s)').join(', '):'Layer inventory unavailable'+(p.inspectionError?' ('+p.inspectionError+')':'');if(!window.confirm('Pixelmator document: '+summary+'\n\nNative PXD layer content is not yet decoded. Import the Quick Look preview as one raster layer? For layered migration, export a PSD from Pixelmator.'))return;await addImage(new Blob([p.bytes],{type:'image/png'}),p.name,'open');}
   const recoveryIds=new WeakMap();let recoveryBusy=false,recoveryCursor=0;
   function recoveryId(map){let id=recoveryIds.get(map);if(!id){id=crypto.randomUUID();recoveryIds.set(map,id);}return id;}
-  function serializeDocument(t){const assets=[];for(const id of new Set([...t.layers,...t.history.flatMap(s=>s.layers),...t.future.flatMap(s=>s.layers)].filter(l=>l.type==='image').map(l=>l.image))){const im=t.images.get(id);if(!im)throw Error('Missing image layer.');const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);assets.push({id,width:c.width,height:c.height,png:c.toDataURL('image/png')});}return encodeProject({format:'chomp-cxd',version:2,width:t.width,height:t.height,layers:t.layers,assets,referenceGuides:t.referenceGuides,selected:t.selected,name:t.docName,metadata:t.metadata,history:t.history,future:t.future,...(t.documentInfo?{documentInfo:t.documentInfo}:{})});}
-  async function autoRecovery(){if(recoveryBusy||sliderEdit||d.hidden||loading||gesture||inlineTarget||pen.length||curveDraft||canvasEdit||warpPreview||liquifyPreview||!api?.studioAutosave)return;const candidates=tabs.map((t,i)=>i===tabIndex?{width:canvas.width,height:canvas.height,layers,images,history,future,referenceGuides,selected,docName,metadata:documentMetadata,documentInfo,dirty}:t).filter(t=>t.dirty);if(!candidates.length)return;const t=candidates[recoveryCursor++%candidates.length];recoveryBusy=true;try{const bytes=serializeDocument(t);await api.studioAutosave({id:recoveryId(t.images),bytes});}catch(e){console.warn('CXD recovery:',e.message);}finally{recoveryBusy=false;}}
+  async function serializeDocument(t){
+    // CXD v2 has a fixed on-disk raster budget. Keep the active artwork
+    // intact; include the newest undo/redo snapshots that fit this format.
+    const current=structuredClone(t.layers),past=structuredClone(t.history),next=structuredClone(t.future);
+    const kept=rasterIds(current),countPixels=ids=>[...ids].reduce((sum,id)=>{const im=t.images.get(id);if(!im)throw Error('Missing image layer.');return sum+im.width*im.height;},0);
+    const include=stack=>{const chosen=[];for(let i=stack.length-1;i>=0;i--){const ids=new Set([...kept,...rasterIds(stack[i].layers)]);if(ids.size>MAX_RASTER_ASSETS||countPixels(ids)>MAX_DOCUMENT_PIXELS)break;for(const id of ids)kept.add(id);chosen.unshift(stack[i]);}return chosen;};
+    const history=include(past),future=include(next);
+    const state={format:'chomp-cxd',version:2,width:t.width,height:t.height,layers:current,referenceGuides:structuredClone(t.referenceGuides),selected:t.selected,name:t.docName,metadata:structuredClone(t.metadata),history,future,...(t.documentInfo?{documentInfo:structuredClone(t.documentInfo)}:{})};
+    const assets=[],archived=[];
+    for(const id of kept){const im=t.images.get(id);if(!im)throw Error('Missing image layer.');if(im.archived){archived.push({id,im});continue;}
+      const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);try{const png=c.toDataURL('image/png');if(!png.startsWith('data:image/png;base64,'))throw Error('Could not encode image layer.');assets.push({id,width:c.width,height:c.height,png});}finally{c.width=c.height=1;}
+    }
+    for(const {id,im} of archived){const blob=await rasterArchive.read(im),png=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});assets.push({id,width:im.width,height:im.height,png});}
+    let omitted=past.length+next.length-history.length-future.length;
+    const validAssets=()=>{const used=rasterIds([...current,...history.flatMap(x=>x.layers),...future.flatMap(x=>x.layers)]);return assets.filter(a=>used.has(a.id));};
+    // Fit the encoded size without modifying the session's undo stack.
+    for(;;){const selected=validAssets();const size=selected.reduce((n,a)=>n+a.png.length,0);if(size<MAX_PROJECT_BYTES-1024*1024||!history.length&&!future.length){try{return {bytes:encodeProject({...state,assets:selected}),omitted};}catch(error){if(!/CXD limit|size limit/i.test(error.message)||!history.length&&!future.length)throw error;}}if(future.length)future.shift();else history.shift();omitted++;}
+  }
+  async function autoRecovery(){if(recoveryBusy||sliderEdit||d.hidden||loading||gesture||inlineTarget||pen.length||curveDraft||canvasEdit||warpPreview||liquifyPreview||!api?.studioAutosave)return;const candidates=tabs.map((t,i)=>i===tabIndex?{width:canvas.width,height:canvas.height,layers,images,history,future,referenceGuides,selected,docName,metadata:documentMetadata,documentInfo,dirty}:t).filter(t=>t.dirty);if(!candidates.length)return;const t=candidates[recoveryCursor++%candidates.length];recoveryBusy=true;try{const {bytes}=await serializeDocument(t);await api.studioAutosave({id:recoveryId(t.images),bytes});}catch(e){console.warn('CXD recovery:',e.message);}finally{recoveryBusy=false;}}
   setInterval(autoRecovery,30000);
   async function saveProject(saveAs=false){if(sliderEdit)finishInspectorSlider();if(atStart())return;finishInline();if(!gesture&&curveDraft&&!finishCurve())return;
     if(loading||gesture||pen.length){status('Finish the active edit first.');return;}loading=true;
     try{
       if(!api?.studioSaveProject)throw Error('Use the desktop app to save a project.');
-      const bytes=serializeDocument({width:canvas.width,height:canvas.height,layers,images,history,future,referenceGuides,selected,docName,metadata:documentMetadata,documentInfo});
-      const saved=await api.studioSaveProject({bytes,token:saveAs?null:projectToken,name:docName});if(saved){projectToken=saved.token;docName=saved.name;setDirty(false);api?.studioClearAutosave?.(recoveryId(images)).catch(()=>{});status('Editable CXD project saved.');}
+      const {bytes,omitted}=await serializeDocument({width:canvas.width,height:canvas.height,layers,images,history,future,referenceGuides,selected,docName,metadata:documentMetadata,documentInfo});
+      const saved=await api.studioSaveProject({bytes,token:saveAs?null:projectToken,name:docName});if(saved){projectToken=saved.token;docName=saved.name;setDirty(false);api?.studioClearAutosave?.(recoveryId(images)).catch(()=>{});status(omitted?'Editable CXD saved. '+omitted+' older undo/redo snapshots remain in this session only.':'Editable CXD project saved.');}
     }catch(e){status(e.code==='EEXIST'?'The destination changed; use Save As or reopen the document.':e.message);}finally{loading=false;}
   }
   q('project-save').onclick=()=>saveProject();async function openRecovery(){if(!readyTab()||!api?.studioOpenRecovery)return;try{const p=await api.studioOpenRecovery();if(p){await openProject(new File([p.bytes],p.name),null);status('Recovery opened. Save As to preserve it as a new document.');}}catch(e){status(e.message);}}
@@ -361,8 +396,19 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   document.addEventListener('paste',e=>{if(d.hidden||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable||loading||gesture||canvasEdit||warpPreview||liquifyPreview)return;clearTimeout(pasteTimer);pasteTimer=0;e.preventDefault();const transfer=e.clipboardData;if(!transfer){pasteSystem();return;}const items=[...transfer.items],files=[...transfer.files];pasteSystem({formats:[...transfer.types,...items.map(i=>i.type).filter(Boolean)],text:transfer.getData('text/plain'),svg:transfer.getData('image/svg+xml'),html:transfer.getData('text/html'),vector:items.find(i=>i.type==='image/svg+xml')?.getAsFile()||files.find(f=>/\.svg$/i.test(f.name)),image:items.find(i=>i.type.startsWith('image/')&&i.type!=='image/svg+xml')?.getAsFile()||files.find(f=>f.type.startsWith('image/')&&f.type!=='image/svg+xml')});});
 
   q('queue').hidden=!importSelectedMedia;q('queue').onclick=async()=>{try{if(!importSelectedMedia)throw Error('No external artwork source is connected.');const {blob,name}=await importSelectedMedia();await addImage(blob,name,'add');}catch(e){status(e.message);}};
-  q('undo').onclick=()=>{if(gesture?.type==='pixel-brush')return;if(liquifyPreview){undoLiquify();return;}if(warpPreview)return;if(healJob){cancelHeal();return;}if(history.length){future.push(clone());restore(history.pop());setDirty(true);}};
-  q('redo').onclick=()=>{if(gesture?.type==='pixel-brush')return;if(healJob){cancelHeal();return;}if(future.length){history.push(clone());restore(future.pop());setDirty(true);}};
+  async function travelHistory(redo=false){
+    if(loading||gesture||canvasEdit||warpPreview)return;
+    if(sliderEdit)finishInspectorSlider();
+    const from=redo?future:history,to=redo?history:future,entry=from.at(-1);if(!entry)return;
+    const ids=rasterIds(entry.layers),map=images;
+    if([...ids].some(id=>map.get(id)?.archived)){
+      loading=true;try{await hydrateSnapshot(map,ids,rasterArchive);}catch(error){status(error.message);return;}finally{loading=false;}
+      if(images!==map||from.at(-1)!==entry||d.hidden)return;
+    }
+    to.push(clone());restore(from.pop());setDirty(true);queueRasterArchive();
+  }
+  q('undo').onclick=()=>{if(liquifyPreview){undoLiquify();return;}if(healJob){cancelHeal();return;}travelHistory();};
+  q('redo').onclick=()=>{if(healJob){cancelHeal();return;}travelHistory(true);};
   arrange.insertAdjacentHTML('beforeend','<div class="studio-transform"><label>Angle °<input id="s-angle" type="number" min="-360" max="360" step="1"></label><label>Opacity %<input id="s-opacity-number" type="number" min="0" max="100" step="1"></label></div><button id="s-reset-transform" type="button">Reset rotation and flips</button>');
   q('angle').onchange=()=>mutate(l=>l.rotation=clamp(Number(q('angle').value)||0,-360,360));q('opacity-number').onchange=()=>mutate(l=>l.opacity=clamp(Number(q('opacity-number').value)||0,0,100)/100);q('reset-transform').onclick=()=>mutate(l=>{l.rotation=0;l.flipX=false;l.flipY=false;});
   q('name').onchange=()=>mutate(l=>l.name=q('name').value.trim()||l.name);
@@ -371,7 +417,7 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
   function finishInspectorSlider(cancel=false){
     const edit=sliderEdit;if(!edit)return;sliderEdit=null;
     if(sliderFrame){cancelAnimationFrame(sliderFrame);sliderFrame=0;}
-    if(cancel||active()!==edit.layer){Object.assign(edit.layer,edit.original);if(edit.original.adjust===undefined)delete edit.layer.adjust;draw();return;}
+    if(cancel||active()!==edit.layer){for(const k of Object.keys(edit.layer))if(!Object.hasOwn(edit.original,k))delete edit.layer[k];Object.assign(edit.layer,edit.original);draw();return;}
     if(JSON.stringify(edit.layer)!==JSON.stringify(edit.original)){history.push(edit.before);if(history.length>35)history.shift();future=[];setDirty(true);pruneImages();}
     draw();
   }
@@ -606,7 +652,7 @@ export function mountStudio({api,importSelectedMedia,isBusy,notify,onBack,onSett
     const id=++serial;images.set(id,c);g.layer.image=id;
     if(g.created){layers.push(g.layer);selected=layers.length-1;rangeSelection=null;pixelSelection=null;layerFilter.value='';}
     pruneImages();
-    while(history.length&&(images.size>MAX_RASTER_ASSETS||[...images.values()].reduce((n,im)=>n+im.width*im.height,0)>MAX_DOCUMENT_PIXELS)){history.shift();pruneImages();}
+    while(history.length&&(images.size>MAX_RASTER_ASSETS||residentPixels(images)>MAX_DOCUMENT_PIXELS)){history.shift();pruneImages();}
     draw();status('Brush stroke applied.');
   }
   function eraseTo(g,p,e){const sample=e&&penSample(e,pencilPrefs,g.lastPen);if(sample)g.lastPen=sample;const radius=g.radius*(sample?.[4]??1);const result=eraseSegment(g.preview.data.data,g.original,g.coverage,g.preview.w,g.preview.h,g.last,p,radius,g.opacity,g.hardness,g.selection);g.last=p;g.changed+=result.changed;if(result.changed){g.preview.cx.putImageData(g.preview.data,0,0,result.x,result.y,result.width,result.height);adjustmentCache.delete(g.layer);renderPixels();}}
