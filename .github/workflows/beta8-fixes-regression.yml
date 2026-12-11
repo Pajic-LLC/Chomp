@@ -91,6 +91,35 @@ jobs:
         run: pnpm exec electron-builder --projectDir build/setup-smoke --win nsis --x64 --publish never
       - name: Build native Pajic LLC setup shell
         run: node scripts/wrap-windows-installer.mjs build/setup-smoke
+      - name: Render actual setup in both appearances
+        shell: pwsh
+        run: |
+          $setup = Get-Item build/setup-smoke/release/setup-smoke-x64.exe
+          $preview = Join-Path $PWD 'build/setup-previews'
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList ('--render-setup-previews "' + $preview + '"') -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Setup preview failed: $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($theme in @('light','dark')) {
+            foreach ($stage in @('welcome','installing','complete','failed')) {
+              $file = Join-Path $preview "$theme-$stage.png"
+              if (!(Test-Path $file)) { throw "Missing screenshot $file" }
+              $image = [System.Drawing.Bitmap]::FromFile($file)
+              try {
+                if ($image.Width -ne 730 -or $image.Height -ne 480) { throw "Invalid screenshot size" }
+                $sample = $image.GetPixel(16,90)
+                $expected = if ($theme -eq 'light') { '#F7F7FA' } else { '#29292F' }
+                $actual = '#{0:X2}{1:X2}{2:X2}' -f $sample.R,$sample.G,$sample.B
+                if ($actual -ne $expected) { throw "Wrong $theme appearance: $actual expected $expected" }
+              } finally { $image.Dispose() }
+            }
+          }
+      - name: Upload setup appearance previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chomp-windows-setup-previews
+          path: build/setup-previews/*.png
+          if-no-files-found: warn
       - name: Verify silent installation and uninstall using native setup
         shell: pwsh
         run: |
