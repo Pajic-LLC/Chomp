@@ -1,6 +1,6 @@
 {
   "name": "chomp-editor",
-  "version": "3.0.0-beta.2",
+  "version": "3.0.0-beta.3",
   "private": true,
   "type": "module",
   "description": "Chomp — unified raster and vector creative editor",
@@ -11,11 +11,11 @@
     "dev": "vite --host 127.0.0.1",
     "build": "node scripts/icons.mjs && vite build",
     "start": "electron .",
-    "test": "node --test tests/studio-*.test.cjs tests/vector-*.test.cjs tests/cxd.test.cjs tests/editor-export-metadata.test.cjs tests/cxd-integrity.test.cjs tests/trace-segmentation.test.cjs tests/psd-layer-model.test.cjs tests/trace-precision.test.cjs tests/pxd-package.test.cjs tests/cxd-recovery.test.cjs tests/about.test.cjs tests/chomp-pdf.test.cjs tests/artwork-encoders.test.cjs tests/deeds-activation.test.cjs",
+    "test": "node --test tests/studio-*.test.cjs tests/vector-*.test.cjs tests/cxd.test.cjs tests/editor-export-metadata.test.cjs tests/cxd-integrity.test.cjs tests/trace-segmentation.test.cjs tests/psd-layer-model.test.cjs tests/trace-precision.test.cjs tests/pxd-package.test.cjs tests/cxd-recovery.test.cjs tests/about.test.cjs tests/chomp-pdf.test.cjs tests/artwork-encoders.test.cjs tests/deeds-activation.test.cjs tests/deeds-purchase-sandbox.test.cjs",
     "test:desktop": "node tests/desktop.cjs",
     "test:vector": "node tests/vector-desktop.cjs",
     "pack": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --dir --publish never",
-    "dist:win": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --win nsis --publish never && node scripts/prepare-update-metadata.mjs",
+    "dist:win": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --win nsis --publish never",
     "dist:mac": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && node scripts/prepare-mac-icon.mjs && vite build && electron-builder --mac dmg zip --publish never",
     "icons": "node scripts/icons.mjs",
     "test:appearance": "node tests/appearance-size.cjs",
@@ -40,8 +40,8 @@
     "vite": "8.3.8"
   },
   "build": {
-    "appId": "us.pajic.chomp",
-    "productName": "Chomp",
+    "appId": "us.pajic.chomp.purchase-sandbox",
+    "productName": "Chomp Purchase Test",
     "directories": {
       "output": "release"
     },
@@ -120,7 +120,7 @@
         ]
       }
     },
-    "artifactName": "Chomp-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Chomp-Purchase-Test-${version}-${os}-${arch}.${ext}",
     "compression": "normal",
     "nsis": {
       "oneClick": false,
@@ -130,7 +130,7 @@
       "createStartMenuShortcut": true,
       "runAfterFinish": false,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Chomp-${version}-win-${arch}-Setup.${ext}",
+      "artifactName": "Chomp-Purchase-Test-${version}-win-${arch}-Setup.${ext}",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "allowElevation": false,
