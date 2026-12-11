@@ -239,4 +239,4 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     win.loadFile(file).catch(()=>{cleanup(false);win.destroy();});
   });
 }
-module.exports={parseKey,validateConfig,issuerPin,createDeedsActivation,showActivationWindow,ASSET};
+module.exports={parseKey,validateConfig,issuerPin,createDeedsActivation,showActivationWindow,helper,ASSET};
