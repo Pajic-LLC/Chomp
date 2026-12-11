@@ -1,3 +1,4 @@
+import {validImageSize,MAX_DOCUMENT_PIXELS,MAX_RASTER_ASSETS} from '../electron/image-limits.mjs';
 import {validDocumentInfo} from './studio-new-document.js';
 import {validGuides} from './studio-rulers.js';
 import {pathSubpaths} from './studio-path-parts.js';
@@ -24,14 +25,14 @@ const str=(v,max)=>typeof v==='string'&&v.length<=max;
 const bool=v=>v===undefined||typeof v==='boolean';
 const optional=(v,test)=>v===undefined||test(v);
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(v=>bounded(v,-32768,32768));
-function fail(){throw Error('Invalid or unsupported Chomp Studio project.');}
+function fail(){throw Error('Invalid or unsupported Chomp project.');}
 export function validateProject(p){
-  if(!p||!((p.format==='chomp-studio'&&p.version===1)||(p.format==='chomp-cxd'&&p.version===2))||!integer(p.width,1,4096)||!integer(p.height,1,4096)||!Array.isArray(p.layers)||p.layers.length>200||!Array.isArray(p.assets)||p.assets.length>16)fail();
+  if(!p||!((p.format==='chomp-studio'&&p.version===1)||(p.format==='chomp-cxd'&&p.version===2))||!validImageSize(p.width,p.height)||!Array.isArray(p.layers)||p.layers.length>200||!Array.isArray(p.assets)||p.assets.length>MAX_RASTER_ASSETS)fail();
   if(!optional(p.referenceGuides,validGuides)||!optional(p.documentInfo,validDocumentInfo))fail();
   const assetIds=new Set();let pixels=0,encoded=0;
   for(const a of p.assets){
-    if(!a||!integer(a.id,1,1e9)||assetIds.has(a.id)||!integer(a.width,1,16384)||!integer(a.height,1,16384)||a.width*a.height>16e6||typeof a.png!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(a.png))fail();
-    assetIds.add(a.id);pixels+=a.width*a.height;encoded+=a.png.length;if(pixels>48e6||encoded>MAX_BYTES)fail();
+    if(!a||!integer(a.id,1,1e9)||assetIds.has(a.id)||!validImageSize(a.width,a.height)||typeof a.png!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(a.png))fail();
+    assetIds.add(a.id);pixels+=a.width*a.height;encoded+=a.png.length;if(pixels>MAX_DOCUMENT_PIXELS||encoded>MAX_BYTES)fail();
   }
   let totalPoints=0;
   for(const l of p.layers){
@@ -55,5 +56,5 @@ export function validateProject(p){
   if(p.format==='chomp-cxd'){validateDocumentMetadata(p.metadata||{});if(!optional(p.selected,v=>integer(v,-1,Math.max(-1,p.layers.length-1))))fail();if(p.name!==undefined&&!str(p.name,300))fail();for(const key of ['history','future']){const history=p[key]||[];if(!Array.isArray(history)||history.length>35)fail();for(const s of history){if(!s||!Array.isArray(s.layers)||!integer(s.selected,-1,Math.max(-1,s.layers.length-1)))fail();validateDocumentMetadata(s.metadata||{});validateProject({format:'chomp-studio',version:1,width:s.width,height:s.height,layers:s.layers,assets:p.assets,referenceGuides:s.referenceGuides,...(s.documentInfo?{documentInfo:s.documentInfo}:{})});}}}
   return p;
 }
-export function encodeProject(p){const text=JSON.stringify(validateProject(p));const bytes=new TextEncoder().encode(text);if(bytes.length>MAX_BYTES)throw Error('Project exceeds 128 MB.');return p.format==='chomp-cxd'?packCxd(bytes):bytes;}
+export function encodeProject(p){const text=JSON.stringify(validateProject(p));const bytes=new TextEncoder().encode(text);if(bytes.length>MAX_BYTES)throw Error('Project exceeds the current 384 MiB CXD limit.');return p.format==='chomp-cxd'?packCxd(bytes):bytes;}
 export function decodeProject(bytes){if(!(bytes instanceof Uint8Array)||bytes.length>MAX_BYTES)fail();const raw=isCxd(bytes)?unpackCxd(bytes):bytes;const p=validateProject(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw)));if(isCxd(bytes)&&p.format!=='chomp-cxd')fail();return p;}
