@@ -133,6 +133,10 @@
       [
         "image-metadata",
         "Image Metadata…"
+      ],
+      [
+        "source-metadata",
+        "Inspect Image File Metadata…"
       ]
     ]
   },
