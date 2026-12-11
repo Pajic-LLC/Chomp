@@ -7,7 +7,7 @@ function world(l,x,y){
  const a=(l.rotation||0)*Math.PI/180,dx=(x/l.originalW*l.w-l.w/2)*(l.flipX?-1:1),dy=(y/l.originalH*l.h-l.h/2)*(l.flipY?-1:1);
  return [l.x+l.w/2+dx*Math.cos(a)-dy*Math.sin(a),l.y+l.h/2+dx*Math.sin(a)+dy*Math.cos(a)];
 }
-function pathStyle(l){
+function pathStyle(l){if(l.affine)return null;
  if(l.type!=='path'||!l.noFill||!(l.strokeWidth>0)||l.opacity!==1||l.mask?.length||l.layerStyle||l.gradient||l.adjust||l.effects?.length||l.curves||l.selective?.length||l.clipToBelow||l.group||l.locked||l.hidden||(l.blend&&l.blend!=='source-over'))return null;
  const sx=l.w/l.originalW,sy=l.h/l.originalH;
  if(!Number.isFinite(sx)||!(sx>0)||Math.abs(sx-sy)>1e-7*Math.max(sx,sy))return null;
