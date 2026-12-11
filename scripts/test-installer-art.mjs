@@ -24,4 +24,4 @@ assert.equal(pkg.build.nsis.runAfterFinish,false);
 assert.match(pkg.scripts['dist:win'],/installer-art\.mjs.*electron-builder/);
 const nsh=await fs.readFile(pkg.build.nsis.include,'utf8');
 for(const name of ['customWelcomePage','customFinishPage','customUnWelcomePage'])assert.ok(nsh.includes('!macro '+name));
-console.log('Pajić Windows installer assets, bitmap encoding and integration checks passed.');
+console.log('Pajic Windows installer assets, bitmap encoding and integration checks passed.');
