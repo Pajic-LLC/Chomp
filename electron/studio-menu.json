@@ -727,6 +727,10 @@
         "Fit Canvas"
       ],
       [
+        "fit-behind-panels",
+        "Fit Behind Floating Panels"
+      ],
+      [
         "actual",
         "Actual Pixels"
       ],
