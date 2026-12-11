@@ -33,7 +33,7 @@ export function proposeSubject(rgba,w,h){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<3||h<3||w*h>512*512||rgba.length!==w*h*4)throw Error('Invalid foreground analysis image.');
  const n=w*h;let transparent=0,visible=0;for(let i=0;i<n;i++)if(rgba[i*4+3]<16)transparent++;else visible++;
  if(!visible)throw Error('No visible foreground subject detected.');
- if(transparent>n*.025&&visible<n*.975)return Uint8Array.from({length:n},(_,i)=>rgba[i*4+3]>16?rgba[i*4+3]:0);
+ if(transparent>n*.025&&visible<n*.975)return Uint8Array.from({length:n},(_,i)=>rgba[i*4+3]>0?255:0);
  const c=colors(rgba,w,h),border=[],central=[],hard=new Uint8Array(n),unary=new Float32Array(n),bgDistance=new Float32Array(n);
  const strip=Math.max(1,Math.round(Math.min(w,h)*.035));
  // Learn peripheral appearance from corners and outer side strips. The
