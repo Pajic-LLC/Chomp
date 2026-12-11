@@ -238,6 +238,11 @@
         "groupable"
       ],
       [
+        "new-empty-group",
+        "New Empty Group",
+        "document"
+      ],
+      [
         "merge-selected",
         "Merge Selected Layers",
         "mergeable"
