@@ -1,30 +1,78 @@
-Chomp — Proprietary Development License
+CHOMP END USER LICENSE AGREEMENT
+Pajic LLC
+Copyright 2026 Pajic LLC. All rights reserved in its proprietary materials.
 
-Copyright 2026 Pajic LLC, to the extent of its rights. All rights reserved.
+1. AGREEMENT AND SCOPE
 
-This notice applies prospectively to new original Chomp editor code and other
-materials owned by Pajic LLC and first made available under this notice. It
-does not revoke, limit or supersede any rights already granted under Apache
-License 2.0 or any other applicable license, and does not claim ownership of
-third-party contributions or materials.
+This End User License Agreement ("Agreement") governs your use of Chomp, the image and graphics editing application distributed by Pajic LLC ("Pajic", "we", "us"). It covers the application, its proprietary components, accompanying documentation, and updates supplied under these terms ("Software"). By accepting this Agreement and using the Software, you agree to its terms. If you do not agree, do not use the proprietary Software.
 
-Except as expressly authorized in writing by Pajic LLC, by applicable law, by
-the hosting platform's applicable terms, or by a separate applicable license,
-the new proprietary materials may not be copied, modified, redistributed,
-sublicensed, or commercially exploited. Access to this repository does not
-constitute a grant of a commercial end-user license. Authorized development,
-testing and internal evaluation may take place with Pajic LLC's permission.
-A commercial end-user license will be provided separately before sale.
+If you act for an organization, you must have authority to bind that organization. Applicable mandatory consumer rights and separately licensed components are not limited by this Agreement.
 
-Previously Apache-licensed Chomp code, including the editor baseline and
-materials already publicly released under that license through commit
-6e72e040d3f08a83e4cd2ed3b894b0e600f6cdf5, remains available under its existing
-terms. See licenses/legacy-chomp-apache-2.0.txt and THIRD_PARTY_NOTICES.md.
-The retained independent document-runtime helper and third-party components
-remain under their respective licenses; see document-runtime/SOURCE.md.
-Where an applicable open-source license grants rights, those rights prevail
-for the covered materials. Nothing in this notice restricts those rights.
+2. LICENSE GRANT
 
-To the extent permitted by applicable law, the proprietary development
-materials are provided AS IS, without warranties. This development notice is
-not a consumer end-user license agreement.
+Subject to this Agreement and your valid entitlement, Pajic grants you a non-exclusive license to install and use the Software on devices authorized by that entitlement. A purchased permanent license is a one-time purchase, not a recurring subscription, and permits personal, educational, and commercial creative work. It remains valid without a fixed expiration date, subject to this Agreement.
+
+The permitted devices, users, and scope of an organizational or individual entitlement are those disclosed with the applicable purchase or grant. No license to distribute the Software itself, or to use Pajic trademarks as your own, is granted.
+
+3. PURCHASES, BETA ACCESS AND UPDATES
+
+A permanent purchase of the public beta includes access to the corresponding stable release of Chomp at no additional license charge. Temporary invitation or evaluation access is limited to its stated duration and conditions; it does not by itself grant permanent ownership.
+
+Pre-release versions may contain defects, incomplete features, or changes to compatibility. Maintain backups of important work. Pajic does not guarantee that every experimental feature will appear in the stable release.
+
+Updates included in your entitlement may be installed under this Agreement. The purchase does not promise all future major versions, perpetual development, or unlimited support. Any optional paid upgrade must be disclosed separately and does not convert your existing permanent license into a subscription.
+
+Prices, applicable taxes, payment terms and any refund policy are disclosed at purchase. Nothing in this Agreement limits refunds, cancellation rights, remedies, or digital-content protections required by applicable law.
+
+4. YOUR CONTENT
+
+You retain all rights you hold in the artwork, images, documents, graphics, and other content you create, import, or edit using Chomp. Pajic does not acquire ownership of your content merely because you use the Software.
+
+You may use, publish, sell, and distribute your own creative output without a royalty to Pajic, subject to rights in any third-party material you use. You are responsible for having the necessary rights to your content and for its lawful use.
+
+5. ACTIVATION AND ENTITLEMENTS
+
+Chomp uses license verification and device authorization to establish access. Initial activation, device authorization, temporary access renewal, or account-based recovery may require a network connection. Permanent entitlements do not have a periodic lease expiration; temporary entitlements may require renewal.
+
+Keep your credentials secure. Do not share invitation keys or private entitlement credentials with unauthorized parties, falsify entitlements, or bypass authorization for the proprietary Software. Contact Pajic through its official support channels for assistance with legitimate device or entitlement changes.
+
+License verification does not grant Pajic rights to your artwork. Information processed for activation, updates, purchases and support is subject to applicable privacy law and the applicable privacy notice.
+
+6. SOFTWARE OWNERSHIP AND RESTRICTIONS
+
+Pajic and its licensors retain their respective rights in the Software. Your purchase grants a right to use the proprietary Software; it does not transfer its copyright, source code, or trademarks.
+
+Except as expressly permitted by applicable law, a separate license, or written permission from Pajic, you may not distribute or sublicense proprietary Software, sell unauthorized copies, misrepresent its origin, remove required legal notices, or reverse engineer, decompile, or modify its proprietary portions. These restrictions do not prevent activities that cannot lawfully be restricted or exercise of rights granted by an applicable open-source license.
+
+7. THIRD-PARTY MATERIALS
+
+Chomp includes components licensed under separate terms. Their copyright notices, license texts, and attribution are provided in the accompanying notices and license files. Those terms govern their covered materials and prevail over conflicting provisions of this Agreement. Nothing here revokes or restricts rights independently granted under an applicable license.
+
+8. SUPPORT AND AVAILABILITY
+
+Pajic may provide fixes, documentation, and assistance through its official channels. Unless expressly included in your entitlement or required by law, no particular support response time, uninterrupted availability of online services, or future feature is guaranteed.
+
+9. WARRANTIES AND LIABILITY
+
+To the maximum extent permitted by applicable law, the Software is provided as available and without additional express or implied warranties, including implied warranties of merchantability, fitness for a particular purpose, and non-infringement. Pajic does not warrant uninterrupted or error-free operation.
+
+To the extent permitted by applicable law, Pajic is not liable for indirect, incidental, special, or consequential damages arising from use of the Software. Nothing in this Agreement excludes liability that cannot lawfully be excluded, including liability for fraud or other conduct for which exclusion is prohibited. Mandatory consumer guarantees, statutory remedies and other non-waivable rights remain unaffected.
+
+10. TERMINATION
+
+You may stop using the Software at any time. Pajic may terminate access to its proprietary Software for a material breach of this Agreement, subject to applicable law and any required notice or opportunity to remedy the breach. Expiration of temporary access does not terminate a separate valid permanent entitlement.
+
+Upon lawful termination, stop using the affected proprietary Software. Your rights in your own content and any independently licensed components remain unaffected. Provisions concerning ownership, applicable liability limits and dispute resolution survive to the extent relevant.
+
+11. GOVERNING LAW
+
+This Agreement is governed by Florida law and applicable United States federal law, without depriving consumers of mandatory protections or access to competent courts available under the law of their place of residence.
+
+If a provision is unenforceable, the remaining provisions continue to apply to the extent permitted by law. Changes to this Agreement do not retroactively remove rights granted by an existing purchase or mandatory law without a valid legal basis.
+
+12. CONTACT
+
+Pajic LLC
+https://pajic.it
+
+For licensing assistance or questions about these terms, use the official support channels available through the application or the Pajic website.
