@@ -1,0 +1,2 @@
+import {proposeSubject} from './studio-subject.js';
+self.onmessage=({data})=>{try{const mask=proposeSubject(new Uint8ClampedArray(data.rgba),data.w,data.h);self.postMessage({mask:mask.buffer},[mask.buffer]);}catch(e){self.postMessage({error:e.message});}};

@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('desktop', {
   studioOpenRecovery:()=>ipcRenderer.invoke('studio-open-recovery'),
   studioOpenProject:()=>ipcRenderer.invoke('studio-open-project'),
   studioDirty:value=>ipcRenderer.invoke('studio-dirty',value),
+  studioSubjectModelInfo:()=>ipcRenderer.invoke('studio-subject-model-info'),
+  studioSubjectModelInfer:rgba=>ipcRenderer.invoke('studio-subject-model-infer',rgba),
   studioSubjectSupported:()=>ipcRenderer.invoke('studio-subject-supported'),
   studioSubjectMask:bytes=>ipcRenderer.invoke('studio-subject-mask',bytes),
   studioReadClipboard:()=>ipcRenderer.invoke('studio-read-clipboard'),

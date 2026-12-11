@@ -5,7 +5,9 @@ const {pngSize}=require('./image-limits.mjs');
 function registerSubjectMask(handle,{app}){
  const executable=()=>app.isPackaged?path.join(process.resourcesPath,'chomp-subject'):path.resolve(__dirname,'../build/chomp-subject');
  const supported=async()=>{if(process.platform!=='darwin'||Number(os.release().split('.')[0])<23)return false;try{await fs.access(executable());return true;}catch{return false;}};
- let busy=false;
+ let busy=false;let modelPromise;const model=()=>modelPromise??=require('./subject-model.cjs').openSubjectModel(app.isPackaged?path.join(process.resourcesPath,'subject-model'):path.resolve(__dirname,'../build/subject-model')).catch(()=>null);
+ handle('studio-subject-model-info',async()=>{const m=await model();return m?{width:m.spec.width,height:m.spec.height,provider:m.provider}:null;});
+ handle('studio-subject-model-infer',async rgba=>{if(!(rgba instanceof Uint8Array)||rgba.length>2048*2048*4)throw Error('Invalid model input.');if(busy)throw Error('Subject detection is already running.');busy=true;try{const m=await model();if(!m)throw Error('No approved subject model is installed.');return await m.infer(rgba);}finally{busy=false;}});
  handle('studio-subject-supported',supported);
  handle('studio-subject-mask',async bytes=>{
   if(busy)throw Error('Subject detection is already running.');

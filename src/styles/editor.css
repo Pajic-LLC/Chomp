@@ -418,3 +418,5 @@
 .studio-workspace.studio-context-edit.studio-canvas-only .studio-body>.studio-inspector{display:flex!important;margin-right:9px}
 
 .studio-workspace.studio-focus:not(.studio-context-edit) .studio-body>.studio-inspector{display:none!important}
+
+.studio-workspace .studio-inspector[hidden]{display:none!important}

@@ -25,7 +25,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-preset').selectOption('arc');await bar.locator('[data-cancel]').click();
  await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);
  console.log('PASS selected pixels enter mesh warp in the floating Inspector; Cancel preserves original artwork');
- const toggle=page.locator('[data-panel-toggle="inspector"]');await page.getByRole('button',{name:'Close Inspector',exact:true}).click();await expect(page.locator('.studio-inspector')).toBeHidden();assert.equal(await page.locator('.studio-workspace > .studio-options').count(),0);await page.locator('#studio-workspace').focus();await page.keyboard.press('Control+t');await expect(page.locator('.studio-inspector .studio-warp-bar')).toBeVisible();await bar.locator('[data-cancel]').click();await expect(page.locator('.studio-inspector')).toBeHidden();await toggle.evaluate(el=>el.click());await expect(page.locator('.studio-inspector')).toBeVisible();
+ const toggle=page.locator('[data-panel-toggle="inspector"]');await page.getByRole('button',{name:'Close Inspector',exact:true}).evaluate(el=>el.click());await expect(page.locator('.studio-inspector')).toBeHidden();assert.equal(await page.locator('.studio-workspace > .studio-options').count(),0);await page.locator('#studio-workspace').focus();await page.keyboard.press('Control+t');await expect(page.locator('.studio-inspector .studio-warp-bar')).toBeVisible();await bar.locator('[data-cancel]').click();await expect(page.locator('.studio-inspector')).toBeHidden();await toggle.evaluate(el=>el.click());await expect(page.locator('.studio-inspector')).toBeVisible();
  await page.keyboard.press('Control+t');await expect(bar).toBeVisible();
  await page.locator('#s-warp-boundary').check();await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
  const original=await page.locator('#s-warp-x').inputValue();await page.locator('#s-warp-x').fill(String(Number(original)+5));
@@ -39,7 +39,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await expect(page.locator('#s-layers .studio-layer-row').filter({hasText:'editable source'})).toHaveCount(1);
  await page.locator('#s-undo').click();await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);
  console.log('PASS styled selection transforms retain an editable source and undo restores original layer');
- const result=await page.evaluate(async()=>{
+ const result=await page.evaluate(async()=>{const {proposeSubject}=await import('/src/studio-subject.js');const fixture=new Uint8ClampedArray(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++)fixture.set(x>=10&&x<22&&y>=7&&y<25?[220,30,20,255]:[20,40,200,255],(y*32+x)*4);const proposed=proposeSubject(fixture,32,32);if(!proposed[16*32+16]||proposed[0])throw Error('Cross-platform subject proposal failed.');
  const {createStudioRenderer}=await import('/src/studio-renderer.js'),{createHistoryStore,hydrateSnapshot}=await import('/src/studio-history-store.js');
  const make=()=>{const c=document.createElement('canvas');c.width=300;c.height=240;return c;};
  const source=make();source.getContext('2d').fillRect(0,0,300,240);
