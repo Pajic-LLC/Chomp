@@ -1,0 +1,153 @@
+name: Beta 8 cumulative regression
+on:
+  push:
+    branches: [beta-fixes/3.0.0-beta.8]
+permissions:
+  contents: read
+concurrency:
+  group: beta8-fixes-regression
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: node scripts/test-installer-art.mjs
+      - run: node --test tests/preferences.test.cjs
+      - run: pnpm run build:preview:editor
+      - run: node --check electron/main.cjs && node --check electron/studio-clipboard.cjs
+      - run: pnpm exec playwright install chromium --with-deps
+      - name: Live slider, tile rendering and local history browser regression
+        shell: bash
+        run: |
+          pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort > /tmp/chomp-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/studio-groups-browser.cjs
+          node tests/studio-slider-readouts-browser.cjs
+          node tests/studio-live-deformation-browser.cjs
+          node tests/studio-tab-preview-browser.cjs
+          node tests/studio-color-picker-browser.cjs
+          node tests/studio-toolbar-orientation-browser.cjs
+          node tests/studio-settings-headings-browser.cjs
+          node tests/studio-toolbar-settings-browser.cjs
+          node tests/studio-general-settings-browser.cjs
+          node tests/studio-metadata-browser.cjs
+          node tests/studio-tile-seams-browser.cjs
+          node tests/studio-appearance-shortcuts-browser.cjs
+          node tests/studio-loupe-browser.cjs
+          node tests/large-document-browser.cjs
+          node tests/studio-keyboard-browser.cjs
+          node tests/studio-curve-browser.cjs
+          node tests/studio-panel-motion-browser.cjs
+
+  native-subject-build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/prepare-subject-mask.mjs
+      - run: lipo build/chomp-subject -verify_arch arm64 x86_64
+
+  windows-installer:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/icons.mjs
+      - run: node scripts/test-installer-art.mjs
+      - run: node scripts/stage-installer-smoke.mjs
+      - name: Compile branded NSIS presentation without publishing
+        run: pnpm exec electron-builder --projectDir build/setup-smoke --win nsis --x64 --publish never
+      - name: Build native Pajic LLC setup shell
+        run: node scripts/wrap-windows-installer.mjs build/setup-smoke
+      - name: Render actual setup in both appearances
+        shell: pwsh
+        run: |
+          $setup = Get-Item build/setup-smoke/release/setup-smoke-x64.exe
+          $preview = Join-Path $PWD 'build/setup-previews'
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList ('--render-setup-previews "' + $preview + '"') -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Setup preview failed: $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($theme in @('light','dark')) {
+            foreach ($stage in @('welcome','installing','complete','failed')) {
+              $file = Join-Path $preview "$theme-$stage.png"
+              if (!(Test-Path $file)) { throw "Missing screenshot $file" }
+              $image = [System.Drawing.Bitmap]::FromFile($file)
+              try {
+                if ($image.Width -ne 730 -or $image.Height -ne 480) { throw "Invalid screenshot size" }
+                $sample = $image.GetPixel(16,90)
+                $expected = if ($theme -eq 'light') { '#F7F7FA' } else { '#29292F' }
+                $actual = '#{0:X2}{1:X2}{2:X2}' -f $sample.R,$sample.G,$sample.B
+                if ($actual -ne $expected) { throw "Wrong $theme appearance: $actual expected $expected" }
+              } finally { $image.Dispose() }
+            }
+          }
+      - name: Upload setup appearance previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chomp-windows-setup-previews
+          path: build/setup-previews/*.png
+          if-no-files-found: warn
+      - name: Verify silent installation and uninstall using native setup
+        shell: pwsh
+        run: |
+          $setup = Get-Item build/setup-smoke/release/setup-smoke-x64.exe
+          if ($setup.Length -lt 1MB) { throw 'Installer output is unexpectedly small' }
+          $target = Join-Path $env:RUNNER_TEMP 'Pajic Setup Smoke'
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/S /D=$target" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Silent wrapper failed: $($p.ExitCode)" }
+          if (!(Test-Path (Join-Path $target 'Chomp Setup Smoke.exe'))) { throw 'Silent installation did not respect the specified directory' }
+          $uninstaller = Get-ChildItem $target -Filter 'Uninstall*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Native uninstaller missing' }
+          $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed: $($p.ExitCode)" }
+          if (Test-Path (Join-Path $target 'Chomp Setup Smoke.exe')) { throw 'Installed app was not removed' }
+
+  neural-relight:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/prepare-relight-model.mjs --verify
+      - run: node --test tests/studio-relight.test.cjs tests/studio-auto-color.test.cjs

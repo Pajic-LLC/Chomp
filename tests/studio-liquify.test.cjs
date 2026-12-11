@@ -24,3 +24,26 @@ test('fine deformation survives JSON round trip and both twirl directions are di
  const opts={kind:'twirl',x:.5,y:.5,radius:.045,strength:1},base={...identityLiquify(),dabs:[]};
  const right=brushLiquify(base,{...opts,direction:1}),left=brushLiquify(base,{...opts,direction:-1}),round=JSON.parse(JSON.stringify(right));assert.ok(validLiquify(round));const a=src.slice(),b=src.slice(),c=src.slice();applyLiquify(a,w,h,right);applyLiquify(b,w,h,left);applyLiquify(c,w,h,round);assert.notDeepEqual(a,b);assert.deepEqual(a,c);
 });
+
+test('selected Liquify strokes preserve every unselected pixel, even after JSON round trip and another selection',async()=>{
+ const {identityLiquify,brushLiquify,brushLiquifySegment,applyLiquify,validLiquify,liquifyProtection}=await import('../src/studio-liquify.js');
+ const {encodeLiquifyRegion,liquifyRegionCoverage}=await import('../src/studio-liquify-selection.js');
+ const w=96,h=80,source=new Uint8ClampedArray(w*h*4),mask=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){source.set([x*2,y*3,(x*13+y*7)%256,255],(y*w+x)*4);mask[y*w+x]=Number(x<48&&y>10&&y<70);}
+ const region=encodeLiquifyRegion(mask,null,w,h),opts={kind:'push',radius:.27,strength:1,aspect:w/h,region};
+ const field=brushLiquifySegment(identityLiquify(),[.32,.48],[.68,.53],opts),saved=JSON.parse(JSON.stringify(field));
+ assert.ok(validLiquify(saved));assert.equal(saved.regions.length,1);assert.ok(saved.dabs.every(d=>d[9]===0));
+ const out=source.slice();applyLiquify(out,w,h,saved);let changed=0;for(let i=0;i<mask.length;i++){const a=i*4;const diff=out.subarray(a,a+4).some((v,k)=>v!==source[a+k]);if(!mask[i])assert.equal(diff,false,'outside selection changed at '+i);else if(diff)changed++;}assert.ok(changed>0);
+ const other=encodeLiquifyRegion(Uint8Array.from(mask,v=>1-v),null,w,h);
+ const next=brushLiquify(field,{...opts,kind:'expand',x:.7,y:.5,region:other});assert.equal(next.regions.length,2);assert.equal(next.dabs.at(-1)[9],1);
+ const frozen=brushLiquify(identityLiquify(),{...opts,kind:'freeze',x:.49,y:.5}),coverage=liquifyProtection(frozen,w,h);assert.ok(coverage.some(v=>v>0));assert.ok(coverage.every((v,i)=>mask[i]||v===0));assert.equal(liquifyRegionCoverage(region,.8,.5),0);
+ assert.equal(validLiquify({...saved,regions:[]}),false);
+});
+test('soft selections retain alpha coverage and one-pixel protection survives at preview resolution',async()=>{
+ const {encodeLiquifyRegion,liquifyRegionCoverage}=await import('../src/studio-liquify-selection.js');
+ const {identityLiquify,brushLiquify,liquifyProtection}=await import('../src/studio-liquify.js');
+ const mask=new Uint8Array([0,1,1,0]),alpha=new Uint8Array([0,128,255,0]),r=encodeLiquifyRegion(mask,alpha,2,2);
+ assert.deepEqual(r.runs,[1,2,128,2,3,255]);assert.equal(liquifyRegionCoverage(r,.75,.25),128/255);
+ const f=brushLiquify(identityLiquify(),{kind:'freeze',x:(550+.5)/1100,y:(500+.5)/1000,radius:.0005,aspect:1.1,strength:1});
+ assert.ok(liquifyProtection(f,1100,1000).some(v=>v>0));
+});

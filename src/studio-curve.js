@@ -16,11 +16,9 @@ export function insertCurvePoint(p,target){if(p.length>=64)return p;let index=1,
 // when no anchor is selected. Return its exact inserted index, never re-hit-test.
 export function addCurvePoint(p,selected=-1,mode='spline'){
  if(p.length<2||p.length>=64)return {points:p,index:-1};
- let segment=selected>=0&&selected<p.length?Math.min(selected,p.length-2):-1;
- if(segment<0){let best=-1;for(let i=0;i<p.length-1;i++){const d=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]);if(d>best){best=d;segment=i;}}}
- const a=p[segment],b=p[segment+1];let target=a.map((v,k)=>(v+b[k])/2);
- // Catmull-Rom cubic midpoint, so adding a point follows the current curve.
- if(mode==='spline'){const prev=p[Math.max(0,segment-1)],next=p[Math.min(p.length-1,segment+2)];target=target.map((v,k)=>v+(b[k]-prev[k]-next[k]+a[k])/16);}
- const points=p.map(q=>[...q]);points.splice(segment+1,0,target);return {points,index:segment+1};
+ // Redistribute a new set of control points along the existing polyline, preserving endpoints.
+ const lengths=p.slice(1).map((b,i)=>Math.hypot(b[0]-p[i][0],b[1]-p[i][1]));const total=lengths.reduce((a,b)=>a+b,0),count=p.length+1;
+ if(!total)return {points:Array.from({length:count},()=>[...p[0]]),index:Math.floor(count/2)};
+ const points=Array.from({length:count},(_,i)=>{if(i===0)return [...p[0]];if(i===count-1)return [...p.at(-1)];let d=total*i/(count-1),j=0;while(j<lengths.length-1&&d>lengths[j])d-=lengths[j++];const t=lengths[j]?d/lengths[j]:0;return p[j].map((v,k)=>v+(p[j+1][k]-v)*t);});return {points,index:Math.max(1,Math.min(count-2,Math.floor(count/2)))};
 }
 export function placeCurvePoint(p,target){if(p.length<2||p.length>=64)return {points:p,index:-1};let segment=0,best=Infinity;for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((target[0]-a[0])*dx+(target[1]-a[1])*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(target[0]-a[0]-dx*t,target[1]-a[1]-dy*t);if(dist<best){best=dist;segment=i;}}const points=p.map(q=>[...q]);points.splice(segment+1,0,[...target]);return {points,index:segment+1};}
