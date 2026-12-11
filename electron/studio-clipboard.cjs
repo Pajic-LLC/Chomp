@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),{fileURLToPath}=require('node:url');
 const {MAX_IMAGE_BYTES:MAX_IMAGE,validImageSize,imageSizeError,pngSize}=require('./image-limits.mjs');
-const MAX_TEXT=2e6;
+const MAX_TEXT=2e6;const {CXD_MAX}=require('./cxd-envelope.mjs'),{readCxdStructure}=require('./cxd-structure.mjs');const groupType='web application/x-chomp-group';const groupMarker=/^Chomp group [0-9a-f-]{36}$/i;
 // Match the representation, not the application that supplied it. Raw OS names
 // are not necessarily MIME types and may differ between macOS and Windows.
 const svgText=s=>typeof s==='string'&&s.length<=MAX_TEXT&&/<(?:[\w.-]+:)?svg[\s>][\s\S]*?(?:<\/(?:[\w.-]+:)?svg\s*>|\/\s*>)/i.test(s)&&!/<!ENTITY|<!DOCTYPE[^>]*\[/i.test(s);
@@ -14,20 +14,20 @@ async function readVectorFile(value){for(const line of value.split(/\r?\n/)){if(
 function registerClipboard(handle,{clipboard,ClipboardItem,nativeImage,convertPdf,convertDocument}){
  let pending=Promise.resolve();
  handle('studio-write-clipboard',payload=>{
-  const text=payload?.text,png=payload?.png;if(typeof text!=='string'||text.length>MAX_TEXT||typeof png!=='string'||png.length>Math.ceil(MAX_IMAGE/3)*4+22||!png.startsWith('data:image/png;base64,'))throw Error('Invalid Chomp clipboard payload.');
+  const text=payload?.text,png=payload?.png,group=payload?.group;if(group!==undefined){if(!(group instanceof Uint8Array)||group.length>CXD_MAX||!groupMarker.test(text))throw Error('Invalid editable group clipboard payload.');readCxdStructure(group);}if(typeof text!=='string'||text.length>MAX_TEXT||typeof png!=='string'||png.length>Math.ceil(MAX_IMAGE/3)*4+22||!png.startsWith('data:image/png;base64,'))throw Error('Invalid Chomp clipboard payload.');
   const bytes=Buffer.from(png.slice(22),'base64');if(bytes.length<24||!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||bytes.length>MAX_IMAGE||!validImageSize(bytes.readUInt32BE(16),bytes.readUInt32BE(20)))throw Error('Clipboard image exceeds Chomp’s current capacity.');
   const image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('Invalid Chomp clipboard image.');
-  const write=async()=>{const data={'text/plain':text,'image/png':new Blob([new Uint8Array(bytes)],{type:'image/png'})};if(svgText(text)){const svg=new Blob([text],{type:'image/svg+xml'});data['image/svg+xml']=svg;data['web image/svg+xml']=svg;if(process.platform==='darwin')data['electron application/osclipboard;format="public.svg-image"']=svg;}if(typeof ClipboardItem==='function')await clipboard.write([new ClipboardItem(data)]);else await clipboard.write({text,image});return true;};
+  const write=async()=>{const data={'text/plain':text,'image/png':new Blob([new Uint8Array(bytes)],{type:'image/png'})};if(svgText(text)){const svg=new Blob([text],{type:'image/svg+xml'});data['image/svg+xml']=svg;data['web image/svg+xml']=svg;if(process.platform==='darwin')data['electron application/osclipboard;format="public.svg-image"']=svg;}if(typeof ClipboardItem==='function'){if(group)data[groupType]=new Blob([group],{type:'application/x-chomp-group'});await clipboard.write([new ClipboardItem(data)]);}else await clipboard.write({text,image});return true;};
   pending=pending.catch(()=>{}).then(write);return pending;
  });
  handle('studio-read-clipboard',async()=>{
   await pending.catch(()=>{});
   if(typeof ClipboardItem==='function'){
-   let items=[];try{items=await clipboard.read()||[];}catch{}let text='',svg='',html='',png=null,pdf=null,eps=null,fileUris='',vectorError='',rasterError='',probeCount=0,probeBytes=0;
+   let items=[];try{items=await clipboard.read()||[];}catch{}let text='',svg='',html='',png=null,pdf=null,eps=null,group=null,fileUris='',vectorError='',rasterError='',probeCount=0,probeBytes=0;
    const formats=[...new Set(items.flatMap(item=>Array.from(item.types||[])))].filter(t=>typeof t==='string').slice(0,40).map(t=>t.replace(/[\x00-\x1f\x7f]/g,'').slice(0,160));
    // Read known representations first; only then inspect a bounded set of
    // custom binary formats for actual SVG/PDF/EPS signatures.
-   const entries=items.flatMap(item=>Array.from(item.types||[]).map(type=>({item,type,kind:clipboardKind(type)}))).filter(e=>e.kind).sort((a,b)=>(a.kind==='probe'?1:0)-(b.kind==='probe'?1:0));
+   for(const item of items){const type=Array.from(item.types||[]).find(t=>t===groupType||t==='application/x-chomp-group');if(!type)continue;try{const blob=await item.getType(type);if(blob.size>CXD_MAX)continue;const bytes=new Uint8Array(await blob.arrayBuffer());readCxdStructure(bytes);group=bytes;break;}catch{}}const entries=items.flatMap(item=>Array.from(item.types||[]).map(type=>({item,type,kind:clipboardKind(type)}))).filter(e=>e.kind).sort((a,b)=>(a.kind==='probe'?1:0)-(b.kind==='probe'?1:0));
    for(const {item,type,kind} of entries){
      if(kind==='probe'&&(svg||pdf||eps||probeCount>=12||probeBytes>=16*1024*1024))continue;
      try{const blob=await item.getType(type);if(!blob||typeof blob.arrayBuffer!=='function'){if(['svg','pdf','eps'].includes(kind))vectorError='Native vector clipboard returned no binary payload.';continue;}
@@ -51,7 +51,7 @@ function registerClipboard(handle,{clipboard,ClipboardItem,nativeImage,convertPd
    if(!text&&typeof clipboard.readText==='function'){try{const value=await clipboard.readText();if(typeof value==='string'&&value.length<=MAX_TEXT)text=value;}catch{}}
    if(!html&&typeof clipboard.readHTML==='function'){try{const value=await clipboard.readHTML();if(typeof value==='string'&&value.length<=MAX_TEXT)html=value;}catch{}}
    // Format names only: never expose arbitrary clipboard contents in diagnostics.
-   return svg||png||text||html||vectorError||rasterError||formats.length?{...(svg?{svg}:{}),...(png?{png}:{}),text,html,formats,...(vectorError&&!svg?{vectorError}:{}),...(rasterError&&!png?{rasterError}:{})}:null;
+   return svg||png||text||html||vectorError||rasterError||formats.length||group?{...(group&&groupMarker.test(text)?{group}:{}),...(svg?{svg}:{}),...(png?{png}:{}),text,html,formats,...(vectorError&&!svg?{vectorError}:{}),...(rasterError&&!png?{rasterError}:{})}:null;
   }
   const formats=typeof clipboard.availableFormats==='function'?await clipboard.availableFormats():[];let svg='';
   for(const format of Array.isArray(formats)?formats:[]){if(!/^(image\/svg\+xml|public\.svg-image|public\.svg|SVG)$/i.test(format))continue;try{const b=await clipboard.readBuffer(format);if(b.length<=MAX_TEXT&&svgText(b.toString('utf8')))svg=b.toString('utf8');}catch{}}
