@@ -35,3 +35,16 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/large-document-browser.cjs
+
+  native-subject-build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/prepare-subject-mask.mjs
+      - run: lipo -verify_arch arm64 x86_64 build/chomp-subject

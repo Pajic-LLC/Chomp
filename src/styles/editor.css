@@ -416,3 +416,5 @@
 .studio-workspace .studio-context-options[hidden]{display:none!important}
 .studio-workspace.studio-context-edit.studio-canvas-only .studio-body{display:grid!important;grid-template-columns:0 minmax(0,1fr) var(--studio-inspector-width) 0!important}
 .studio-workspace.studio-context-edit.studio-canvas-only .studio-body>.studio-inspector{display:flex!important;margin-right:9px}
+
+.studio-workspace.studio-focus:not(.studio-context-edit) .studio-body>.studio-inspector{display:none!important}
