@@ -29,3 +29,22 @@ test('oversized raster reports actual dimensions separately from vector import e
 test('editable CXD group clipboard survives recreation of the service and rejects mismatched markers',async()=>{const {packCxd}=await import('../electron/cxd-envelope.mjs');const group=packCxd(new TextEncoder().encode(JSON.stringify({format:'chomp-cxd',version:2,width:20,height:20,layers:[{type:'rect',name:'Artwork',x:0,y:0,w:10,h:10,opacity:1,color:'#123456',group:{id:'g',name:'Group'}}],assets:[]})));let items=[];const clipboard={read:async()=>items,write:async next=>{items=next;}};const marker='Chomp group 12345678-1234-1234-1234-123456789abc';await setup({clipboard,ClipboardItem:Item}).write({text:marker,png:dataUrl,group});const received=await setup({clipboard,ClipboardItem:Item}).read();assert.deepEqual(received.group,group);assert.deepEqual(received.png,new Uint8Array(png));items=[new Item({'text/plain':'external','web application/x-chomp-group':new Blob([group])})];assert.equal((await setup({clipboard,ClipboardItem:Item}).read()).group,undefined);});
 
 test('Pixelmator-style native TIFF uses the bounded platform decoder and raw pasteboard fallback',async()=>{const tiff=Buffer.from([73,73,42,0,8,0,0,0,0,0]);let calls=0;const decodeNativeRaster=async bytes=>{assert.deepEqual(bytes,tiff);calls++;return png;};for(const clipboard of [{read:async()=>[new Item({'electron application/osclipboard;format="public.tiff"':tiff})]},{read:async()=>[],availableFormats:()=>['NSTIFFPboardType'],readBuffer:()=>tiff}]){const {read}=setup({ClipboardItem:Item,clipboard,decodeNativeRaster});assert.deepEqual((await read()).png,new Uint8Array(png));}assert.equal(calls,2);});
+
+test('Finder PNG file URI wins over the generic file icon in both rich and raw clipboard APIs',async()=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),{pathToFileURL}=require('node:url'),dir=await fs.mkdtemp(path.join(os.tmpdir(),'chomp-paste-file-'));
+ try{
+  const file=path.join(dir,'Actual photo ü.png'),original=Buffer.from(png);original.writeUInt32BE(941,16);original.writeUInt32BE(1672,20);await fs.writeFile(file,original);const uri=pathToFileURL(file).href,icon=nativeImage.createFromBuffer(png);
+  const flavor='electron application/osclipboard;format="public.file-url"';
+  for(const deps of [
+   {ClipboardItem:Item,clipboard:{read:async()=>[new Item({'image/png':png,[flavor]:uri})],readImage:()=>icon}},
+   {ClipboardItem:Item,clipboard:{read:async()=>[new Item({'image/png':png})],availableFormats:()=>['public.file-url'],readBuffer:()=>Buffer.from(uri),readImage:()=>icon}},
+   {clipboard:{availableFormats:()=>['public.file-url'],readBuffer:()=>Buffer.from(uri),readText:()=>'',readImage:()=>icon}},
+   {ClipboardItem:Item,clipboard:{read:async()=>[new Item({'text/plain':uri,'image/png':png})],readImage:()=>icon}}
+  ]){const result=await setup(deps).read();assert.equal(result.fileImage.name,'Actual photo ü.png');assert.equal(result.fileImage.type,'image/png');assert.deepEqual(result.fileImage.bytes,new Uint8Array(original));assert.equal(result.png,undefined);assert.equal(result.text,'');}
+  await fs.unlink(file);
+  const missing=await setup({ClipboardItem:Item,clipboard:{read:async()=>[new Item({'image/png':png,[flavor]:uri})],readImage:()=>icon}}).read();
+  assert.match(missing.fileError,/unavailable/i);assert.equal(missing.png,undefined);assert.equal(missing.fileImage,undefined);
+  const invalid=await setup({ClipboardItem:Item,clipboard:{read:async()=>[new Item({'image/png':png,[flavor]:'https://example.com/photo.png'})],readImage:()=>icon}}).read();
+  assert.ok(invalid.fileError);assert.equal(invalid.png,undefined);
+ }finally{await fs.rm(dir,{recursive:true,force:true});}
+});
