@@ -21,14 +21,11 @@ using Forms = System.Windows.Forms;
 internal static class Program {
     [STAThread]
     public static int Main(string[] args) {
+        bool silent = Array.Exists(args, a => a == "/S");
         try {
             // Preserve the caller's original command line, especially NSIS /D=,
             // which must be last and may contain unquoted spaces.
             string raw = OriginalArguments();
-            bool silent = false;
-            foreach (string arg in args) {
-                if (arg == "/S") silent = true;
-            }
             // Other explicitly supplied NSIS command-line options remain available.
             if (silent) return Backend.Run(raw);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
@@ -36,7 +33,7 @@ internal static class Program {
             app.Run(window);
             return window.ExitCode;
         } catch (Exception ex) {
-            MessageBox.Show(ex.Message, "Chomp Setup — Pajic LLC", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (!silent) MessageBox.Show(ex.Message, "Chomp Setup — Pajic LLC", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
     }
