@@ -349,3 +349,14 @@
 .studio-effect-order button{flex:1;font-size:10px!important}
 .studio-effect-add select,.studio-effect-add button{width:100%;min-width:0}
 .studio-effect-empty{font-size:12px;color:var(--muted);padding:12px 3px;margin:0}
+
+/* Numeric values remain visible beside their labels; the full row beneath
+   is reserved for the slider track, even in a narrow floating inspector. */
+:root[data-product=editor] label.studio-value-range:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:5px 8px;min-width:0}
+:root[data-product=editor] .studio-value-range>.studio-range-caption{grid-column:1;grid-row:1;min-width:0;font-size:12px;color:var(--ink)}
+:root[data-product=editor] .studio-value-range>.studio-range-value{grid-column:2;grid-row:1;display:block!important;visibility:visible!important;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+:root[data-product=editor] .studio-value-range>input[type=range]{grid-column:1/-1;grid-row:2;width:100%!important;max-width:100%;min-width:0;margin:0}
+:root[data-product=editor] .studio-inspector output,:root[data-product=editor] .studio-layers-panel output,:root[data-product=editor] .studio-canvas-edit-panel output{font-variant-numeric:tabular-nums;color:var(--ink);font-size:12px;white-space:nowrap}
+:root[data-product=editor] .studio-workspace .studio-adjustment-field{grid-template-columns:minmax(0,1fr) 64px!important}
+:root[data-product=editor] .studio-workspace .studio-adjustment-field input.studio-adjust-number{display:block!important;visibility:visible!important;min-height:26px;font-size:12px;font-weight:550;color:var(--ink);background:var(--studio-control);border:1px solid var(--studio-edge);border-radius:7px;appearance:textfield;-moz-appearance:textfield}
+.studio-adjust-number::-webkit-inner-spin-button,.studio-adjust-number::-webkit-outer-spin-button{appearance:none;margin:0}
