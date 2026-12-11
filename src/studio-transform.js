@@ -1,4 +1,5 @@
-import {identityWarp,validWarp,warpSize,evalSurface,compileSurface} from './studio-warp.js';
+import {parseVectorPath,serializeVectorPath} from './vector-path.js';
+import {identityWarp,validWarp,warpSize,evalSurface,compileSurface,forwardWarp,meshNodeTangents} from './studio-warp.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function selectionBounds(mask,w,h){if(mask.length!==w*h)throw Error('Selection dimensions do not match artwork.');let x=w,y=h,right=-1,bottom=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(mask[j*w+i]){x=Math.min(x,i);y=Math.min(y,j);right=Math.max(right,i);bottom=Math.max(bottom,j);}return right<0?null:{x,y,w:right-x+1,h:bottom-y+1};}
 export function splitSelectedPixels(source,mask,w,bounds){const selected=new Uint8ClampedArray(source.length),remaining=new Uint8ClampedArray(source);for(let j=0;j<bounds.h;j++)for(let i=0;i<bounds.w;i++){if(!mask[(j+bounds.y)*w+i+bounds.x])continue;const k=(j*bounds.w+i)*4;selected.set(source.subarray(k,k+4),k);remaining.fill(0,k,k+4);}return {selected,remaining};}
@@ -22,14 +23,14 @@ export function normalizeTransformWarp(warp){
  let minX=0,minY=0,maxX=1,maxY=1;
  const add=([x,y])=>{minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);};
  warp.points.forEach(add);
- if(warp.mode==='mesh'){const surface=compileSurface(warp.points,warpSize(warp)),steps=(warpSize(warp)-1)*16;for(let y=0;y<=steps;y++)for(let x=0;x<=steps;x++){const p=evalSurface(surface,x/steps,y/steps);add([p[0],p[1]]);}}
+ if(warp.mode==='mesh'){const surface=compileSurface(warp.points,warpSize(warp),warp.tangents),steps=(warpSize(warp)-1)*16;for(let y=0;y<=steps;y++)for(let x=0;x<=steps;x++){const p=evalSurface(surface,x/steps,y/steps);add([p[0],p[1]]);}}
  const w=maxX-minX,h=maxY-minY;if(w>5||h>5)return null;
- const normalized={...warp,points:warp.points.map(([x,y])=>[(x-minX)/w,(y-minY)/h])};
+ const normalized={...warp,points:warp.points.map(([x,y])=>[(x-minX)/w,(y-minY)/h]),...(warp.tangents?{tangents:warp.tangents.map(t=>t&&[t[0]/w,t[1]/h,t[2]/w,t[3]/h])}:{})};
  return validWarp(normalized)?{warp:normalized,x:minX,y:minY,w,h}:null;
 }
 export function meshFromQuad(warp,n){if(warp.mode==='mesh')return warp;const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=warp.points,dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,dx3=x0-x1+x2-x3,dy3=y0-y1+y2-y3,det=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/det,h=(dx1*dy3-dx3*dy1)/det;
  const out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>{const d=1+g*u+h*v;return [((x1-x0+g*x1)*u+(x3-x0+h*x3)*v+x0)/d,((y1-y0+g*y1)*u+(y3-y0+h*y3)*v+y0)/d];});return normalizeTransformWarp(out)?out:null;}
-export function resampleTransformMesh(warp,n){if(warp.mode!=='mesh')return meshFromQuad(warp,n);const surface=compileSurface(warp.points,warpSize(warp)),out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>Array.from(evalSurface(surface,u,v).slice(0,2)));return normalizeTransformWarp(out)?out:null;}
+export function resampleTransformMesh(warp,n){if(warp.mode!=='mesh')return meshFromQuad(warp,n);const surface=compileSurface(warp.points,warpSize(warp),warp.tangents),out=identityWarp('mesh',n);const samples=out.points.map(([u,v])=>Array.from(evalSurface(surface,u,v)));out.points=samples.map(a=>a.slice(0,2));if(warp.tangents)out.tangents=samples.map(a=>[a[2],a[4],a[3],a[5]].map(v=>v/(n-1)));return normalizeTransformWarp(out)?out:null;}
 export function presetMesh(n,kind,amount){const a=clamp(amount,-100,100)/100*.22,out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>{if(kind==='arc')return [u,v+a*Math.sin(Math.PI*u)];if(kind==='flag')return [u,v+a*Math.sin(2*Math.PI*u)];if(kind==='bulge')return [u+(u-.5)*a*Math.sin(Math.PI*v),v+(v-.5)*a*Math.sin(Math.PI*u)];return [u,v];});return normalizeTransformWarp(out)?out:null;}
 
 
@@ -47,4 +48,20 @@ export function transformLayerSet(layers,from,to){const sx=to.w/from.w,sy=to.h/f
 }
 export function transformSelectionMask(mask,w,h,layer,from,to){if(mask.length!==w*h)throw Error('Invalid selection mask');const out=new Uint8Array(mask.length),bounds=layerFrame([[0,0],[1,0],[1,1],[0,1]].map(p=>{const q=frameLocal(layer,frameWorld(to,p));return {x:q[0]*w,y:q[1]*h,w:.001,h:.001};}));const x0=Math.max(0,Math.floor(bounds.x)),y0=Math.max(0,Math.floor(bounds.y)),x1=Math.min(w,Math.ceil(bounds.x+bounds.w)),y1=Math.min(h,Math.ceil(bounds.y+bounds.h));
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const p=frameLocal(to,frameWorld(layer,[(x+.5)/w,(y+.5)/h]));if(p.some(v=>v<0||v>=1))continue;const q=frameLocal(layer,frameWorld(from,p)),ix=Math.floor(q[0]*w),iy=Math.floor(q[1]*h);if(ix>=0&&ix<w&&iy>=0&&iy<h)out[y*w+x]=mask[iy*w+ix];}return out;
+}
+
+export function setMeshTangent(w,index,axis,point){const next=structuredClone(w),t=meshNodeTangents(w,index).slice(),p=w.points[index];t[axis*2]=3*(point[0]-p[0]);t[axis*2+1]=3*(point[1]-p[1]);next.tangents??=Array(w.points.length).fill(null);next.tangents[index]=t;return normalizeTransformWarp(next)?next:null;}
+// Map geometry rather than rasterizing. Cubics under projective or mesh
+// mapping are approximated by adaptive cubic segments in artwork coordinates.
+export function deformVectorPath(d,w,h,warp,tolerance=.25){
+ const map=forwardWarp(warp),out=[];let prev=null,start=null;
+ const at=p=>{const a=map(p[0]/w,p[1]/h);return [a[0]*w,a[1]*h];};
+ const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ const cubic=(a,b,c,d,t)=>lerp(lerp(lerp(a,b,t),lerp(b,c,t),t),lerp(lerp(b,c,t),lerp(c,d,t),t),t);
+ function emit(curve,t0,t1,depth=0){const p=at(curve(t0)),q=at(curve(t1)),a=at(curve(t0+(t1-t0)/3)),b=at(curve(t0+2*(t1-t0)/3));const c1=p.map((v,i)=>(18*a[i]-9*b[i]-5*v+2*q[i])/6),c2=p.map((v,i)=>(18*b[i]-9*a[i]+2*v-5*q[i])/6);let err=0;for(const t of [.125,.25,.5,.75,.875]){const exact=at(curve(t0+(t1-t0)*t)),approx=cubic(p,c1,c2,q,t);err=Math.max(err,Math.hypot(exact[0]-approx[0],exact[1]-approx[1]));}
+  if(err>tolerance&&depth<10){const mid=(t0+t1)/2;emit(curve,t0,mid,depth+1);emit(curve,mid,t1,depth+1);return;}
+  if(err>tolerance||out.length>12000)throw Error('Vector deformation exceeds precision or complexity limits.');out.push({type:'C',values:[...c1,...c2,...q]});
+ }
+ for(const c of parseVectorPath(d)){if(c.type==='M'){prev=c.values;start=prev;out.push({type:'M',values:at(prev)});}else if(c.type==='Z'){if(warp.mode==='mesh'&&prev&&start&&Math.hypot(prev[0]-start[0],prev[1]-start[1])>1e-8)emit(t=>lerp(prev,start,t),0,1);out.push({type:'Z',values:[]});prev=start;}else{const end=c.values.slice(-2);if(c.type==='L'&&warp.mode==='perspective')out.push({type:'L',values:at(end)});else if(c.type==='L')emit(t=>lerp(prev,end,t),0,1);else if(c.type==='C'){const a=c.values.slice(0,2),b=c.values.slice(2,4);emit(t=>cubic(prev,a,b,end,t),0,1);}prev=end;}}
+ const result=serializeVectorPath(out);if(result.length>500000)throw Error('Vector deformation exceeds path capacity.');return result;
 }
