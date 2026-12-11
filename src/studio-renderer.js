@@ -71,6 +71,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
   }
   function guardBand(layers){let halo=96;for(const l of layers){if(l.hidden)continue;const m=l.affine||[1,0,0,1],stretch=Math.max(1,Math.hypot(m[0],m[1])+Math.hypot(m[2],m[3]));for(const mask of l.mask||[]){if(mask.circular)halo=Math.max(halo,Math.ceil(mask.size*Math.max(l.w,l.h)*(1-(mask.hardness??100)/100)/2*stretch)+4);}if(l.type==='brush')halo=Math.max(halo,Math.ceil(l.size*(1-(l.hardness??100)/100)/2*Math.max(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h))*stretch)+4);if(l.adjust?.blur)halo=Math.max(halo,Math.ceil(l.adjust.blur*4*stretch)+4);}return halo;}
   function beginComposition(layers){if(fullWarpCache&&!layers.includes(fullWarpCache.layer))fullWarpCache=null;}
+  function renderOverview(layers,target,width,height){if(layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle?.outline||l.layerStyle?.shadow||l.adjust?.blur||l.type==='brush'&&(l.hardness??100)<100)))return false;const size=getDocumentSize();target.clearRect(0,0,width,height);target.save();try{target.scale(width/size.width,height/size.height);for(const l of layers)paint(l,target,null,{x:0,y:0,w:size.width,h:size.height});}finally{target.restore();}return true;}
   function renderTile(layers,target,box,halo=guardBand(layers)){
     const {width:w,height:h}=getDocumentSize(),{x,y,w:tw,h:th}=box;
     const left=Math.max(0,x-halo),top=Math.max(0,y-halo),right=Math.min(w,x+tw+halo),bottom=Math.min(h,y+th+halo),region={x:left,y:top,w:right-left,h:bottom-top};
@@ -85,5 +86,5 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     for(const tile of tileRegions(w,h,tileEdge,halo)){const {region}=tile;if(tileCanvas.width!==region.w||tileCanvas.height!==region.h){tileCanvas.width=region.w;tileCanvas.height=region.h;}
       renderRegion(layers,tileCanvas.getContext('2d'),region);ctx.drawImage(tileCanvas,tile.sx,tile.sy,tile.w,tile.h,tile.x,tile.y,tile.w,tile.h);}
   }
- return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,renderTile,beginComposition,guardBand,invalidate:l=>{adjustmentCache.delete(l);if(fullWarpCache?.layer===l)fullWarpCache=null;}};
+ return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,renderTile,renderOverview,beginComposition,guardBand,invalidate:l=>{adjustmentCache.delete(l);if(fullWarpCache?.layer===l)fullWarpCache=null;}};
 }
