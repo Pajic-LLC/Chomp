@@ -3,3 +3,24 @@ test('freeze protects the field and thaw restores brush access',async()=>{const 
 
 test('optimized Liquify sampling matches the reference spline renderer',async()=>{const {identityLiquify,brushLiquifySegment,applyLiquify}=await import('../src/studio-liquify.js'),{compileSurface,evalSurface}=await import('../src/studio-warp.js'),{samplePremultiplied}=await import('../src/studio-filter-effects.js');const w=79,h=43,source=Uint8ClampedArray.from({length:w*h*4},(_,i)=>(i*73+Math.floor(i/31)*29)%256),actual=source.slice(),expected=source.slice();const f=brushLiquifySegment(identityLiquify(),[.22,.45],[.77,.62],{kind:'push',radius:.22,strength:.9,aspect:w/h});applyLiquify(actual,w,h,f);const surface=compileSurface(f.points,f.size),clamp=v=>Math.max(0,Math.min(1,v)),p=new Float64Array(6);for(let y=0;y<h;y++)for(let x=0;x<w;x++){evalSurface(surface,(x+.5)/w,(y+.5)/h,p);samplePremultiplied(source,w,h,clamp(p[0])*w-.5,clamp(p[1])*h-.5,expected,(y*w+x)*4);}assert.ok(actual.every((v,i)=>Math.abs(v-expected[i])<=1));});
 test('distance-based brush strokes remain bounded on rotated-layer local coordinates and preserve undo snapshots',async()=>{const {identityLiquify,brushLiquifySegment,validLiquify}=await import('../src/studio-liquify.js'),before=identityLiquify(),options={kind:'push',radius:.15,strength:1,aspect:2};const after=brushLiquifySegment(before,[.3,.5],[.7,.5],options);assert.equal(validLiquify(after),true);assert.notDeepEqual(after,before);assert.deepEqual(before,identityLiquify());assert.equal(brushLiquifySegment(before,[.5,.5],[.5,.5],options),before);});
+
+test('one-pixel Liquify brush changes a single pixel on an 1100px layer and preserves editable source',async()=>{
+ const {identityLiquify,validLiquify,brushLiquify,applyLiquify,liquifyProtection}=await import('../src/studio-liquify.js');
+ const w=1100,h=1000,x=550,y=500,i=(y*w+x)*4,src=new Uint8ClampedArray(w*h*4);
+ for(let j=0;j<h;j++)for(let k=0;k<w;k++)src.set([k%2?255:0,j%2?255:0,100,255],(j*w+k)*4);
+ const base={...identityLiquify(),dabs:[]},opts={x:(x+.5)/w,y:(y+.5)/h,radius:1/(2*h),aspect:w/h,strength:1,dx:.25/w,dy:0};
+ const moved=brushLiquify(base,{...opts,kind:'push'}),out=src.slice();
+ assert.ok(validLiquify(moved));assert.equal(moved.dabs.length,1);assert.deepEqual(base.dabs,[]);
+ applyLiquify(out,w,h,moved);assert.notEqual(out[i],src[i]);let changed=0;for(let k=0;k<out.length;k+=4)if(out[k]!==src[k]||out[k+1]!==src[k+1]||out[k+2]!==src[k+2]||out[k+3]!==src[k+3])changed++;assert.equal(changed,1);
+ const frozen=brushLiquify(base,{...opts,kind:'freeze'}),locked=brushLiquify(frozen,{...opts,kind:'push'}),protectedOut=src.slice();
+ applyLiquify(protectedOut,w,h,locked);assert.equal(protectedOut[i],src[i]);assert.equal(liquifyProtection(frozen,w,h)[y*w+x],255);
+ const restored=brushLiquify(moved,{...opts,kind:'restore'}),restoredOut=src.slice();applyLiquify(restoredOut,w,h,restored);assert.equal(restoredOut[i],src[i]);
+ assert.equal(validLiquify({...moved,dabs:[['push',.5,.5,0,0,0,0,1,1]]}),false);
+});
+test('fine deformation survives JSON round trip and both twirl directions are distinct',async()=>{
+ const {identityLiquify,brushLiquify,applyLiquify,validLiquify}=await import('../src/studio-liquify.js');
+ const w=128,h=128,src=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)src.set([x*2,y*2,30,255],(y*w+x)*4);
+ const opts={kind:'twirl',x:.5,y:.5,radius:.045,strength:1},base={...identityLiquify(),dabs:[]};
+ const right=brushLiquify(base,{...opts,direction:1}),left=brushLiquify(base,{...opts,direction:-1}),round=JSON.parse(JSON.stringify(right));assert.ok(validLiquify(round));const a=src.slice(),b=src.slice(),c=src.slice();applyLiquify(a,w,h,right);applyLiquify(b,w,h,left);applyLiquify(c,w,h,round);assert.notDeepEqual(a,b);assert.deepEqual(a,c);
+});
