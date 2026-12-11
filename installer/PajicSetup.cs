@@ -138,6 +138,7 @@ internal sealed class SetupWindow : Window {
         Closing+=(s,e)=>{if(busy)e.Cancel=true;}; PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape&&!busy){Close();e.Handled=true;}};
         Loaded+=(s,e)=>{ var source=PresentationSource.FromVisual(this); if(source!=null && SystemParameters.WorkArea.Width<Width) Width=SystemParameters.WorkArea.Width-16; if(SystemParameters.WorkArea.Height<Height) Height=SystemParameters.WorkArea.Height-16; };
         ShowWelcome();
+        if(update) Loaded+=async(s,e)=>await Install();
     }
     StackPanel Page(string kicker,string title,string detail) {
         var stack=new StackPanel(); var step=Text(kicker,11,Accent,true); stack.Children.Add(step);
@@ -153,11 +154,12 @@ internal sealed class SetupWindow : Window {
         var path=Text(directoryOverride??(update||suppliedDirectory?"Existing or supplied location":"Recommended location (current user)"),12,Muted); path.MaxHeight=40; path.TextTrimming=TextTrimming.CharacterEllipsis; stack.Children.Add(path);
         if(!update&&!suppliedDirectory) {
             var change=Pill("Change location",false); change.HorizontalAlignment=HorizontalAlignment.Left; change.Margin=new Thickness(0,8,0,0);
-            change.Click+=(s,e)=>{using(var picker=new Forms.FolderBrowserDialog()){picker.Description="Choose the parent folder for Chomp";picker.ShowNewFolderButton=true;if(picker.ShowDialog()==Forms.DialogResult.OK){directoryOverride=Path.Combine(picker.SelectedPath,"Chomp");ShowWelcome();}}}; stack.Children.Add(change);
+            change.Click+=(s,e)=>{using(var picker=new Forms.FolderBrowserDialog()){picker.Description="Choose the parent folder for Chomp";picker.ShowNewFolderButton=true;if(picker.ShowDialog()==Forms.DialogResult.OK){directoryOverride=String.Equals(Path.GetFileName(picker.SelectedPath.TrimEnd(Path.DirectorySeparatorChar)),"Chomp",StringComparison.OrdinalIgnoreCase)?picker.SelectedPath:Path.Combine(picker.SelectedPath,"Chomp");ShowWelcome();}}}; stack.Children.Add(change);
         }
         var start=Pill(update?"Install update":"Install Chomp",true); start.Margin=new Thickness(0,19,0,0); start.Click+=async(s,e)=>await Install(); stack.Children.Add(start); start.IsDefault=true;
     }
     async Task Install() {
+        if(busy)return;
         busy=true; close.IsEnabled=false;
         var stack=Page("IN PROGRESS",update?"Updating Chomp…":"Installing Chomp…","Preparing your application and finishing setup. Keep this window open.");
         var progress=new ProgressBar{IsIndeterminate=true,Height=7,Foreground=Accent,Background=Line,BorderThickness=T(0),Margin=new Thickness(0,26,0,12)}; stack.Children.Add(progress);
