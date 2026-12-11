@@ -357,16 +357,16 @@
 
 /* Center a content-sized rail in the available board height. A custom
    position remains user-owned, but no longer imposes the 72% height cap. */
-:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools{
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not([data-toolbar-orientation=horizontal]) .studio-body>.studio-tools{
  align-self:center;height:max-content;max-height:calc(100% - var(--studio-dock-height,0px) - 18px);
  margin-top:calc(var(--studio-dock-height,0px) + 9px);margin-bottom:9px;
  min-height:0;flex:0 1 auto;
 }
-:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools[data-studio-panel-custom]{
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not([data-toolbar-orientation=horizontal]) .studio-body>.studio-tools[data-studio-panel-custom]{
  align-self:center;height:max-content;max-height:calc(100% - var(--studio-dock-height,0px) - 18px);
  margin-top:calc(var(--studio-dock-height,0px) + 9px);margin-bottom:9px;
 }
-:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-body>.studio-tools .studio-tool-grid{
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not([data-toolbar-orientation=horizontal]) .studio-body>.studio-tools .studio-tool-grid{
  flex:0 1 auto;height:max-content;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;
 }
 :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid .studio-tool-divider{
@@ -451,4 +451,38 @@
 }
 :root[data-product=editor] .studio-workspace.studio-mac-layout .studio-layers-panel>.studio-layer-details{
  min-width:0;max-width:100%;overflow-wrap:anywhere
+}
+
+/* Horizontal geometry is independent of vertical scroll sizing, including
+   restored floating positions and the expanded/labelled rail. The scrollport
+   has a real cross-axis size and cannot collapse to zero. */
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools,
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools[data-studio-panel-custom]{
+ --horizontal-tool-height:34px;--horizontal-tool-inset:6px;
+ box-sizing:border-box;grid-column:2;grid-row:1;align-self:start;justify-self:center;
+ flex-direction:row;align-items:center;width:max-content;min-width:0;max-width:calc(100% - 20px);
+ height:calc(var(--horizontal-tool-height) + 2 * var(--horizontal-tool-inset));
+ min-height:calc(var(--horizontal-tool-height) + 2 * var(--horizontal-tool-inset));
+ max-height:calc(var(--horizontal-tool-height) + 2 * var(--horizontal-tool-inset));
+ margin:var(--studio-layer-top,calc(var(--studio-dock-height,36px) + 28px)) 10px 0;
+ padding:var(--horizontal-tool-inset);gap:0;border:0;overflow:hidden;
+}
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools.studio-toolbar-expanded{
+ --horizontal-tool-height:52px;border-radius:15px
+}
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools .studio-tool-grid{
+ display:flex;flex-direction:row;flex:0 1 auto;align-items:center;justify-content:flex-start;
+ box-sizing:border-box;width:max-content;min-width:0;max-width:100%;
+ height:var(--horizontal-tool-height);min-height:var(--horizontal-tool-height);max-height:var(--horizontal-tool-height);
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;
+ padding:0;gap:5px;scrollbar-width:none;
+}
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools .studio-tool-grid::-webkit-scrollbar{display:none}
+:root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools .studio-tool-grid .studio-tool-divider{flex:0 0 1px;width:1px;height:24px;margin:0 3px}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools:not(.studio-toolbar-expanded) .studio-tool-grid{
+ height:var(--horizontal-tool-height);min-height:var(--horizontal-tool-height);max-height:var(--horizontal-tool-height)
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools:not(.studio-toolbar-expanded){
+ margin:var(--studio-layer-top,calc(var(--studio-dock-height,36px) + 28px)) 10px 0;
+ min-width:0;max-width:calc(100% - 20px)
 }
