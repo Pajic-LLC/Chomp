@@ -222,7 +222,7 @@ progress{width:100%;height:6px;margin-bottom:10px;accent-color:var(--accent)}
 /* Desktop chrome is not a selectable web document. Opt in only where text
    is edited or intentionally exposed for copying. Do not intercept pointer
    events or selection APIs: canvas selections and drag-and-drop stay intact. */
-html,body{-webkit-user-select:none;user-select:none}
+:where(html,body,body *){-webkit-user-select:none;user-select:none}
 :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=url],input[type=tel],input[type=password],input[type=number],textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only],#about-reader-text,[data-copyable-text]){-webkit-user-select:text;user-select:text}
 :is([contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only],#about-reader-text,[data-copyable-text]) *{-webkit-user-select:text;user-select:text}
 [contenteditable=false], [contenteditable=false] *{-webkit-user-select:none;user-select:none}
