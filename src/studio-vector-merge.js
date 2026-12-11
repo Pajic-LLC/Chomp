@@ -20,7 +20,7 @@ function sameStyle(a,b){return a.stroke.toLowerCase()===b.stroke.toLowerCase()&&
 export function mergeVectorPaths(layers){
  if(layers.length<2)return null;
  const styles=layers.map(pathStyle),style=styles[0];
- if(!style||styles.some(s=>!s||!sameStyle(style,s))||style.strokeWidth>1000)return null;
+ if(!style||styles.some(s=>!s||!sameStyle(style,s))||style.strokeWidth>100)return null;
  const commands=[];
  for(const l of layers){
   for(const c of parseVectorPath(l.d)){
