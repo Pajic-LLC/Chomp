@@ -1,12 +1,12 @@
-name: Chomp Beta 8 gated distribution candidates
+name: Chomp Beta 9 gated distribution candidates
 on:
   push:
-    branches: [beta-release/3.0.0-beta.8]
+    branches: [beta-release/3.0.0-beta.9]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: beta-8-evaluation-candidates
+  group: beta-9-evaluation-candidates
   cancel-in-progress: true
 jobs:
   regression:
@@ -39,6 +39,13 @@ jobs:
           for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           failed=0
           for suite in \
+            tests/studio-file-clipboard-browser.cjs \
+            tests/studio-color-adjustments-layout-browser.cjs \
+            tests/studio-relight-browser.cjs \
+            tests/studio-subject-browser.cjs \
+            tests/studio-ui-selection-browser.cjs \
+            tests/studio-tool-panels-browser.cjs \
+            tests/studio-preview-picker-browser.cjs \
             tests/studio-groups-browser.cjs \
             tests/studio-slider-readouts-browser.cjs \
             tests/studio-live-deformation-browser.cjs \
@@ -165,7 +172,7 @@ jobs:
 
   build:
     needs: [regression, native-subject-build, windows-installer, neural-relight]
-    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.8'
+    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.9'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     strategy:
@@ -244,7 +251,7 @@ jobs:
           set -euo pipefail
           node --input-type=module -e '
             import fs from "node:fs";import path from "node:path";import assert from "node:assert/strict";
-            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.8");
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.9");
             const arch=process.arch;const root=process.platform==="win32"?path.resolve("release/win-unpacked/resources"):path.resolve("release",arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/Resources");
             const cfg=JSON.parse(fs.readFileSync(path.join(root,"deeds/config.json"),"utf8"));
             assert.deepEqual(cfg,JSON.parse(fs.readFileSync("config/deeds-production.json","utf8")));
@@ -265,18 +272,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p beta-candidates
-          for file in release/*3.0.0-beta.8*.exe release/*3.0.0-beta.8*.dmg release/*3.0.0-beta.8*.zip; do
+          for file in release/*3.0.0-beta.9*.exe release/*3.0.0-beta.9*.dmg release/*3.0.0-beta.9*.zip; do
             if [[ -f "$file" ]]; then cp "$file" beta-candidates/; fi
           done
           tar -czf "beta-candidates/editor-licenses-$RUNNER_OS-$(node -p 'process.arch').tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
       - uses: actions/upload-artifact@v4
         with:
-          name: evaluation-beta8-${{ matrix.os }}
+          name: evaluation-beta9-${{ matrix.os }}
           path: beta-candidates/
           if-no-files-found: error
           retention-days: 3
   draft-release:
-    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.8'
+    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.9'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -285,7 +292,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: beta-assets
-          pattern: evaluation-beta8-*
+          pattern: evaluation-beta9-*
           merge-multiple: true
       - name: Create, verify and publish licensed beta prerelease
         env:
@@ -294,49 +301,49 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag=v3.0.0-beta.8
-          current="$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.8" --jq .object.sha)"
+          tag=v3.0.0-beta.9
+          current="$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.9" --jq .object.sha)"
           [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Candidate branch moved; refusing stale assets"; exit 1; }
           cd beta-assets
-          for file in Chomp-3.0.0-beta.8-win-x64-Setup.exe Chomp-3.0.0-beta.8-mac-arm64.dmg Chomp-3.0.0-beta.8-mac-arm64.zip; do
+          for file in Chomp-3.0.0-beta.9-win-x64-Setup.exe Chomp-3.0.0-beta.9-mac-arm64.dmg Chomp-3.0.0-beta.9-mac-arm64.zip; do
             [[ -s "$file" ]] || { echo "::error::Missing candidate asset: $file"; ls -lh; exit 1; }
           done
-          sha256sum Chomp-3.0.0-beta.8-* > SHA256SUMS.txt
+          sha256sum Chomp-3.0.0-beta.9-* > SHA256SUMS.txt
           if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/beta-existing.json" 2>/dev/null; then
             [[ "$(jq -r .isDraft "$RUNNER_TEMP/beta-existing.json")" == true ]] || { echo "::error::Refusing to modify a published release"; exit 1; }
             [[ "$(jq -r .targetCommitish "$RUNNER_TEMP/beta-existing.json")" == "$GITHUB_SHA" ]] || { echo "::error::Existing draft targets a different commit; review before replacing"; exit 1; }
           else
-            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 8 — private evaluation" --notes "Distribution candidate for the licensed Chomp beta. Official sales remain disabled. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Verify production invitation and permanent-deed activation, clean-profile rejection, physical updater migration, and release signing before public promotion. Do not expose this draft to the updater before these gates have passed. Back up existing work before testing."
+            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 9 — private evaluation" --notes "Distribution candidate for the licensed Chomp beta. Official sales remain disabled. Production issuer is configured. Invitation key, ID and deed activation are gated by native verification. Mac builds are ad hoc signed and not notarized; Windows installer is not Authenticode signed. Verify production invitation and permanent-deed activation, clean-profile rejection, physical updater migration, and release signing before public promotion. Do not expose this draft to the updater before these gates have passed. Back up existing work before testing."
           fi
-          gh release upload "$tag" --clobber Chomp-3.0.0-beta.8-* editor-licenses-*.tar.gz SHA256SUMS.txt
+          gh release upload "$tag" --clobber Chomp-3.0.0-beta.9-* editor-licenses-*.tar.gz SHA256SUMS.txt
           gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft and .isPrerelease)|.url'
-          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-beta.8" and .draft==true) | .id')"
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-beta.9" and .draft==true) | .id')"
           [[ "$id" =~ ^[0-9]+$ ]]
-          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/beta8-remote.json"
-          jq -e --arg sha "$GITHUB_SHA" '.draft==true and .prerelease==true and .target_commitish==$sha' "$RUNNER_TEMP/beta8-remote.json" >/dev/null
+          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/beta9-remote.json"
+          jq -e --arg sha "$GITHUB_SHA" '.draft==true and .prerelease==true and .target_commitish==$sha' "$RUNNER_TEMP/beta9-remote.json" >/dev/null
           for file in *; do
             digest="$(sha256sum "$file" | cut -d' ' -f1)"
             size="$(wc -c < "$file" | tr -d ' ')"
-            jq -e --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" '[.assets[]|select(.name==$name and .state=="uploaded" and .size==$size and .digest==$digest)]|length==1' "$RUNNER_TEMP/beta8-remote.json" >/dev/null
+            jq -e --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" '[.assets[]|select(.name==$name and .state=="uploaded" and .size==$size and .digest==$digest)]|length==1' "$RUNNER_TEMP/beta9-remote.json" >/dev/null
           done
-          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.8" --jq .object.sha)" == "$GITHUB_SHA" ]]
-          cat > "$RUNNER_TEMP/beta8-notes.txt" <<'NOTES'
-          # Chomp 3.0 Beta 8
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.9" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          cat > "$RUNNER_TEMP/beta9-notes.txt" <<'NOTES'
+          # Chomp 3.0 Beta 9
           
           Licensed editor beta — Chomp Convert is unchanged.
           
-          - Corrected ruler directions, streamlined contextual tool panels and unified Transform/Mesh Warp.
-          - Improved native subject detection and macOS clipboard compatibility, including TIFF.
-          - Added resampling choices, worker-backed resizing, processing feedback and rendering improvements.
-          - Added reversible blend-mode and searchable font hover previews; improved direct text editing and typography controls.
-          - Refined document metadata layout, update progress, color adjustment category states and automatic adjustment controls.
-          - Refined recovery to restore active unsaved documents rather than obsolete discarded snapshots.
-          - Redesigned Liquify brush controls, protection visibility and before/edited comparison. Geometric selections constrain editable deformation and protection strokes.
-          - Redesigned Windows setup using Chomp's light/dark palette, live system appearance and Pajic branding.
-          - Windows x64 and Apple Silicon macOS release packages; Intel macOS users remain on Beta 7 for now.
-          
+          - Reworked tool panels, font and blend-mode menus, toolbar settings and shared control geometry.
+          - Prevented accidental selection of interface text while retaining text editing.
+          - Reduced layers panel footprint and reserved ruler clearance.
+          - Improved horizontal and vertical toolbar layout and glass geometry synchronization.
+          - Fixed clipboard handling for copied image files instead of file icons.
+          - Improved Color Adjustments, visible neural geometry analysis feedback and local depth-map preview.
+          - Added model-free subject segmentation and edge-aware matte refinement.
+          - Replaced the development license with a commercial Chomp EULA; retained mandatory component notices.
+          - Windows x64 and Apple Silicon macOS packages; no new Intel build.
+
           This is the licensed beta, not the commercial launch. Existing DADE activation remains required. macOS packages are ad hoc signed, not notarized; Windows setup is not Authenticode signed. Physical platform, activation and update-migration QA remain necessary. Back up important documents before updating.
           NOTES
-          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -f name="Chomp 3.0 Beta 8" -F body=@"$RUNNER_TEMP/beta8-notes.txt" > "$RUNNER_TEMP/beta8-published.json"
-          jq -e '.draft==false and .prerelease==true and .tag_name=="v3.0.0-beta.8"' "$RUNNER_TEMP/beta8-published.json" >/dev/null
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -f name="Chomp 3.0 Beta 9" -F body=@"$RUNNER_TEMP/beta9-notes.txt" > "$RUNNER_TEMP/beta9-published.json"
+          jq -e '.draft==false and .prerelease==true and .tag_name=="v3.0.0-beta.9"' "$RUNNER_TEMP/beta9-published.json" >/dev/null
           gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' | grep -Fx "$GITHUB_SHA"
