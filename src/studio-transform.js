@@ -27,4 +27,8 @@ export function normalizeTransformWarp(warp){
  const normalized={...warp,points:warp.points.map(([x,y])=>[(x-minX)/w,(y-minY)/h])};
  return validWarp(normalized)?{warp:normalized,x:minX,y:minY,w,h}:null;
 }
-export function meshFromQuad(warp,n){if(warp.mode==='mesh')return warp;const [a,b,c,d]=warp.points;const out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>[0,1].map(k=>(1-v)*((1-u)*a[k]+u*b[k])+v*((1-u)*d[k]+u*c[k])));return out;}
+export function meshFromQuad(warp,n){if(warp.mode==='mesh')return warp;const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=warp.points,dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,dx3=x0-x1+x2-x3,dy3=y0-y1+y2-y3,det=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/det,h=(dx1*dy3-dx3*dy1)/det;
+ const out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>{const d=1+g*u+h*v;return [((x1-x0+g*x1)*u+(x3-x0+h*x3)*v+x0)/d,((y1-y0+g*y1)*u+(y3-y0+h*y3)*v+y0)/d];});return normalizeTransformWarp(out)?out:null;}
+export function resampleTransformMesh(warp,n){if(warp.mode!=='mesh')return meshFromQuad(warp,n);const surface=compileSurface(warp.points,warpSize(warp)),out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>Array.from(evalSurface(surface,u,v).slice(0,2)));return normalizeTransformWarp(out)?out:null;}
+export function presetMesh(n,kind,amount){const a=clamp(amount,-100,100)/100*.22,out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>{if(kind==='arc')return [u,v+a*Math.sin(Math.PI*u)];if(kind==='flag')return [u,v+a*Math.sin(2*Math.PI*u)];if(kind==='bulge')return [u+(u-.5)*a*Math.sin(Math.PI*v),v+(v-.5)*a*Math.sin(Math.PI*u)];return [u,v];});return normalizeTransformWarp(out)?out:null;}
+
