@@ -24,6 +24,12 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-preset').selectOption('arc');await bar.locator('[data-cancel]').click();
  await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);
  console.log('PASS selected pixels enter mesh warp; Cancel preserves original artwork');
+ await page.keyboard.press('Control+t');await expect(bar).toBeVisible();
+ await page.locator('#s-warp-boundary').check();await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
+ const original=await page.locator('#s-warp-x').inputValue();await page.locator('#s-warp-x').fill(String(Number(original)+5));
+ await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);
+ await page.keyboard.press('Control+t');await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-grid').selectOption('6');await expect(page.locator('[data-warp-handle]')).toHaveCount(36);await bar.locator('[data-cancel]').click();
+ console.log('PASS selection boundary transform leaves pixels unchanged; custom mesh density');
  const result=await page.evaluate(async()=>{
  const {createStudioRenderer}=await import('/src/studio-renderer.js'),{createHistoryStore,hydrateSnapshot}=await import('/src/studio-history-store.js');
  const make=()=>{const c=document.createElement('canvas');c.width=300;c.height=240;return c;};
@@ -32,7 +38,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  const a=make(),b=make();createStudioRenderer({canvas:a,getImage:()=>source,tileThreshold:Infinity}).renderComposition(layers);
  createStudioRenderer({canvas:b,getImage:()=>source,tileThreshold:0,tileEdge:64}).renderComposition(layers);
  const x=a.getContext('2d').getImageData(0,0,300,240).data,y=b.getContext('2d').getImageData(0,0,300,240).data;let differences=0,max=0;for(let i=0;i<x.length;i++){const d=Math.abs(x[i]-y[i]);if(d>4)differences++;max=Math.max(d,max);}
- const store=createHistoryStore(),entry=await store.archive(source),images=new Map([[1,entry]]);await hydrateSnapshot(images,new Set([1]),store);const bitmap=images.get(1);const c=make();c.getContext('2d').drawImage(bitmap,0,0);const rgba=Array.from(c.getContext('2d').getImageData(20,20,1,1).data);bitmap.close();
+ const store=createHistoryStore({tileThreshold:0,tileEdge:64}),entry=await store.archive(source),images=new Map([[1,entry]]);await hydrateSnapshot(images,new Set([1]),store);const bitmap=images.get(1);const c=make();c.getContext('2d').drawImage(bitmap,0,0);const rgba=Array.from(c.getContext('2d').getImageData(20,20,1,1).data);bitmap.close();
  return {differences,max,rgba};
  });
  assert.ok(result.differences<500,JSON.stringify(result));assert.deepEqual(result.rgba,[0,0,0,255]);assert.deepEqual(errors,[]);console.log('PASS tiled rendering and actual IndexedDB archive roundtrip',result);
