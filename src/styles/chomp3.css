@@ -436,3 +436,10 @@
 
 /* Keep the icon-only horizontal rail square even with global button sizing. */
 :root[data-product=editor] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]):not([hidden]){box-sizing:border-box!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;flex:0 0 34px!important;aspect-ratio:1;border-radius:50%}
+
+/* Beta 8: intrinsic updater sizing and room for metadata fields. */
+:root[data-product=editor] .editor-update-indicator:not([hidden]){flex:0 0 auto;min-width:max-content;width:auto;max-width:none;overflow:visible;font-variant-numeric:tabular-nums}
+:root[data-product=editor] dialog.chomp-metadata-workspace{width:min(960px,calc(100vw - 36px));height:min(780px,calc(100dvh - 48px))}
+.metadata-footer{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.metadata-footer button{white-space:nowrap;flex:0 0 auto;width:auto}.metadata-footer>div{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+.studio-color-adjustments .studio-adjust-auto{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-color-adjustments .studio-adjust-auto> :not(button){grid-column:1/-1}.studio-color-adjustments .studio-adjust-auto>button{width:auto;min-width:0;justify-self:stretch}
+.studio-text-context option{font-size:13px}
