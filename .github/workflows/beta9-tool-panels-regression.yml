@@ -33,6 +33,7 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/studio-file-clipboard-browser.cjs
+          node tests/studio-color-adjustments-layout-browser.cjs
           node tests/studio-ui-selection-browser.cjs
           node tests/studio-tool-panels-browser.cjs
           node tests/studio-preview-picker-browser.cjs
