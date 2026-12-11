@@ -1,6 +1,6 @@
 {
   "name": "chomp-editor",
-  "version": "3.0.0-alpha.8",
+  "version": "3.0.0-beta.2",
   "private": true,
   "type": "module",
   "description": "Chomp — unified raster and vector creative editor",
@@ -11,12 +11,12 @@
     "dev": "vite --host 127.0.0.1",
     "build": "node scripts/icons.mjs && vite build",
     "start": "electron .",
-    "test": "node --test tests/studio-*.test.cjs tests/vector-*.test.cjs tests/cxd.test.cjs tests/editor-export-metadata.test.cjs tests/cxd-integrity.test.cjs tests/trace-segmentation.test.cjs tests/psd-layer-model.test.cjs tests/trace-precision.test.cjs tests/pxd-package.test.cjs tests/cxd-recovery.test.cjs tests/about.test.cjs tests/chomp-pdf.test.cjs tests/artwork-encoders.test.cjs",
+    "test": "node --test tests/studio-*.test.cjs tests/vector-*.test.cjs tests/cxd.test.cjs tests/editor-export-metadata.test.cjs tests/cxd-integrity.test.cjs tests/trace-segmentation.test.cjs tests/psd-layer-model.test.cjs tests/trace-precision.test.cjs tests/pxd-package.test.cjs tests/cxd-recovery.test.cjs tests/about.test.cjs tests/chomp-pdf.test.cjs tests/artwork-encoders.test.cjs tests/deeds-activation.test.cjs",
     "test:desktop": "node tests/desktop.cjs",
     "test:vector": "node tests/vector-desktop.cjs",
-    "pack": "node scripts/icons.mjs && vite build && electron-builder --dir --publish never",
-    "dist:win": "node scripts/icons.mjs && vite build && electron-builder --win nsis --publish never && node scripts/prepare-update-metadata.mjs",
-    "dist:mac": "node scripts/icons.mjs && node scripts/prepare-mac-icon.mjs && vite build && electron-builder --mac dmg zip --publish never",
+    "pack": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --dir --publish never",
+    "dist:win": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && vite build && electron-builder --win nsis --publish never && node scripts/prepare-update-metadata.mjs",
+    "dist:mac": "node scripts/verify-deeds-resources.mjs && node scripts/icons.mjs && node scripts/prepare-mac-icon.mjs && vite build && electron-builder --mac dmg zip --publish never",
     "icons": "node scripts/icons.mjs",
     "test:appearance": "node tests/appearance-size.cjs",
     "test:package": "node scripts/verify-package.mjs",
@@ -160,6 +160,10 @@
       {
         "from": "electron/mac-replace.sh",
         "to": "mac-replace.sh"
+      },
+      {
+        "from": "build/deeds",
+        "to": "deeds"
       }
     ]
   }

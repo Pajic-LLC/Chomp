@@ -1,0 +1,62 @@
+name: Chomp beta activation validation
+on:
+  pull_request:
+    branches: ['alpha-release/3.0.0-alpha.8']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  activation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --check electron/main.cjs && node --check electron/deeds-activation.cjs && node --check electron/deeds-activation-preload.cjs && node --check electron/deeds-activation-renderer.js && node --check electron/deeds-id.cjs
+      - run: node --test tests/deeds-activation.test.cjs tests/deeds-production-config.test.cjs
+  native-helper:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Pajic-LLC/DADE
+          ref: fb83c5950bea8b7db70dea4b386cc321d2c064ba
+          path: dade-source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - run: node node_modules/electron/install.js
+      - if: runner.os == 'macOS'
+        run: node scripts/prepare-mac-icon.mjs
+      - name: Package isolated locked beta fixture (never publish)
+        env:
+          CHOMP_STAGING_PACKAGE: '1'
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: node scripts/stage-deeds-test.mjs && pnpm run pack
+      - run: node scripts/verify-editor-package-boundary.mjs
+      - name: Verify packaged application remains locked without access
+        shell: bash
+        run: |
+          export CHOMP_TEST_EXECUTABLE="$(node -p 'const p=require("node:path");process.platform==="win32"?p.resolve("release/win-unpacked/Chomp.exe"):p.resolve("release",process.arch==="arm64"?"mac-arm64":"mac","Chomp.app/Contents/MacOS/Chomp")')"
+          node tests/deeds-locked-desktop.cjs
+      # No test issuer root, helper or binary is uploaded or distributed.
