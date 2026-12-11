@@ -2,7 +2,7 @@ import {parseVectorPath,serializeVectorPath} from './vector-path.js';
 import {identityWarp,validWarp,warpSize,warpRows,evalSurface,compileSurface,forwardWarp,meshNodeTangents} from './studio-warp.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function selectionBounds(mask,w,h){if(mask.length!==w*h)throw Error('Selection dimensions do not match artwork.');let x=w,y=h,right=-1,bottom=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(mask[j*w+i]){x=Math.min(x,i);y=Math.min(y,j);right=Math.max(right,i);bottom=Math.max(bottom,j);}return right<0?null:{x,y,w:right-x+1,h:bottom-y+1};}
-export function splitSelectedPixels(source,mask,w,bounds){const selected=new Uint8ClampedArray(source.length),remaining=new Uint8ClampedArray(source);for(let j=0;j<bounds.h;j++)for(let i=0;i<bounds.w;i++){if(!mask[(j+bounds.y)*w+i+bounds.x])continue;const k=(j*bounds.w+i)*4;selected.set(source.subarray(k,k+4),k);remaining.fill(0,k,k+4);}return {selected,remaining};}
+export function splitSelectedPixels(source,mask,w,bounds,alpha=null){const selected=new Uint8ClampedArray(source.length),remaining=new Uint8ClampedArray(source);for(let j=0;j<bounds.h;j++)for(let i=0;i<bounds.w;i++){const index=(j+bounds.y)*w+i+bounds.x;if(!mask[index])continue;const k=(j*bounds.w+i)*4,a=alpha?alpha[index]/255:1;selected.set(source.subarray(k,k+4),k);selected[k+3]=Math.round(source[k+3]*a);remaining[k+3]=Math.round(source[k+3]*(1-a));if(!remaining[k+3])remaining.fill(0,k,k+4);}return {selected,remaining};}
 export const quad=()=>identityWarp('perspective');
 export function moveTransformPoint(warp,index,p,mode,original=warp){
  const next=structuredClone(original),old=original.points[index],dx=clamp(p[0],-2,3)-old[0],dy=clamp(p[1],-2,3)-old[1];

@@ -2,7 +2,7 @@
 // moving slowly or receiving duplicate pointer events must not amplify a dab.
 export const retouchTools=['sharpen','soften','smudge','lighten','darken','saturate','desaturate','pixel-paint'];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-export function retouchSegment(data,original,coverage,w,h,a,b,{mode,radius=16,strength=.5,hardness=.55,selection=null,color=[0,0,0,255]}={}){
+export function retouchSegment(data,original,coverage,w,h,a,b,{mode,radius=16,strength=.5,hardness=.55,selection=null,selectionAlpha=null,color=[0,0,0,255]}={}){
  if(!retouchTools.includes(mode)||!Number.isFinite(radius)||!a.every(Number.isFinite)||!b.every(Number.isFinite))return {changed:0,x:0,y:0,width:0,height:0};
  radius=clamp(radius,.5,256);strength=clamp(strength,0,1);hardness=clamp(hardness,0,1);
  const pixel=mode==='pixel-paint',smudge=mode==='smudge',local=mode==='soften'||mode==='sharpen';if(pixel){const offset=Math.round(radius*2)%2===0?.5:0;a=[a[0]+offset,a[1]+offset];b=[b[0]+offset,b[1]+offset];}const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),len2=len*len;
@@ -17,7 +17,7 @@ export function retouchSegment(data,original,coverage,w,h,a,b,{mode,radius=16,st
   if(pixel?dist>=radius&&!(radius===.5&&dist===0):dist>radius)continue;
   // Hard square blocks for pixel art; smooth falloff for photographic tools.
   const falloff=pixel||dist<=radius*hardness?1:clamp((radius-dist)/Math.max(.001,radius*(1-hardness)),0,1);
-  const amount=Math.round(255*strength*falloff);if(!amount||amount<=coverage[i])continue;
+  const amount=Math.round((selectionAlpha?selectionAlpha[i]:255)*strength*falloff);if(!amount||amount<=coverage[i])continue;
   coverage[i]=amount;const mix=amount/255,alpha=original[p+3]/255;
   if(!pixel&&!alpha)continue;
   let r=original[p],g=original[p+1],b0=original[p+2],outA=original[p+3];
