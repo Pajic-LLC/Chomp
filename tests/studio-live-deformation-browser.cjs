@@ -9,9 +9,27 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('[data-toolbar-command="liquify"]').click();const bar=page.locator('.studio-liquify-bar');await expect(bar).toBeVisible();await expect(page.locator('#s-liquify-size')).toHaveAttribute('min','1');await expect(bar.locator('[data-apply]')).toHaveText('Done');
  const size=page.locator('#s-liquify-size-number');await size.fill('1');await size.press('Tab');await expect(page.locator('#s-liquify-size')).toHaveValue('1');await size.fill('40');await size.press('Tab');await expect(page.locator('#s-liquify-size')).toHaveValue('40');
  const stroke=await canvas.evaluate(el=>{const r=el.getBoundingClientRect();for(const v of [.5,.45,.55,.4,.6])for(const u of [.5,.45,.4]){const x=r.left+r.width*u,y=r.top+r.height*v,end=x+r.width*.06;if([x,(x+end)/2,end].every(px=>document.elementFromPoint(px,y)===el))return {x,y,end};}throw Error('No unobstructed canvas stroke target');});await page.mouse.move(stroke.x,stroke.y);await page.mouse.down();await page.mouse.move(stroke.end,stroke.y,{steps:15});await page.mouse.up();await expect.poll(sample).not.toBe(before);
+ const edited=await sample();
+ await expect(bar.getByRole('checkbox',{name:'Show protected areas'})).toBeChecked();
+ await expect(bar.locator('#s-liquify-brush')).toBeHidden();
+ await bar.getByRole('button',{name:'Before',exact:true}).click();
+ await expect.poll(sample).toBe(before);
+ await expect(bar.getByRole('button',{name:'Before',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(size).toBeDisabled();
+ await bar.getByRole('button',{name:'Edited',exact:true}).click();
+ await expect.poll(sample).toBe(edited);
+ await expect(size).toBeEnabled();
+ await bar.getByRole('checkbox',{name:'Show protected areas'}).uncheck();
+ await expect(bar.locator('#s-liquify-mask-status')).toContainText('still resist reshaping');
+ assert.equal(await sample(),edited,'overlay visibility must not alter artwork');
+ await bar.locator('[data-brush="freeze"]').click();
+ await expect(bar.getByRole('checkbox',{name:'Show protected areas'})).toBeChecked();
+ await expect(bar.locator('#s-liquify-hint')).toContainText('Paint blue protection');
+ await bar.locator('[data-brush="push"]').click();
+
  await page.locator('[data-tool="move"]').click();await expect(bar).toBeHidden();const after=await sample();assert.notEqual(after,before,'stroke should survive leaving tool without Done');
  await page.keyboard.press('Control+z');await expect.poll(sample).toBe(before);await page.keyboard.press('Control+Shift+z');await expect.poll(sample).toBe(after);
  await page.locator('[data-toolbar-command="transform-layer"]').click();const warp=page.locator('.studio-warp-bar');await expect(warp).toBeVisible();const field=page.locator('#s-warp-x');const start=Number(await field.inputValue());await field.fill(String(start+20));await field.press('Tab');
  await page.locator('[data-tool="move"]').click();await expect(warp).toBeHidden();await expect(page.locator('#s-x')).toHaveValue(String(start+20));
- assert.deepEqual(errors,[]);console.log('PASS one-pixel size control, live reshape persistence, document undo/redo and automatic Transform exit');
+ assert.deepEqual(errors,[]);console.log('PASS one-pixel size control, live reshape persistence, explicit comparison, protection visibility, document undo/redo and automatic Transform exit');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
