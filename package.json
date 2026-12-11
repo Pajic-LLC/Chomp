@@ -59,7 +59,12 @@
       "!electron/video.cjs",
       "!electron/ffmpeg.cjs",
       "!electron/agent*.cjs",
-      "!electron/document-import.cjs"
+      "!electron/document-import.cjs",
+      "src/studio-relight.js",
+      "src/studio-groups.js",
+      "src/studio-adjustments.js",
+      "src/studio-color-tools.js",
+      "src/studio-filter-effects.js"
     ],
     "asar": true,
     "npmRebuild": false,
