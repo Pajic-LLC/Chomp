@@ -11,15 +11,15 @@ import {strokePath} from './studio-brush.js';
 import {dilateAlpha,colorMask} from './studio-layer-style.js';
 import {hasAdvanced,adjustPixels} from './studio-adjustments.js';
 import {applyColorTools,applyEffects} from './studio-color-tools.js';
-import {applyWarp,createWarpSampler,identityWarp,warpSize} from './studio-warp.js';
+import {applyWarp,createWarpSampler,identityWarp,warpSize,warpRows} from './studio-warp.js';
 import {applyLiquify} from './studio-liquify.js';
 export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidden=()=>false,tileThreshold=16_000_000,tileEdge=1024}){
  const ctx=canvas.getContext('2d'),layerCanvas=document.createElement('canvas'),maskCanvas=document.createElement('canvas'),clipBase=document.createElement('canvas'),clipLayer=document.createElement('canvas');
-  function transform(l,c=ctx){c.translate(l.x+l.w/2,l.y+l.h/2);c.rotate((l.rotation||0)*Math.PI/180);c.scale(l.flipX?-1:1,l.flipY?-1:1);c.translate(-l.w/2,-l.h/2);}
+  function transform(l,c=ctx){c.translate(l.x+l.w/2,l.y+l.h/2);if(l.affine)c.transform(...l.affine,0,0);c.rotate((l.rotation||0)*Math.PI/180);c.scale(l.flipX?-1:1,l.flipY?-1:1);c.translate(-l.w/2,-l.h/2);}
   let fullWarpCache=null;const adjustmentCache=createSurfaceCache(),tileCanvas=document.createElement('canvas');
   function adjustedImage(l,im){const state=getPreview(l),preview=state?.canvas,source=preview||im;if(!source)return null;const effects=l.effects?.some(e=>e.enabled&&e.amount),advanced=hasAdvanced(l.adjust)||l.curves||l.selective?.length||l.warp||l.liquify;if(!effects&&!advanced&&!preview)return {canvas:im,pad:0,w:im.width,h:im.height};if(!state&&l.warp&&!effects&&!hasAdvanced(l.adjust)&&!l.curves&&!l.selective?.length&&!l.liquify&&im.width*im.height>20_000_000){
  const key=JSON.stringify(l.warp),cached=fullWarpCache;if(cached?.layer===l&&cached.im===im&&cached.key===key)return cached.surface;
- const identity=identityWarp(l.warp.mode,warpSize(l.warp));if(!l.warp.tangents&&l.warp.points.every((p,i)=>p[0]===identity.points[i][0]&&p[1]===identity.points[i][1]))return {canvas:im,pad:0,w:im.width,h:im.height};
+ const identity=identityWarp(l.warp.mode,warpSize(l.warp),warpRows(l.warp));if(!l.warp.tangents&&l.warp.points.every((p,i)=>p[0]===identity.points[i][0]&&p[1]===identity.points[i][1]))return {canvas:im,pad:0,w:im.width,h:im.height};
  fullWarpCache=null;const w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});const reader=createImageTileSampler(im),sample=createWarpSampler(l.warp,w,h);try{for(const t of tileRegions(w,h,512,0)){const out=cx.createImageData(t.w,t.h);sample(reader.sample,out.data,t);cx.putImageData(out,t.x,t.y);}}finally{reader.close();}const surface={canvas:c,pad:0,w,h};fullWarpCache={layer:l,im,key,surface};return surface;}
  const requestedScale=preview?preview.width/im.width:state?Math.min(1,(state.edge||1024)/Math.max(im.width,im.height)):1,size=effectSurfaceSize(im.width,im.height,l.effects,requestedScale),{w,h,pad,width,height,scale}=size,key=JSON.stringify([l.adjust,l.curves,l.selective,l.effects,l.warp,l.liquify,scale]);const cached=adjustmentCache.get(l);if(!preview&&cached?.im===im&&cached.key===key)return cached.surface;
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(source,0,0,w,h);
