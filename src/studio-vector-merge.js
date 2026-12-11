@@ -10,7 +10,8 @@ function pathStyle(l){
  if(l.type!=='path'||!l.noFill||!(l.strokeWidth>0)||l.opacity!==1||l.mask?.length||l.layerStyle||l.gradient||l.adjust||l.effects?.length||l.curves||l.selective?.length||l.clipToBelow||l.group||l.locked||l.hidden||(l.blend&&l.blend!=='source-over'))return null;
  const sx=l.w/l.originalW,sy=l.h/l.originalH;
  if(!Number.isFinite(sx)||!(sx>0)||Math.abs(sx-sy)>1e-7*Math.max(sx,sy))return null;
- return {stroke:l.stroke||'#000000',strokeWidth:l.strokeWidth*sx,lineCap:l.lineCap||'butt',lineJoin:l.lineJoin||'round',miterLimit:l.miterLimit||4,lineDash:l.lineDash||'solid',...(l.startCap!==undefined||l.endCap!==undefined?{startCap:l.startCap??l.lineCap??'butt',endCap:l.endCap??l.lineCap??'butt'}:{})};
+ const lineDash=l.lineDash||'solid',cap=l.lineCap||'butt',explicit=l.startCap!==undefined||l.endCap!==undefined;
+ return {stroke:l.stroke||'#000000',strokeWidth:l.strokeWidth*sx,lineCap:lineDash==='solid'||explicit?'butt':cap,lineJoin:l.lineJoin||'round',miterLimit:l.miterLimit||4,lineDash,...(lineDash==='solid'||explicit?{startCap:l.startCap??cap,endCap:l.endCap??cap}:{})};
 }
 function sameStyle(a,b){return a.stroke.toLowerCase()===b.stroke.toLowerCase()&&Math.abs(a.strokeWidth-b.strokeWidth)<1e-7&&['lineCap','lineJoin','miterLimit','lineDash','startCap','endCap'].every(k=>a[k]===b[k]);}
 /** Preserve the exact cubic geometry and stroke appearance. Incompatible
