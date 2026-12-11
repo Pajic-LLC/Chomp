@@ -13,8 +13,8 @@ export function resizeLayer(l,sx,sy,x,y,keepAspect=false,fromCenter=false){
  const a=radians(l),cx=l.x+l.w/2,cy=l.y+l.h/2;
  const [ax,ay]=rotate(-sx*l.w/2,-sy*l.h/2,a),anchor=fromCenter?[cx,cy]:[cx+ax,cy+ay];
  const [dx,dy]=rotate(x-anchor[0],y-anchor[1],-a);
- let w=clamp(dx*sx*(fromCenter?2:1),1,8192),h=clamp(dy*sy*(fromCenter?2:1),1,8192);
- if(keepAspect){const scale=clamp(Math.max(w/l.w,h/l.h),Math.max(1/l.w,1/l.h),Math.min(8192/l.w,8192/l.h));w=l.w*scale;h=l.h*scale;}
+ let w=clamp(dx*sx*(fromCenter?2:1),1,32768),h=clamp(dy*sy*(fromCenter?2:1),1,32768);
+ if(keepAspect){const scale=clamp(Math.max(w/l.w,h/l.h),Math.max(1/l.w,1/l.h),Math.min(32768/l.w,32768/l.h));w=l.w*scale;h=l.h*scale;}
  const [mx,my]=rotate(sx*w/2,sy*h/2,a);
  return {x:clamp(anchor[0]+(fromCenter?0:mx)-w/2,-32768,32768),y:clamp(anchor[1]+(fromCenter?0:my)-h/2,-32768,32768),w,h};
 }
