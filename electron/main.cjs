@@ -85,6 +85,7 @@ app.whenReady().then(async () => {
     requestRestart: () => {if(operations.writes)throw Error('Finish the active file operation before restarting.');return confirmEditorQuit();},
     quitForUpdate: () => app.exit(0)
   });
+  handle('get-authorization-status',()=>deedsActivation?.authorizationDetails()||{active:false,kind:'none',expiresAt:null,verifiedAt:null});
   handle('get-update-state', () => updates.getState());
   handle('check-for-updates', () => updates.check());
   handle('download-update', () => updates.download());
