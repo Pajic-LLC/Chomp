@@ -11,13 +11,17 @@ import {strokePath} from './studio-brush.js';
 import {dilateAlpha,colorMask} from './studio-layer-style.js';
 import {hasAdvanced,adjustPixels} from './studio-adjustments.js';
 import {applyColorTools,applyEffects} from './studio-color-tools.js';
-import {applyWarp} from './studio-warp.js';
+import {applyWarp,createWarpSampler,identityWarp,warpSize} from './studio-warp.js';
 import {applyLiquify} from './studio-liquify.js';
 export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidden=()=>false,tileThreshold=16_000_000,tileEdge=1024}){
  const ctx=canvas.getContext('2d'),layerCanvas=document.createElement('canvas'),maskCanvas=document.createElement('canvas'),clipBase=document.createElement('canvas'),clipLayer=document.createElement('canvas');
   function transform(l,c=ctx){c.translate(l.x+l.w/2,l.y+l.h/2);c.rotate((l.rotation||0)*Math.PI/180);c.scale(l.flipX?-1:1,l.flipY?-1:1);c.translate(-l.w/2,-l.h/2);}
-  const adjustmentCache=createSurfaceCache(),tileCanvas=document.createElement('canvas');
-  function adjustedImage(l,im){const state=getPreview(l),preview=state?.canvas,source=preview||im;if(!source)return null;const effects=l.effects?.some(e=>e.enabled&&e.amount),advanced=hasAdvanced(l.adjust)||l.curves||l.selective?.length||l.warp||l.liquify;if(!effects&&!advanced&&!preview)return {canvas:im,pad:0,w:im.width,h:im.height};const requestedScale=preview?preview.width/im.width:state?Math.min(1,(state.edge||1024)/Math.max(im.width,im.height)):1,size=effectSurfaceSize(im.width,im.height,l.effects,requestedScale),{w,h,pad,width,height,scale}=size,key=JSON.stringify([l.adjust,l.curves,l.selective,l.effects,l.warp,l.liquify,scale]);const cached=adjustmentCache.get(l);if(!preview&&cached?.im===im&&cached.key===key)return cached.surface;
+  let fullWarpCache=null;const adjustmentCache=createSurfaceCache(),tileCanvas=document.createElement('canvas');
+  function adjustedImage(l,im){const state=getPreview(l),preview=state?.canvas,source=preview||im;if(!source)return null;const effects=l.effects?.some(e=>e.enabled&&e.amount),advanced=hasAdvanced(l.adjust)||l.curves||l.selective?.length||l.warp||l.liquify;if(!effects&&!advanced&&!preview)return {canvas:im,pad:0,w:im.width,h:im.height};if(!state&&l.warp&&!effects&&!hasAdvanced(l.adjust)&&!l.curves&&!l.selective?.length&&!l.liquify&&im.width*im.height>20_000_000){
+ const key=JSON.stringify(l.warp),cached=fullWarpCache;if(cached?.layer===l&&cached.im===im&&cached.key===key)return cached.surface;
+ const identity=identityWarp(l.warp.mode,warpSize(l.warp));if(l.warp.points.every((p,i)=>p[0]===identity.points[i][0]&&p[1]===identity.points[i][1]))return {canvas:im,pad:0,w:im.width,h:im.height};
+ fullWarpCache=null;const w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);const src=cx.getImageData(0,0,w,h).data,sample=createWarpSampler(l.warp,w,h);for(const t of tileRegions(w,h,512,0)){const out=cx.createImageData(t.w,t.h);sample(src,out.data,t);cx.putImageData(out,t.x,t.y);}const surface={canvas:c,pad:0,w,h};fullWarpCache={layer:l,im,key,surface};return surface;}
+ const requestedScale=preview?preview.width/im.width:state?Math.min(1,(state.edge||1024)/Math.max(im.width,im.height)):1,size=effectSurfaceSize(im.width,im.height,l.effects,requestedScale),{w,h,pad,width,height,scale}=size,key=JSON.stringify([l.adjust,l.curves,l.selective,l.effects,l.warp,l.liquify,scale]);const cached=adjustmentCache.get(l);if(!preview&&cached?.im===im&&cached.key===key)return cached.surface;
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(source,0,0,w,h);
     if(!preview&&advanced){const data=cx.getImageData(0,0,w,h);adjustPixels(data.data,l.adjust||{});applyColorTools(data.data,l.curves,l.selective);if(l.warp)applyWarp(data.data,w,h,l.warp);if(l.liquify)applyLiquify(data.data,w,h,l.liquify);cx.putImageData(data,0,0);}
     let result=c;if(effects){if(pad){result=document.createElement('canvas');result.width=width;result.height=height;result.getContext('2d',{willReadFrequently:true}).drawImage(c,pad,pad);}const ec=result.getContext('2d',{willReadFrequently:true}),data=ec.getImageData(0,0,width,height);applyEffects(data.data,width,height,l.effects,scale,{x:pad,y:pad,w,h});ec.putImageData(data,0,0);}
@@ -61,7 +65,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     for(const l of layers){if(!l.clipToBelow){bc.clearRect(0,0,w,h);if(!l.hidden){paint(l,bc,'source-over',view);paint(l,target,null,view);}continue;}if(l.hidden)continue;
       lc.clearRect(0,0,w,h);paint(l,lc,'source-over',view);lc.globalCompositeOperation='destination-in';lc.drawImage(clipBase,0,0);lc.globalCompositeOperation='source-over';target.save();target.globalCompositeOperation=l.blend||'source-over';target.drawImage(clipLayer,0,0);target.restore();}
   }
-  function renderCompositionCore(layers){
+  function renderCompositionCore(layers){if(fullWarpCache&&!layers.includes(fullWarpCache.layer))fullWarpCache=null;
     const w=canvas.width,h=canvas.height,complex=layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle&&(l.layerStyle.outline||l.layerStyle.shadow)));
     // Simple compositions already draw directly to the destination. Tile
     // large masked, styled and clipped compositions to bound scratch surfaces.
@@ -76,5 +80,5 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     for(const tile of tileRegions(w,h,tileEdge,halo)){const {region}=tile;if(tileCanvas.width!==region.w||tileCanvas.height!==region.h){tileCanvas.width=region.w;tileCanvas.height=region.h;}
       renderRegion(layers,tileCanvas.getContext('2d'),region);ctx.drawImage(tileCanvas,tile.sx,tile.sy,tile.w,tile.h,tile.x,tile.y,tile.w,tile.h);}
   }
- return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,invalidate:l=>adjustmentCache.delete(l)};
+ return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,invalidate:l=>{adjustmentCache.delete(l);if(fullWarpCache?.layer===l)fullWarpCache=null;}};
 }
