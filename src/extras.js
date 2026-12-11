@@ -22,7 +22,7 @@ export function mountExtras({api,createEditor,product='unified',isBusy,notify,on
  let overlayFocus=null,macPrepared=false;
  function closeSettingsOverlay(){if(!overlay.open)return false;if(overlay.dataset.updateInstalling==='true')return true;overlay.close();return true;}
  overlay.addEventListener('cancel',e=>{if(overlay.dataset.updateInstalling==='true')e.preventDefault();});
- overlay.addEventListener('close',()=>{root.hidden=true;onOverlayClose?.();if(overlayFocus?.isConnected)overlayFocus.focus();overlayFocus=null;});
+ overlay.addEventListener('close',()=>{if(overlay.open)return;root.hidden=true;onOverlayClose?.();if(overlayFocus?.isConnected)overlayFocus.focus();overlayFocus=null;});
  overlay.addEventListener('click',e=>{if(e.target===overlay){const r=overlay.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSettingsOverlay();}});
  function prepareMacSettings(){if(macPrepared)return;macPrepared=true;overlay.append(root);root.querySelector('h1').id='mac-settings-title';q('settings-back').textContent='Done';q('settings-back').setAttribute('aria-label','Close Settings');
  const nav=root.querySelector('.preferences-nav'),scroll=root.querySelector('.preferences-scroll');
