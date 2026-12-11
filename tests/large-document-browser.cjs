@@ -30,11 +30,20 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);
  await page.keyboard.press('Control+t');await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-grid').selectOption('6');await page.locator('#s-warp-rows').selectOption('4');await expect(page.locator('[data-warp-handle]')).toHaveCount(24);await bar.locator('[data-cancel]').click();
  console.log('PASS selection boundary transform leaves pixels unchanged; custom mesh density');
+ await page.locator('#s-opacity').fill('70');await expect.poll(alpha).toBeLessThan(200);
+ page.once('dialog',dialog=>dialog.accept());await page.keyboard.press('Control+t');await expect(bar).toBeVisible();
+ const before=Number(await page.locator('#s-warp-x').inputValue());await page.locator('#s-warp-x').fill(String(before+8));await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();
+ await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(3);
+ await expect(page.locator('#s-layers .studio-layer-row').filter({hasText:'editable source'})).toHaveCount(1);
+ await page.locator('#s-undo').click();await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);
+ console.log('PASS styled selection transforms retain an editable source and undo restores original layer');
  const result=await page.evaluate(async()=>{
  const {createStudioRenderer}=await import('/src/studio-renderer.js'),{createHistoryStore,hydrateSnapshot}=await import('/src/studio-history-store.js');
  const make=()=>{const c=document.createElement('canvas');c.width=300;c.height=240;return c;};
  const source=make();source.getContext('2d').fillRect(0,0,300,240);
  const layers=[{type:'rect',x:10,y:12,w:270,h:210,color:'#ee5500',opacity:1,mask:[{size:.12,points:[[.1,.5],[.9,.5]],circular:true,hardness:75,restore:false}],layerStyle:{outline:3,outlineColor:'#ffffff',shadow:50,shadowBlur:6,shadowX:5,shadowY:5,shadowColor:'#000000'}},{type:'ellipse',x:100,y:50,w:110,h:160,opacity:.8,color:'#0088ee',clipToBelow:true}];
+ const text={type:'text',name:'Warped text',x:20,y:20,w:200,h:100,opacity:1,color:'#000000',text:'Chomp',font:'sans-serif',size:28,textWarpSource:{w:200,h:100}};
+ const {identityWarp}=await import('/src/studio-warp.js');text.warp=identityWarp('mesh',4,6);text.warp.points[9]=[.37,.43];const tc=make(),tr=createStudioRenderer({canvas:tc,getImage:()=>null});tr.renderComposition([text]);const first=tc.getContext('2d').getImageData(0,0,tc.width,tc.height).data;const beforeText=first.reduce((n,v,i)=>n+(i%4===3?v:0),0);text.text='Editable';tr.renderComposition([text]);const afterText=tc.getContext('2d').getImageData(0,0,tc.width,tc.height).data.reduce((n,v,i)=>n+(i%4===3?v:0),0);if(!beforeText||!afterText||beforeText===afterText)throw Error('Warped text did not regenerate after editing.');
  const a=make(),b=make();createStudioRenderer({canvas:a,getImage:()=>source,tileThreshold:Infinity}).renderComposition(layers);
  createStudioRenderer({canvas:b,getImage:()=>source,tileThreshold:0,tileEdge:64}).renderComposition(layers);
  const x=a.getContext('2d').getImageData(0,0,300,240).data,y=b.getContext('2d').getImageData(0,0,300,240).data;let differences=0,max=0;for(let i=0;i<x.length;i++){const d=Math.abs(x[i]-y[i]);if(d>4)differences++;max=Math.max(d,max);}
