@@ -1,4 +1,4 @@
-// Pajić Windows setup artwork, generated from the product's actual icon.
+// Pajic Windows setup artwork, generated from the product's actual icon.
 // NSIS requires Windows 24-bit BMPs. No OS-specific drawing tools or fonts.
 import sharp from 'sharp';
 import fs from 'node:fs/promises';
@@ -26,4 +26,4 @@ async function write(name,art,w,h,iconSize,left,top){
  await fs.writeFile(path.join(output,name+'.bmp'),bmp24(pixels,w,h));
 }
 export async function generateInstallerArt(){await fs.mkdir(output,{recursive:true});await write('installerSidebar',sidebar(164,314),164,314,72,46,97);await write('installerHeader',header(),150,57,27,104,15);}
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){await generateInstallerArt();console.log('Generated Pajić / '+brand.name+' installer artwork.');}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){await generateInstallerArt();console.log('Generated Pajic / '+brand.name+' installer artwork.');}
