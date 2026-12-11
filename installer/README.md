@@ -1,0 +1,8 @@
+# Windows setup — Pajic LLC
+The shipped versioned Setup.exe is a native WPF frontend, not the standard NSIS wizard. It embeds the existing electron-builder NSIS executable as a resource and invokes it silently for interactive installs; direct /S calls retain their raw NSIS arguments and exit code. The in-app --updated --force-run route starts automatically, retains the installed location, and passes the original flags through. The shell only reports success after the backend exits successfully. The progress bar is intentionally indeterminate because NSIS does not expose percentage progress to the wrapper.
+
+The frontend uses the original product icon, frameless window chrome, rounded panels, pill controls, keyboard focus states and reduced-motion-aware page transitions. The company is Pajic LLC (no diacritics in its legal name). The existing uninstaller retains branded NSIS controls and is not replaced by the WPF shell.
+
+Build on Windows with the .NET Framework 4.8 reference assemblies and compiler (present on the Windows packaging CI image). pnpm run dist:win generates the backend, wraps it and removes stale blockmap/updater metadata. The signed-candidate workflow signs the completed outer executable in addition to the signed payload. Hash/signature verification must occur after wrapping. Do not publish the inner executable or smoke fixture.
+
+The Beta 7 Windows job builds a disposable wrapper, checks /S and /D= with a path containing spaces, then runs its uninstaller. Before release, manually verify interactive clean install, custom location, reinstall, existing installation update, cancellation, errors, keyboard/screen-reader usability, DPI scaling, Authenticode and actual production activation. No release is created by this job.
