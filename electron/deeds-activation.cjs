@@ -76,7 +76,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   const stateFile=path.join(home,'grant.json');
   const ownedHome=path.join(app.getPath('userData'),'deeds-owned');
   const executable=path.join(resource,process.platform==='win32'?'dade-beta.exe':'dade-beta');
-  let configPromise,expiry=0,monotonicExpiry=0,lastRenew=0,grant=null,inFlight=null,permanent=false,lastOwnedCheck=0;
+  let configPromise,expiry=0,monotonicExpiry=0,lastRenew=0,grant=null,inFlight=null,permanent=false,lastOwnedCheck=0,lastLeaseCheck=0;
   async function config(){return configPromise??=(fs.readFile(path.join(resource,'config.json'),'utf8').then(JSON.parse).then(validateConfig));}
   async function native(operation,fields={}){
     const c=await config();
@@ -92,10 +92,15 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
   function accepted(result){
-    if(result?.allowed===true&&result.decision===0&&Number.isSafeInteger(result.expires)&&result.expires>Date.now()/1000){expiry=result.expires;monotonicExpiry=performance.now()+Math.max(0,(expiry-Date.now()/1000)*1000);return true;}
+    if(result?.allowed===true&&result.decision===0&&Number.isSafeInteger(result.expires)&&result.expires>Date.now()/1000){expiry=result.expires;lastLeaseCheck=Date.now();monotonicExpiry=performance.now()+Math.max(0,(expiry-Date.now()/1000)*1000);return true;}
     return false;
   }
   function authorized(){return permanent||(expiry>Date.now()/1000&&performance.now()<monotonicExpiry);}
+  function authorizationDetails(){
+    const active=authorized();
+    const kind=!active?'none':permanent?'permanent-deed':'beta-invitation';
+    return {active,kind,expiresAt:kind==='beta-invitation'?expiry*1000:null,verifiedAt:active?(permanent?lastOwnedCheck:lastLeaseCheck)||null:null,asset:ASSET};
+  }
   async function verify(){
     try{const result=await native('verify');if(accepted(result))return true;expiry=0;return false;}catch{expiry=0;return false;}
   }
@@ -172,7 +177,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     }
     return true;
   }
-  return {authorized,startup,activate,activateID,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
+  return {authorized,authorizationDetails,startup,activate,activateID,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
 }
 
 async function boundedFile(file,optional=false){
