@@ -23,6 +23,6 @@ export function liquifyRegionCoverage(region,u,v){
 export function registerLiquifyRegion(field,options){
  if(!options.region)return {field,options};
  const list=field.regions||[];let index=list.indexOf(options.region);
- if(index<0){index=list.length;const regions=[...list,options.region];if(!validLiquifyRegions(regions))throw Error('Liquify selection storage limit reached. Rasterize a copy to continue.');field={...field,regions};}
+ if(index<0){index=list.length;const regions=[...list,options.region];if(!validLiquifyRegions(regions))throw Error('Liquify selection storage limit reached. Rasterize a copy to continue.');field={...field,dabs:field.dabs||[],regions};}
  return {field,options:{...options,regionIndex:index}};
 }
