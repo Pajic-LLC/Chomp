@@ -4,7 +4,7 @@ Chomp is distributed by Pajic LLC. The application includes independently licens
 
 ## Apache-licensed components
 
-Portions of the application are licensed under Apache License 2.0. Copyright 2023 jamsinclair and respective contributors. The applicable license and attribution are reproduced in `licenses/legacy-chomp-apache-2.0.txt`. Copyright and attribution notices in covered source files remain in force.
+Portions of the application are licensed under Apache License 2.0. Copyright 2023 jamsinclair and respective contributors. The applicable license and attribution are reproduced in `licenses/apache-component-notices.txt`. Copyright and attribution notices in covered source files remain in force.
 
 Image codec bindings are distributed through jSquash (Apache-2.0), incorporating material from GoogleChromeLabs/Squoosh (Apache-2.0), Copyright Google Inc. and respective contributors. Chomp is not affiliated with Google or the Squoosh team.
 
