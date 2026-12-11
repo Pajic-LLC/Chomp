@@ -369,3 +369,5 @@
 :root[data-platform=darwin][data-glass=native] .studio-mac-layout :is(.studio-layers-panel,.studio-inspector,.studio-tools,.studio-file-group,.studio-header-actions,.studio-zoom-controls){transition-property:transform,opacity;}
 :root[data-platform=darwin][data-glass=native] .studio-mac-layout :is(.studio-file-group,.studio-header-actions,.studio-zoom-controls):not([data-native-glass-panel]){background:color-mix(in srgb,var(--surface) 62%,transparent);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%)}
 @media(prefers-reduced-transparency:reduce){:root[data-platform=darwin][data-glass=native] .studio-mac-layout :is(.studio-file-group,.studio-header-actions,.studio-zoom-controls):not([data-native-glass-panel]){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+.new-doc-clipboard{display:grid;gap:8px;padding:12px;margin-bottom:12px;border-radius:14px;background:rgba(128,128,128,.10)}.new-doc-clipboard>div{display:flex;flex-wrap:wrap;gap:6px}.new-doc-clipboard small{opacity:.8}.new-doc-clipboard button{min-width:0;white-space:normal}
