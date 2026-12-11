@@ -1,9 +1,10 @@
-export const MAX_CANVAS=4096;
+import {MAX_IMAGE_EDGE,validImageSize} from '../electron/image-limits.mjs';
+export const MAX_CANVAS=MAX_IMAGE_EDGE;
 export const unitFactor=(unit,dpi)=>({px:1,in:dpi,cm:dpi/2.54,mm:dpi/25.4,pt:dpi/72}[unit]||1);
 export const documentDefaults={dpi:96,unit:'px'};
 export function validDocumentInfo(v){return !!v&&Number.isInteger(v.dpi)&&v.dpi>=36&&v.dpi<=1200&&['px','in','cm','mm','pt'].includes(v.unit)&&typeof v.name==='string'&&v.name.length<=120;}
 export function pixelDimensions(w,h,unit,dpi){const factor=unitFactor(unit,dpi);return [Math.round(Number(w)*factor),Math.round(Number(h)*factor)];}
-export function validCanvas(v){return !!v&&Number.isInteger(v.width)&&Number.isInteger(v.height)&&v.width>=1&&v.height>=1&&v.width<=MAX_CANVAS&&v.height<=MAX_CANVAS&&validDocumentInfo({dpi:v.dpi,unit:v.unit,name:v.name})&&['transparent','white','black','custom'].includes(v.background)&&/^#[0-9a-f]{6}$/i.test(v.color);}
+export function validCanvas(v){return !!v&&validImageSize(v.width,v.height)&&validDocumentInfo({dpi:v.dpi,unit:v.unit,name:v.name})&&['transparent','white','black','custom'].includes(v.background)&&/^#[0-9a-f]{6}$/i.test(v.color);}
 const p=(id,label,group,width,height,dpi=96,unit='px',background='transparent')=>({id,label,group,width,height,dpi,unit,background,color:'#ffffff',name:''});
 export const builtins=[
  p('landscape','Landscape','General',1200,800),p('square','Square','General',1080,1080),p('portrait','Portrait','General',800,1200),p('photo','Photo · 3:2','General',3000,2000),p('hd','Full HD','Screen',1920,1080),p('qhd','QHD','Screen',2560,1440),p('uhd','4K UHD','Screen',3840,2160),p('desktop','Desktop','Screen',1440,900),p('web','Web banner','Screen',1600,400),p('story','Story / Reel','Social',1080,1920),p('post','Portrait post','Social',1080,1350),p('social','Square post','Social',1080,1080),p('cover','Social cover','Social',1640,624),p('video','Video thumbnail','Social',1280,720),p('a4','A4','Print',2480,3508,300,'mm','white'),p('a5','A5','Print',1748,2480,300,'mm','white'),p('letter','US Letter','Print',2550,3300,300,'in','white'),p('photo46','4 × 6 in','Print',1200,1800,300,'in','white'),p('photo57','5 × 7 in','Print',1500,2100,300,'in','white'),p('card','Business card','Print',1050,600,300,'in','white'),p('icon','App icon','Icons',1024,1024),p('icon512','Icon','Icons',512,512),p('icon256','Small icon','Icons',256,256),p('favicon','Favicon','Icons',32,32),p('logo','Logo','Icons',2048,2048)];
