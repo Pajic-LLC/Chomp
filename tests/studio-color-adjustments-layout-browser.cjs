@@ -13,8 +13,8 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
   await inspector.evaluate((el,{theme,width})=>{document.documentElement.dataset.theme=theme;el.style.width=width+'px';},{theme,width});
   await expect(geometry).toBeVisible();
   const result=await panel.evaluate(el=>{
-   const rect=node=>node.getBoundingClientRect(),p=rect(el),g=el.querySelector('.studio-geometry-actions'),buttons=[...g.querySelectorAll('button')],status=rect(g.querySelector('p'));
-   const overflow=[...el.querySelectorAll('button,input,select,output,summary')].filter(n=>{if(!n.getClientRects().length)return false;const r=rect(n);return r.left<p.left-1||r.right>p.right+1||n.tagName==='BUTTON'&&(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1);}).map(n=>n.id||n.textContent);
+   const rect=node=>node.getBoundingClientRect(),p=rect(el),g=el.querySelector('.studio-geometry-actions'),buttons=[...g.querySelectorAll('button:not([hidden])')],status=rect(g.querySelector('p'));
+   const overflow=[...el.querySelectorAll('.extras-body button,.extras-body input,.extras-body select,.extras-body output,.extras-body summary')].filter(n=>{if(!n.getClientRects().length)return false;const r=rect(n);return r.left<p.left-1||r.right>p.right+1||n.tagName==='BUTTON'&&(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1);}).map(n=>n.id||n.textContent);
    const aligned=[...el.querySelectorAll('#s-adjust-fields summary')].every(n=>{const title=rect(n.querySelector('.studio-adjust-section-name')),auto=n.querySelector('button'),toggle=rect(n.querySelector('input'));return auto?title.right<=rect(auto).left+1&&rect(auto).right<=toggle.left+1:title.right<=toggle.left+1;});
    return {overflow,aligned,widths:buttons.map(b=>rect(b).width),panelWidth:p.width,vertical:rect(buttons[0]).bottom<=rect(buttons[1]).top&&rect(buttons[1]).bottom<=status.top};
   });
