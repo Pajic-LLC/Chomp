@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http');
+const {sendCallback}=require('./id-callback-page.cjs');
 const {randomBytes,createHash,timingSafeEqual}=require('node:crypto');
 const ID_ORIGIN='https://id.pajic.it';
 const REDIRECT='http://127.0.0.1:49231/id/callback';
@@ -28,8 +29,8 @@ async function signInWithID({clientId,openExternal,fetchImpl=fetch}){
       response.setHeader('Cache-Control','no-store');response.setHeader('Content-Type','text/plain; charset=utf-8');
       response.setHeader('Referrer-Policy','no-referrer');response.setHeader('X-Content-Type-Options','nosniff');
       if(request.method!=='GET'||request.headers.host!=='127.0.0.1:49231'||!request.url?.startsWith('/id/callback?')){response.writeHead(404);response.end('Not found.');return;}
-      try{const value=callbackCode(request.url,req.state);if(!value){response.writeHead(400);response.end('Invalid sign-in response.');return;}response.end('ID sign-in complete. Return to Chomp.');finish(null,value);}
-      catch(e){response.writeHead(400);response.end('Sign-in was not completed. Return to Chomp.');finish(e);}
+      try{const value=callbackCode(request.url,req.state);if(!value){sendCallback(response,'invalid',400);return;}sendCallback(response,'received');finish(null,value);}
+      catch(e){sendCallback(response,'cancelled',400);finish(e);}
     });
     const timer=setTimeout(()=>finish(Error('ID sign-in timed out.')),180_000);
     server.on('error',()=>finish(Error('Could not start the local ID sign-in callback.')));
