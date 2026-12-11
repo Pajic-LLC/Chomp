@@ -20,3 +20,11 @@ MuPDF.js and Ghostscript WASM are no longer bundled or invoked by the editor. Th
 The editor incorporates previously released Apache-2.0 Chomp source, including the original copyright attribution to jamsinclair and subsequent contributors. The complete historical license is reproduced in `licenses/legacy-chomp-apache-2.0.txt`. New Pajic LLC-owned proprietary changes are governed prospectively by the root `LICENSE`; existing license grants remain intact. Modified source files and their history must retain applicable attribution and modification notices.
 
 Photoshop parsing uses ag-psd 34.2.4 (MIT), base64-js and pako; retain their license notices before distribution. The editor now uses its own limited document importer; complete licensing review remains a release gate. FFmpeg is not bundled in the editor.
+
+## Neural relighting
+
+Chomp uses Depth Anything V2 Small by Lihe Yang and contributors (Apache-2.0), the Apache-2.0 ONNX conversion from ONNX Community, and Microsoft ONNX Runtime (MIT). The Small model is selected deliberately; other model sizes have different licensing. The model's SHA-256 is pinned in electron/relight-model.cjs. Model and runtime notices accompany the staged resources. Inference is local and does not send artwork to a network service.
+
+- https://huggingface.co/depth-anything/Depth-Anything-V2-Small
+- https://huggingface.co/onnx-community/depth-anything-v2-small
+- https://github.com/microsoft/onnxruntime
