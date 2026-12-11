@@ -1,17 +1,26 @@
+import {ranges,normalizedAdjustments} from './studio-adjustments.js';
+import {validEffects,validCurves,validSelective} from './studio-color-tools.js';
 // A flat raster/vector stack remains the canonical artwork order. Each leaf
 // carries its ancestor chain; folder nodes are reconstructed without baking
 // artwork or duplicating raster assets. Maximum depth bounds recursion.
 export const MAX_GROUP_DEPTH=8;
 export function groupPath(l){if(!l?.group)return [];const {ancestors,...g}=l.group;return [...(ancestors||[]),g];}
 export function setGroupPath(l,path){if(!path.length)delete l.group;else l.group={...path.at(-1),...(path.length>1?{ancestors:path.slice(0,-1).map(g=>({...g}))}:{})};return l;}
-export function validGroup(g,validBlend=()=>true){const valid=x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=80&&typeof x.name==='string'&&x.name.length>0&&x.name.length<=80&&(x.opacity===undefined||typeof x.opacity==='number'&&Number.isFinite(x.opacity)&&x.opacity>=0&&x.opacity<=1)&&(x.blend===undefined||x.blend==='pass-through'||validBlend(x.blend));if(!valid(g)||g.ancestors!==undefined&&(!Array.isArray(g.ancestors)||g.ancestors.length>=MAX_GROUP_DEPTH||g.ancestors.some(x=>!valid(x)||x.ancestors!==undefined)))return false;const ids=[...(g.ancestors||[]).map(a=>a.id),g.id];return new Set(ids).size===ids.length;}
+export function validGroup(g,validBlend=()=>true){const valid=x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=80&&typeof x.name==='string'&&x.name.length>0&&x.name.length<=80&&(x.opacity===undefined||typeof x.opacity==='number'&&Number.isFinite(x.opacity)&&x.opacity>=0&&x.opacity<=1)&&(x.blend===undefined||x.blend==='pass-through'||validBlend(x.blend))&&['hidden','locked'].every(k=>x[k]===undefined||typeof x[k]==='boolean')&&(x.mask===undefined||validGroupMask(x.mask))&&(x.adjust===undefined||x.adjust&&typeof x.adjust==='object'&&!Array.isArray(x.adjust)&&Object.entries(x.adjust).every(([k,v])=>Object.hasOwn(ranges,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=ranges[k][0]&&v<=ranges[k][1]))&&(x.effects===undefined||validEffects(x.effects))&&(x.curves===undefined||validCurves(x.curves))&&(x.selective===undefined||validSelective(x.selective));if(!valid(g)||g.ancestors!==undefined&&(!Array.isArray(g.ancestors)||g.ancestors.length>=MAX_GROUP_DEPTH||g.ancestors.some(x=>!valid(x)||x.ancestors!==undefined)))return false;const ids=[...(g.ancestors||[]).map(a=>a.id),g.id];return new Set(ids).size===ids.length;}
 export function treeFromLayers(layers){const roots=[],stack=[{children:roots}];for(const layer of layers){const path=groupPath(layer);let depth=0;while(depth<path.length&&stack[depth+1]?.group.id===path[depth].id)depth++;stack.length=depth+1;for(;depth<path.length;depth++){const node={group:{...path[depth]},children:[]};stack.at(-1).children.push(node);stack.push(node);}stack.at(-1).children.push({layer});}return roots;}
 export const nodeLeaves=node=>node.layer?[node.layer]:node.children.flatMap(nodeLeaves);
 export const groupMembers=(layers,id)=>layers.filter(l=>groupPath(l).some(g=>g.id===id));
 export const groupInfo=(layers,id)=>groupPath(layers.find(l=>groupPath(l).some(g=>g.id===id))).find(g=>g.id===id);
-export const isolatedGroup=g=>(g.opacity??1)!==1||!!g.blend&&g.blend!=='pass-through';
+export const groupHidden=l=>!!l?.hidden||groupPath(l).some(g=>g.hidden===true);
+export const groupLocked=l=>!!l?.locked||groupPath(l).some(g=>g.locked===true);
+export const groupState=(layers,id,key)=>{const p=groupPath(groupMembers(layers,id)[0]);const i=p.findIndex(g=>g.id===id);return i>=0&&p.slice(0,i+1).some(g=>g[key]===true);};
+const defaults=normalizedAdjustments();
+export const groupHasAppearance=g=>(g.opacity??1)!==1||!!g.blend&&g.blend!=='pass-through'||!!g.mask||!!g.curves||!!g.selective?.length||!!g.effects?.some(e=>e.enabled)||!!g.adjust&&Object.entries(normalizedAdjustments(g.adjust)).some(([k,v])=>v!==defaults[k]);
+export const isolatedGroup=g=>g.hidden===true||groupHasAppearance(g);
+export const safeLargeGroupEffects=new Set(['posterize','threshold']);
+export const validGroupMask=m=>!!m&&['rect','ellipse'].includes(m.shape)&&['x','y','w','h','feather'].every(k=>typeof m[k]==='number'&&Number.isFinite(m[k]))&&m.x>=-2&&m.x<=2&&m.y>=-2&&m.y<=2&&m.w>0&&m.w<=4&&m.h>0&&m.h<=4&&m.feather>=0&&m.feather<=100&&typeof m.invert==='boolean';
 export const hasIsolatedGroups=layers=>layers.some(l=>groupPath(l).some(isolatedGroup));
-export function compositeNodes(nodes){return nodes.flatMap(n=>n.layer||isolatedGroup(n.group)?[n]:compositeNodes(n.children));}
+export function compositeNodes(nodes){return nodes.flatMap(n=>n.group?.hidden?[]:n.layer||isolatedGroup(n.group)?[n]:compositeNodes(n.children));}
 export function flattenTree(nodes,path=[]){return nodes.flatMap(n=>n.layer?[{layer:n.layer,path}]:flattenTree(n.children,[...path,n.group]));}
 export function applyGroupPlan(plan){return plan.map(({layer,path})=>setGroupPath(layer,path));}
 function find(nodes,key,parent=[]){for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.layer===key||n.group?.id===key)return {node:n,list:nodes,index:i,parent};if(n.children){const result=find(n.children,key,[...parent,n.group]);if(result)return result;}}return null;}
@@ -26,3 +35,6 @@ export function normalizeGroupRuns(layers){const tree=treeFromLayers(layers),use
 export function duplicateGroup(layers,id,makeId){const members=groupMembers(layers,id),ids=new Map(),copies=members.map(l=>{const copy=structuredClone(l),path=groupPath(copy),start=path.findIndex(g=>g.id===id);setGroupPath(copy,path.map((g,i)=>{if(i<start)return g;if(!ids.has(g.id))ids.set(g.id,makeId());return {...g,id:ids.get(g.id),name:i===start?(g.name.slice(0,74)+' copy'):g.name};}));return copy;});return {copies,id:ids.get(id)};}
 
 export function planSiblingMove(layers,source,mode){const tree=treeFromLayers(layers),from=find(tree,source);if(!from)return null;const targetIndex=mode==='up'?from.index+1:mode==='down'?from.index-1:mode==='layer-top'?from.list.length-1:0;if(targetIndex<0||targetIndex>=from.list.length||targetIndex===from.index)return null;const target=from.list[targetIndex];return planMove(layers,source,target.layer||target.group.id,targetIndex>from.index?'above':'below');}
+
+export function cloneGroupClipboard(layers,id,makeId){const ids=new Map(),copies=groupMembers(layers,id).map(l=>{const copy=structuredClone(l),path=groupPath(copy),start=path.findIndex(g=>g.id===id);setGroupPath(copy,path.slice(start).map(g=>{if(!ids.has(g.id))ids.set(g.id,makeId());return {...g,id:ids.get(g.id)};}));return copy;});return {copies,id:ids.get(id)};}
+export function groupMaskAlpha(mask,frame,x,y){const w=frame.w*mask.w,h=frame.h*mask.h,cx=frame.x+frame.w*mask.x+w/2,cy=frame.y+frame.h*mask.y+h/2,dx=Math.abs(x-cx),dy=Math.abs(y-cy);let distance;if(mask.shape==='ellipse')distance=(Math.hypot(dx/(w/2),dy/(h/2))-1)*Math.min(w,h)/2;else{const qx=dx-w/2,qy=dy-h/2;distance=Math.hypot(Math.max(0,qx),Math.max(0,qy))+Math.min(0,Math.max(qx,qy));}const feather=mask.feather,alpha=feather?Math.max(0,Math.min(1,.5-distance/feather)):distance<=0?1:0;return mask.invert?1-alpha:alpha;}

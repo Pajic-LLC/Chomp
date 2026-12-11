@@ -5,7 +5,7 @@ export const canRasterizeLayer=l=>!!l&&!l.locked&&!l.hidden&&(l.type!=='image'||
 export const canBooleanLayer=l=>!!l&&!l.locked&&!l.hidden&&!l.noFill&&!l.mask?.length&&!l.clipToBelow&&['rect','ellipse','shape','path'].includes(l.type)&&!['line','arrow'].includes(l.shapeKind);
 // Context menus share the existing command catalog rather than implementing edits twice.
 export function layerMenuGroups(layer,{index,count,range,below,selection}={}){
- if(!layer)return [];if(arguments[1]?.group)return [{ids:['rename-layer','duplicate','transform-layer']},{ids:['layer-top','up','down','layer-bottom']},{ids:['group-visibility','group-lock','ungroup']},{ids:['delete']}];
+ if(!layer)return [];if(arguments[1]?.group)return [{ids:['rename-layer','copy-layer','cut-layer','duplicate','transform-layer']},{ids:['layer-top','up','down','layer-bottom']},{ids:['adjustments','curves','selective','effects','group-mask','group-clear-mask']},{ids:['group-visibility','group-lock','ungroup']},{ids:['delete']}];
  if(range)return [{ids:['group-range','merge-selected',...(layer.group?['ungroup']:[])]},{ids:['duplicate','hide','lock']},{ids:['delete']}];
  const photo=layer.type==='image',text=layer.type==='text',path=layer.type==='path',shape=['rect','ellipse','shape'].includes(layer.type),vector=shape||path||text,group=!!layer.group;
  if(layer.locked)return [{ids:['copy-layer','layer-properties']},{ids:['hide','lock',...(group?['group-visibility','group-lock']:[])]}];

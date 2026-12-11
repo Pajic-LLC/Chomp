@@ -266,6 +266,16 @@
         "clear-layer-mask",
         "Clear Layer Mask",
         "unlocked"
+      ],
+      [
+        "group-mask",
+        "Edit Group Mask…",
+        "groupAppearance"
+      ],
+      [
+        "group-clear-mask",
+        "Remove Group Mask",
+        "groupAppearance"
       ]
     ]
   },
