@@ -429,3 +429,26 @@
 :root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout[data-toolbar-orientation=horizontal] .studio-body>.studio-tools:not(.studio-toolbar-expanded) .studio-tool-grid{
  flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:var(--tool-disc);height:var(--tool-disc)
 }
+
+/* A compact layers panel retains the adjustable workspace width preference
+   without taking the same footprint as the tool inspector. Reserve the ruler
+   strip even when tabs are hidden, and grow the list only within that space. */
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout:not(.studio-hide-layers):not(.studio-canvas-only){
+ --studio-layer-width:min(30vw,clamp(190px,calc(var(--studio-user-panel-width,248px) - 36px),324px))
+}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>.studio-layers-panel,
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-body>.studio-layers-panel[data-studio-panel-custom]{
+ box-sizing:border-box;align-self:start;height:max-content;min-height:0;
+ margin-top:var(--studio-layer-top,calc(var(--studio-dock-height,36px) + 28px));margin-bottom:12px;
+ max-height:max(0px,calc(100% - var(--studio-layer-top,calc(var(--studio-dock-height,36px) + 28px)) - 12px));
+ padding:10px;gap:9px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layer-row{
+ min-height:40px;gap:6px
+}
+:root[data-product=editor][data-platform=darwin] .studio-workspace .studio-layers-panel .studio-layer-glyph{
+ width:28px;height:28px;flex-basis:28px
+}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-layers-panel>.studio-layer-details{
+ min-width:0;max-width:100%;overflow-wrap:anywhere
+}
