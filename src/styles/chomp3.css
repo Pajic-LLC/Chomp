@@ -532,7 +532,7 @@
  :root[data-product=editor] .studio-preview-picker-list button:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
 }
 
-.studio-text-align-buttons{display:flex;gap:4px;align-items:center}.studio-text-align-buttons button{flex:1;display:grid;place-items:center;padding:5px!important}.studio-text-align-buttons button[aria-pressed=true]{background:var(--studio-active)!important;color:var(--studio-active-ink)!important}.studio-text-context{gap:5px}.studio-text-context #s-type-font-refresh{display:none}.studio-move-scaling select{width:100%;min-width:0}.studio-color-adjustments .studio-adjust-auto>button{display:grid;place-items:center;justify-self:center;width:34px;height:30px;padding:4px}
+.studio-text-align-buttons{display:flex;gap:4px;align-items:center}.studio-text-align-buttons button{flex:1;display:grid;place-items:center;padding:5px!important}.studio-text-align-buttons button[aria-pressed=true]{background:var(--studio-active)!important;color:var(--studio-active-ink)!important}.studio-text-context{gap:5px}.studio-text-context #s-type-font-refresh{display:none}.studio-move-scaling select{width:100%;min-width:0}.studio-color-adjustments .studio-adjust-reference>button{display:grid;place-items:center;justify-self:center;width:34px;height:30px;padding:4px}
 
 /* Liquify: one brush picker, explicit protection and reversible comparison. */
 .studio-context-options .studio-liquify-bar:not([hidden]){display:grid;gap:12px;align-items:start}
