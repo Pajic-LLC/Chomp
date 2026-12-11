@@ -388,3 +388,17 @@
 .studio-color-adjustments .studio-adjust-histogram summary{font-size:12px;font-weight:650;margin-bottom:6px}
 .studio-color-adjustments #s-adjust-histogram{width:100%;height:84px}
 .studio-color-adjustments #s-adjust-error{white-space:normal;overflow-wrap:anywhere;font-size:11px;color:var(--muted)}
+
+.studio-color-adjustments #s-adjust-fields summary{padding-right:82px}
+.studio-color-adjustments #s-adjust-fields .studio-adjust-section-auto{right:32px}
+.studio-color-adjustments #s-adjust-fields .studio-adjust-section-toggle{position:absolute;right:1px;top:3px;width:25px;height:17px;margin:0;cursor:pointer;accent-color:var(--accent)}
+.studio-color-adjustments #s-adjust-fields [data-adjust-key][hidden]{display:none!important}
+.studio-selective-bands{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:6px 0 9px}
+.studio-selective-bands button{border-radius:6px;min-width:0;min-height:0;padding:0;aspect-ratio:1;background:var(--band-color);border:2px solid transparent}
+.studio-selective-bands button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--studio-edge)}
+.studio-light-dial{position:relative;width:min(138px,100%);aspect-ratio:1;margin:8px auto 12px;border-radius:50%;background:radial-gradient(circle at center,var(--studio-control) 0 24%,transparent 25% 48%,var(--studio-edge) 49% 50%,transparent 51%),linear-gradient(135deg,#ffffff26,#00000026);border:1px solid var(--studio-edge);touch-action:none;cursor:crosshair}
+.studio-light-dial span{position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,transparent 49.5%,var(--studio-edge) 50%,transparent 50.5%),linear-gradient(0deg,transparent 49.5%,var(--studio-edge) 50%,transparent 50.5%);pointer-events:none}
+.studio-light-dial i{position:absolute;display:block;width:15px;height:15px;border-radius:50%;background:var(--accent);border:2px solid white;box-shadow:0 1px 5px #0005;transform:translate(-50%,-50%);pointer-events:none}
+.studio-reference-region{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:7px 0}
+.studio-reference-region input{width:44px;min-width:0}
+.studio-color-adjustments #s-adjust-reference-preview{width:100%;max-height:120px;object-fit:contain;background:var(--studio-control);border-radius:9px}
