@@ -178,3 +178,14 @@
 .chomp-color-popover small[data-note]:empty{display:none}
 @keyframes chomp-color-appear{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.chomp-color-popover,.chomp-color-popover *{animation:none!important;transition:none!important}}
+
+/* Compact canvas HUD: one control per purpose. Keep the master snap checkbox
+   intrinsic-sized rather than inheriting the generic 80px input width. */
+.studio-zoom-controls .studio-snap-toggle{display:inline-flex;align-items:center;gap:5px;flex:none;cursor:pointer;padding:0 5px;min-height:25px}
+.studio-zoom-controls .studio-snap-toggle input[type=checkbox]{width:14px;height:14px;min-width:14px;flex:none;margin:0;accent-color:var(--accent)}
+.studio-zoom-controls .studio-zoom-value{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:11px!important}
+.studio-zoom-controls .studio-zoom-value .studio-zoom-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.studio-zoom-controls #s-zoom{width:58px;box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums}
+.studio-zoom-controls #s-canvas-info{white-space:nowrap;font-variant-numeric:tabular-nums;padding-right:6px;border-right:1px solid var(--line)}
+.studio-zoom-controls #s-fit,.studio-zoom-controls #s-actual{white-space:nowrap;min-width:36px;padding-inline:10px}
+.studio-zoom-controls :is(#s-fit,#s-actual)[aria-pressed=true]{background:var(--soft);color:var(--accent-ink)}
