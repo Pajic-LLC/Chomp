@@ -38,6 +38,7 @@ jobs:
           for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/studio-groups-browser.cjs
           node tests/studio-slider-readouts-browser.cjs
+          node tests/studio-live-deformation-browser.cjs
           node tests/studio-toolbar-orientation-browser.cjs
           node tests/studio-settings-headings-browser.cjs
           node tests/studio-toolbar-settings-browser.cjs
