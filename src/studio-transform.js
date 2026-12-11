@@ -32,3 +32,19 @@ export function meshFromQuad(warp,n){if(warp.mode==='mesh')return warp;const [[x
 export function resampleTransformMesh(warp,n){if(warp.mode!=='mesh')return meshFromQuad(warp,n);const surface=compileSurface(warp.points,warpSize(warp)),out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>Array.from(evalSurface(surface,u,v).slice(0,2)));return normalizeTransformWarp(out)?out:null;}
 export function presetMesh(n,kind,amount){const a=clamp(amount,-100,100)/100*.22,out=identityWarp('mesh',n);out.points=out.points.map(([u,v])=>{if(kind==='arc')return [u,v+a*Math.sin(Math.PI*u)];if(kind==='flag')return [u,v+a*Math.sin(2*Math.PI*u)];if(kind==='bulge')return [u+(u-.5)*a*Math.sin(Math.PI*v),v+(v-.5)*a*Math.sin(Math.PI*u)];return [u,v];});return normalizeTransformWarp(out)?out:null;}
 
+
+// Shared world-space geometry for pivots, grouped transform frames and
+// selection-only transformations. Rotation and flip are part of each frame.
+export function frameWorld(f,p){const a=(f.rotation||0)*Math.PI/180,x=(p[0]-.5)*f.w*(f.flipX?-1:1),y=(p[1]-.5)*f.h*(f.flipY?-1:1);return [f.x+f.w/2+x*Math.cos(a)-y*Math.sin(a),f.y+f.h/2+x*Math.sin(a)+y*Math.cos(a)];}
+export function frameLocal(f,p){const a=-(f.rotation||0)*Math.PI/180,x=p[0]-f.x-f.w/2,y=p[1]-f.y-f.h/2;return [.5+(x*Math.cos(a)-y*Math.sin(a))*(f.flipX?-1:1)/f.w,.5+(x*Math.sin(a)+y*Math.cos(a))*(f.flipY?-1:1)/f.h];}
+export function holdPivot(before,after,pivot){const a=frameWorld(before,pivot),b=frameWorld(after,pivot);return {...after,x:after.x+a[0]-b[0],y:after.y+a[1]-b[1]};}
+export function layerFrame(layers){let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;for(const l of layers)for(const p of [[0,0],[1,0],[1,1],[0,1]]){const [a,b]=frameWorld(l,p);x=Math.min(x,a);y=Math.min(y,b);right=Math.max(right,a);bottom=Math.max(bottom,b);}return {x,y,w:Math.max(.001,right-x),h:Math.max(.001,bottom-y),rotation:0};}
+// Uniform scale, translation, rotation and reflection are representable by
+// every layer type without introducing an unrepresentable shear.
+export function transformLayerSet(layers,from,to){const sx=to.w/from.w,sy=to.h/from.h;if(Math.abs(sx-sy)>1e-6*Math.max(sx,sy))return null;
+ const flipX=!!from.flipX!==!!to.flipX,flipY=!!from.flipY!==!!to.flipY,rot=(to.rotation||0)-(from.rotation||0);
+ return layers.map(l=>{const n=structuredClone(l),center=frameWorld(to,frameLocal(from,[l.x+l.w/2,l.y+l.h/2]));n.w=l.w*sx;n.h=l.h*sx;n.x=center[0]-n.w/2;n.y=center[1]-n.h/2;n.rotation=(flipX!==flipY?-(l.rotation||0):(l.rotation||0))+rot;n.flipX=!!l.flipX!==flipX;n.flipY=!!l.flipY!==flipY;if(l.type==='text'){n.size=l.size*sx;if(l.runs)n.runs=l.runs.map(r=>({...r,size:r.size*sx}));}else if(['rect','ellipse','shape'].includes(l.type)){if(l.strokeWidth!==undefined)n.strokeWidth=l.strokeWidth*sx;if(l.radius!==undefined)n.radius=l.radius*sx;}return n;});
+}
+export function transformSelectionMask(mask,w,h,layer,from,to){if(mask.length!==w*h)throw Error('Invalid selection mask');const out=new Uint8Array(mask.length),bounds=layerFrame([[0,0],[1,0],[1,1],[0,1]].map(p=>{const q=frameLocal(layer,frameWorld(to,p));return {x:q[0]*w,y:q[1]*h,w:.001,h:.001};}));const x0=Math.max(0,Math.floor(bounds.x)),y0=Math.max(0,Math.floor(bounds.y)),x1=Math.min(w,Math.ceil(bounds.x+bounds.w)),y1=Math.min(h,Math.ceil(bounds.y+bounds.h));
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const p=frameLocal(to,frameWorld(layer,[(x+.5)/w,(y+.5)/h]));if(p.some(v=>v<0||v>=1))continue;const q=frameLocal(layer,frameWorld(from,p)),ix=Math.floor(q[0]*w),iy=Math.floor(q[1]*h);if(ix>=0&&ix<w&&iy>=0&&iy<h)out[y*w+x]=mask[iy*w+ix];}return out;
+}
