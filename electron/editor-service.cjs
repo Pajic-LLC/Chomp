@@ -18,10 +18,12 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
   }
   handle('studio-open-pxd',async()=>{if(process.platform!=='darwin')throw Error('PXD preview import requires macOS.');const pick=await dialog.showOpenDialog(getWindow(),{title:'Open Pixelmator Pro document',properties:['openFile'],filters:[{name:'Pixelmator documents',extensions:['pxd']}]});if(pick.canceled||!pick.filePaths.length)return null;return openPxdPreview(pick.filePaths[0]);});
   handle('studio-import-document',async ({bytes,kind}={})=>{if(isBusy()||operations.writes)throw Error('Finish the current operation first.');if(!(bytes instanceof Uint8Array)||!['pdf','ai','eps'].includes(kind))throw Error('Invalid artwork document.');operations.writes++;try{return (await readDocument(bytes,kind)).map(svg=>({format:'svg',bytes:new Uint8Array(Buffer.from(svg))}));}finally{operations.writes--;}});
-  const recoveryRoot=()=>path.join(require('electron').app.getPath('userData'),'CXD Recovery');const {saveRecovery,removeRecovery}=require('./cxd-recovery.cjs');let recovering=false;
-  handle('studio-autosave',async payload=>{if(recovering||operations.writes||isBusy())return false;recovering=true;try{return await saveRecovery(recoveryRoot(),payload);}finally{recovering=false;}});
-  handle('studio-clear-autosave',async id=>{if(recovering)return false;await removeRecovery(recoveryRoot(),id);return true;});
-  handle('studio-open-recovery',async()=>{if(recovering||operations.writes||isBusy())throw Error('Finish the active operation first.');await fs.mkdir(recoveryRoot(),{recursive:true,mode:0o700});const pick=await dialog.showOpenDialog(getWindow(),{title:'Open a recovery copy',defaultPath:recoveryRoot(),properties:['openFile'],filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0],stat=await safeStat(file);if(!stat||stat.size>MAX_PROJECT_BYTES)throw Error('Recovery document exceeds limits.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Recovery changed while reading.');return {name:path.basename(file),bytes:new Uint8Array(bytes)};});
+  const recoveryRoot=()=>path.join(require('electron').app.getPath('userData'),'CXD Recovery');const {saveRecovery,removeRecovery,listRecovery,openRecovery}=require('./cxd-recovery.cjs');let recoveryQueue=Promise.resolve();const enqueueRecovery=fn=>{const result=recoveryQueue.then(fn);recoveryQueue=result.catch(()=>{});return result;};
+  handle('studio-autosave',payload=>enqueueRecovery(async()=>{if(operations.writes||isBusy())return false;return saveRecovery(recoveryRoot(),payload);}));
+  handle('studio-clear-autosave',id=>enqueueRecovery(async()=>{await removeRecovery(recoveryRoot(),id);return true;}));
+  handle('studio-list-recovery',()=>enqueueRecovery(()=>listRecovery(recoveryRoot())));
+  handle('studio-read-recovery',id=>enqueueRecovery(()=>openRecovery(recoveryRoot(),id)));
+  handle('studio-open-recovery',async()=>{if(operations.writes||isBusy())throw Error('Finish the active operation first.');await recoveryQueue;await fs.mkdir(recoveryRoot(),{recursive:true,mode:0o700});const pick=await dialog.showOpenDialog(getWindow(),{title:'Open a recovery copy',defaultPath:recoveryRoot(),properties:['openFile'],filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(pick.canceled||!pick.filePaths.length)return null;const file=pick.filePaths[0],stat=await safeStat(file);if(!stat||stat.size>MAX_PROJECT_BYTES)throw Error('Recovery document exceeds limits.');const bytes=await fs.readFile(file);if(!same(stat,await safeStat(file)))throw Error('Recovery changed while reading.');return {name:path.basename(file),bytes:new Uint8Array(bytes)};});
   const projectPaths=new Map(),crypto=require('node:crypto');
   const identity=s=>({size:s.size,mtimeMs:s.mtimeMs,ino:s.ino,dev:s.dev});
   const same=(a,b)=>a&&b&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ino===b.ino&&a.dev===b.dev;
@@ -32,14 +34,14 @@ function registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeIma
     if(isBusy()||operations.writes)throw Error('Finish the current operation first.');
     const bytes=payload instanceof Uint8Array?payload:payload?.bytes;
     if(!(bytes instanceof Uint8Array)||bytes.length>MAX_PROJECT_BYTES||bytes.length<20)throw Error('Invalid project.');
-    const {unpackCxd}=await import('./cxd-envelope.mjs');unpackCxd(bytes);
+    const {readCxdStructure}=await import('./cxd-structure.mjs');readCxdStructure(bytes);
     operations.writes++;
     let temp;
     try{let file,expected,token=payload?.token;
       if(token){const prior=projectPaths.get(token);if(!prior)throw Error('Project save permission expired. Use Save As.');file=prior.file;expected=prior.stat;if(!same(expected,await safeStat(file)))throw Error('Project changed externally. Use Save As or reopen it.');}
       else{const name=String(payload?.name||'Artwork').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/\.[a-z0-9]{2,5}$/i,'').slice(0,100)||'Artwork';const target=await dialog.showSaveDialog(getWindow(),{title:'Save Chomp Creative Document',defaultPath:name+'.cxd',filters:[{name:'Chomp Creative Document',extensions:['cxd']}]});if(target.canceled||!target.filePath)return false;file=target.filePath;if(path.extname(file).toLowerCase()!=='.cxd')throw Error('Choose a .cxd filename.');expected=await safeStat(file);if(expected){const confirm=await dialog.showMessageBox(getWindow(),{type:'warning',buttons:['Cancel','Replace'],defaultId:0,cancelId:0,message:'Replace this existing CXD document?'});if(confirm.response!==1)return false;}}
       temp=path.join(path.dirname(file),'.chomp-'+crypto.randomUUID()+'.tmp');const handle=await fs.open(temp,'wx',0o600);try{await handle.writeFile(bytes);await handle.sync();}finally{await handle.close();}
-      const check=await fs.readFile(temp);unpackCxd(check);if(!Buffer.from(bytes).equals(check))throw Error('Saved bytes did not pass verification. Original retained.');
+      const check=await fs.readFile(temp);readCxdStructure(check);if(!Buffer.from(bytes).equals(check))throw Error('Saved bytes did not pass verification. Original retained.');
       const current=await safeStat(file);if(expected?!same(expected,current):!!current)throw Error('Destination changed during save.');if(expected){
         // A recovery copy is stored outside the artwork directory before replacement.
         const recovery=path.join(require('electron').app.getPath('userData'),'CXD Recovery');await fs.mkdir(recovery,{recursive:true,mode:0o700});const key=crypto.createHash('sha256').update(path.resolve(file)).digest('hex'),backup=path.join(recovery,key+'.cxd'),scratch=backup+'.'+crypto.randomUUID()+'.tmp';

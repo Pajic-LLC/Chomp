@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('desktop', {
   studioAutosave:payload=>ipcRenderer.invoke('studio-autosave',payload),
   studioClearAutosave:id=>ipcRenderer.invoke('studio-clear-autosave',id),
   studioOpenRecovery:()=>ipcRenderer.invoke('studio-open-recovery'),
+  studioListRecovery:()=>ipcRenderer.invoke('studio-list-recovery'),
+  studioReadRecovery:id=>ipcRenderer.invoke('studio-read-recovery',id),
   studioOpenProject:()=>ipcRenderer.invoke('studio-open-project'),
   studioDirty:value=>ipcRenderer.invoke('studio-dirty',value),
   studioSubjectModelInfo:()=>ipcRenderer.invoke('studio-subject-model-info'),

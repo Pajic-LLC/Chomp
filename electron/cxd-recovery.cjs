@@ -1,15 +1,16 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
-async function saveRecovery(root,{id,bytes}){
- if(!validId(id)||!(bytes instanceof Uint8Array))throw Error('Invalid recovery snapshot.');
- const {unpackCxd}=await import('./cxd-envelope.mjs');unpackCxd(bytes);
- await fs.mkdir(root,{recursive:true,mode:0o700});const target=path.join(root,'autosave-'+id+'.cxd'),temp=path.join(root,'.recovery-'+crypto.randomUUID()+'.tmp');
- try{const file=await fs.open(temp,'wx',0o600);try{await file.writeFile(bytes);await file.sync();}finally{await file.close();}const saved=await fs.readFile(temp);unpackCxd(saved);if(!Buffer.from(bytes).equals(saved))throw Error('Recovery verification failed.');await fs.rename(temp,target);
- // Bound only automatic snapshots; previous-save backups remain untouched.
- const entries=[];for(const name of await fs.readdir(root)){if(!/^autosave-[a-f0-9-]{36}\.cxd$/i.test(name))continue;const full=path.join(root,name),stat=await fs.lstat(full).catch(()=>null);if(stat?.isFile()&&!stat.isSymbolicLink())entries.push({full,mtime:stat.mtimeMs,size:stat.size});}
- entries.sort((a,b)=>b.mtime-a.mtime);let total=0;for(const [i,e] of entries.entries()){total+=e.size;if(e.full!==target&&(i>=20||total>512*1024*1024))await fs.unlink(e.full).catch(()=>{});}return true;
- }finally{await fs.unlink(temp).catch(()=>{});}
-}
-async function removeRecovery(root,id){if(!validId(id))throw Error('Invalid recovery ID.');await fs.unlink(path.join(root,'autosave-'+id+'.cxd')).catch(e=>{if(e.code!=='ENOENT')throw e;});}
-module.exports={saveRecovery,removeRecovery};
+const names=(root,id)=>({current:path.join(root,'autosave-'+id+'.cxd'),previous:path.join(root,'autosave-'+id+'.previous.cxd'),info:path.join(root,'autosave-'+id+'.json')});
+async function syncDir(root){if(process.platform==='win32')return;try{const dir=await fs.open(root,'r');try{await dir.sync();}finally{await dir.close();}}catch{}}
+async function readVerified(file){const {CXD_MAX}=await import('./cxd-envelope.mjs'),{readCxdStructure}=await import('./cxd-structure.mjs');const stat=await fs.lstat(file);if(!stat.isFile()||stat.isSymbolicLink()||stat.size>CXD_MAX||stat.size<20)throw Error('Invalid recovery file.');const bytes=await fs.readFile(file);const project=readCxdStructure(bytes);return {bytes,project,stat};}
+async function atomicWrite(root,target,bytes){const temp=path.join(root,'.recovery-'+crypto.randomUUID()+'.tmp');try{const fd=await fs.open(temp,'wx',0o600);try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}await fs.rename(temp,target);await syncDir(root);}finally{await fs.unlink(temp).catch(()=>{});}}
+async function saveRecovery(root,{id,bytes}){if(!validId(id)||!(bytes instanceof Uint8Array))throw Error('Invalid recovery snapshot.');const {readCxdStructure}=await import('./cxd-structure.mjs');const doc=readCxdStructure(bytes);await fs.mkdir(root,{recursive:true,mode:0o700});const n=names(root,id),temp=path.join(root,'.recovery-'+crypto.randomUUID()+'.tmp');try{const fd=await fs.open(temp,'wx',0o600);try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}const check=await readVerified(temp);if(!Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength).equals(check.bytes))throw Error('Recovery verification failed.');
+ // Preserve the previous GOOD generation; never rotate corruption over it.
+ try{const current=await readVerified(n.current);if(!current.bytes.equals(check.bytes)){await atomicWrite(root,n.previous,current.bytes);}}catch(e){if(e.code!=='ENOENT'&&!/Invalid|integrity|incomplete|truncated|Unexpected|JSON|version|UTF/i.test(e.message))throw e;}
+ await fs.rename(temp,n.current);await syncDir(root);await atomicWrite(root,n.info,JSON.stringify({name:doc.name||doc.documentInfo?.name||'Untitled',updatedAt:Date.now()})).catch(()=>{});return true;
+ }finally{await fs.unlink(temp).catch(()=>{});}}
+async function removeRecovery(root,id){if(!validId(id))throw Error('Invalid recovery ID.');for(const file of Object.values(names(root,id)))await fs.unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});await syncDir(root);}
+async function listRecovery(root){const files=await fs.readdir(root).catch(e=>{if(e.code==='ENOENT')return [];throw e;});const ids=new Set(files.map(n=>/^autosave-([a-f0-9-]{36})(?:\.previous)?\.cxd$/i.exec(n)?.[1]).filter(validId));const entries=[];for(const id of ids){const n=names(root,id),stats=await Promise.all([n.current,n.previous].map(file=>fs.lstat(file).catch(()=>null))),latest=stats.filter(s=>s?.isFile()&&!s.isSymbolicLink()).sort((a,b)=>b.mtimeMs-a.mtimeMs)[0];if(!latest)continue;let name='Untitled recovery';try{const st=await fs.lstat(n.info);if(st.isFile()&&!st.isSymbolicLink()&&st.size<=8192){const info=JSON.parse(await fs.readFile(n.info,'utf8'));if(typeof info.name==='string'&&info.name.length<=300)name=info.name;}}catch{}entries.push({id,name,updatedAt:latest.mtimeMs,size:latest.size});}return entries.sort((a,b)=>b.updatedAt-a.updatedAt);}
+async function openRecovery(root,id){if(!validId(id))throw Error('Invalid recovery ID.');const n=names(root,id);for(const [file,previous] of [[n.current,false],[n.previous,true]])try{const {bytes,project}=await readVerified(file);return {id,name:project.name||'Untitled recovery',bytes:new Uint8Array(bytes),previous};}catch{}throw Error('Neither recovery generation passed validation. The files were retained.');}
+module.exports={saveRecovery,removeRecovery,listRecovery,openRecovery};
