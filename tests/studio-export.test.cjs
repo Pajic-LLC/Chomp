@@ -22,3 +22,14 @@ test('SVG exports reversible vector masks and blend styles',async()=>{
 });
 
 test('mixed SVG retains vector markup beside locally embedded raster artwork',async()=>{const {vectorSvg}=await import('../src/studio-export.js');const s=vectorSvg([{type:'image',opacity:1},{type:'rect',x:0,y:0,w:10,h:10,opacity:1,color:'#ff0000'}],100,100,{rasterLayer:()=> 'data:image/png;base64,AAAA'});assert.match(s,/<image width="100"/);assert.match(s,/<rect width="10"/);assert.throws(()=>vectorSvg([{type:'image',clipToBelow:true}],100,100,{rasterLayer:()=> 'data:image/png;base64,AAAA'}),/clipping/);});
+
+test('SVG retains both pieces of a split clipping base and clipped raster children',async()=>{
+ const {vectorSvg}=await import('../src/studio-export.js');const a={type:'rect',x:0,y:0,w:10,h:10,opacity:1,color:'#ff0000'},b={...a,x:20,clipJoinPrevious:true};
+ const svg=vectorSvg([a,b,{type:'image',clipToBelow:true,opacity:1}],40,20,{rasterLayer:()=> 'data:image/png;base64,AAAA'});
+ const mask=svg.match(/<mask id="chomp-clip-[^"]+"[^>]*>(.*?)<\/mask>/)[1];assert.equal((mask.match(/<rect /g)||[]).length,2);assert.match(svg,/<g mask="url\(#chomp-clip-/);
+});
+test('warped text SVG uses vector references and bounded geometric error',async()=>{
+ const {vectorWarpPatches}=await import('../src/studio-vector-warp-export.js');const {identityWarp}=await import('../src/studio-warp.js');const {vectorSvg}=await import('../src/studio-export.js');
+ const warp=identityWarp('perspective');warp.points[0]=[.15,.1];const patches=vectorWarpPatches(warp,160,60,200,80);assert.ok(patches.length>2);assert.ok(patches.every(p=>p.error<=.25));
+ const l={type:'text',x:0,y:0,w:200,h:80,opacity:1,color:'#ff0000',size:24,text:'Warp & text',textWarpSource:{w:160,h:60},warp};const svg=vectorSvg([l],200,80);assert.match(svg,/Warp &amp; text/);assert.match(svg,/<use href=/);assert.doesNotMatch(svg,/<image /);
+});
