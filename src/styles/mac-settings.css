@@ -57,3 +57,6 @@
 #editor-update-progress progress{flex:1;accent-color:var(--accent)}#editor-update-error{color:var(--ink);border-left:3px solid #ce715a;padding-left:9px;font-size:12px;line-height:1.5}
 @media(max-width:760px){:root[data-product=editor] .mac-settings-overlay .preferences-layout{grid-template-columns:145px minmax(0,1fr)}:root[data-product=editor] .preferences-scroll{padding:15px}}
 @media(prefers-reduced-motion:reduce){:root[data-product=editor] .pref-row input[role=switch]::after{transition:none}}
+
+:root[data-product=editor] [data-settings-page=general] .pref-general-subheading{font-size:13px;font-weight:650;letter-spacing:-.12px;margin:20px 0 8px;color:var(--ink)}
+:root[data-product=editor] [data-settings-page=general] .pref-general-subheading:first-of-type{margin-top:14px}
