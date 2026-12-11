@@ -36,6 +36,7 @@ jobs:
           for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/large-document-browser.cjs
           node tests/studio-panel-motion-browser.cjs
+          node tests/studio-curve-browser.cjs
 
   native-subject-build:
     runs-on: macos-26
