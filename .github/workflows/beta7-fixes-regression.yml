@@ -40,6 +40,7 @@ jobs:
           node tests/studio-slider-readouts-browser.cjs
           node tests/studio-live-deformation-browser.cjs
           node tests/studio-tab-preview-browser.cjs
+          node tests/studio-color-picker-browser.cjs
           node tests/studio-toolbar-orientation-browser.cjs
           node tests/studio-settings-headings-browser.cjs
           node tests/studio-toolbar-settings-browser.cjs
