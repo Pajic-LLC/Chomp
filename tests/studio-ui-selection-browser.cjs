@@ -1,0 +1,24 @@
+const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}});
+ await page.goto('http://127.0.0.1:4173/');
+ await page.waitForSelector('#studio-workspace',{state:'attached'});
+ const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);return c.toDataURL().split(',')[1];});
+ await page.locator('#s-file').setInputFiles({name:'selection.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ await expect(page.locator('#s-layer-type')).toHaveText('Image');
+ const computed=locator=>locator.evaluate(el=>getComputedStyle(el).userSelect);
+ const label=page.locator('.studio-inspector label').filter({visible:true}).first();
+ await expect(label).toBeVisible();assert.equal(await computed(label),'none');
+ const box=await label.boundingBox();
+ await page.mouse.move(box.x+2,box.y+3);await page.mouse.down();await page.mouse.move(box.x+Math.min(box.width-2,100),box.y+3,{steps:12});await page.mouse.up();
+ assert.equal(await page.evaluate(()=>getSelection().toString()),'','Dragging inspector labels must not select UI text');
+ await page.keyboard.press('Control+,');await page.locator('[data-settings-section=toolbar]').click();
+ assert.equal(await computed(page.locator('.toolbar-section-head h3').first()),'none');
+ const search=page.locator('#pref-toolbar-search');await search.fill('Brush');assert.equal(await computed(search),'text');await search.press('Control+a');await expect.poll(()=>search.evaluate(el=>el.selectionEnd-el.selectionStart)).toBe(5);
+ await page.locator('[data-settings-section=about]').click();assert.equal(await computed(page.locator('.about-hero h3')),'none');
+ const reader=page.locator('#about-reader-text');assert.equal(await computed(reader),'text');
+ await page.locator('#settings-back').click();
+ await page.evaluate(()=>{const editable=document.createElement('div');editable.id='selection-test-editable';editable.contentEditable='true';editable.style.cssText='position:fixed;top:10px;left:200px;z-index:20000;background:white;color:black;padding:10px';editable.innerHTML='<span>Editable artwork text</span>';document.body.append(editable);});
+ const editable=page.locator('#selection-test-editable');assert.equal(await computed(editable.locator('span')),'text');await editable.click();await editable.press('Control+a');assert.equal(await page.evaluate(()=>getSelection().toString()),'Editable artwork text');
+ console.log('PASS application chrome is non-selectable; settings search, license reader and rich text retain selection');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
