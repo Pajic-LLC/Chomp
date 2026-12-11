@@ -404,3 +404,6 @@
 .studio-workspace .studio-layer-label :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
 .studio-workspace .studio-inspector .studio-node-controls small{line-height:1.45}
 .studio-workspace .studio-inspector #s-curve-append{flex:none}
+
+/* Contextual clipboard actions must not reserve layout space. */
+.studio-start-actions [data-welcome="clipboard"][hidden],.new-doc-clipboard[hidden],[data-studio-command="new-from-clipboard"][hidden],[data-toolbar-command="new-from-clipboard"][hidden]{display:none!important}

@@ -8,7 +8,13 @@ const {_electron:electron,expect}=require('@playwright/test'),assert=require('no
  const press=async k=>{await workspace.focus();await page.keyboard.press(key+'+'+k);};
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,16,32);x.fillStyle='#0000ff';x.fillRect(16,0,16,32);return c.toDataURL();});
  const external=async data=>app.evaluate(async({clipboard,ClipboardItem},data)=>{const representations={};if(data.text)representations['text/plain']=data.text;if(data.svg){const bytes=new Blob([data.svg],{type:'image/svg+xml'});representations['image/svg+xml']=bytes;representations['web image/svg+xml']=bytes;}if(data.png)representations['image/png']=new Blob([new Uint8Array(Buffer.from(data.png.split(',')[1],'base64'))],{type:'image/png'});await clipboard.write([new ClipboardItem(representations)]);},data);
- await external({png});await press('v');await expect(layers).toHaveCount(1);await expect(type).toHaveText('Image');
+ const clipboardAction=page.locator('[data-welcome="clipboard"]'),refresh=()=>page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await app.evaluate(({clipboard})=>clipboard.clear());await refresh();await expect(clipboardAction).toBeHidden();
+ await external({text:'plain text'});await refresh();await expect(clipboardAction).toBeHidden();
+ await external({png});await refresh();await expect(clipboardAction).toBeVisible();
+ await external({text:svg});await refresh();await expect(clipboardAction).toBeVisible();
+ await app.evaluate(({clipboard})=>clipboard.clear());await refresh();await expect(clipboardAction).toBeHidden();
+ await external({png});await refresh();await expect(clipboardAction).toBeVisible();await press('v');await expect(layers).toHaveCount(1);await expect(type).toHaveText('Image');
  await press('c');await press('v');await expect(layers).toHaveCount(2);await expect(type).toHaveText('Image');
  await page.click('[data-tool="wand"]');const canvas=page.locator('canvas[aria-label="Artwork canvas"]'),box=await canvas.boundingBox();await page.mouse.click(box.x+box.width*.65,box.y+box.height*.65);await expect(page.locator('#s-selection-count')).toContainText('px selected');await press('c');await press('v');await expect(layers).toHaveCount(3);await expect(type).toHaveText('Image');
  await external({text:svg});await press('v');await expect(layers).toHaveCount(4);await expect(type).toHaveText('Vector');
