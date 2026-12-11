@@ -31,7 +31,8 @@ export function clonePixels(data,w,h,points,radius,opacity,source,selection=null
 export {healPixels} from './studio-heal.js';
 
 export function dragTolerance(start,dx,dy){return Math.max(0,Math.min(255,Math.round(start+(dx-dy)*1.25)));}
-export function selectionPreview(mask,w,h,outlineOnly=false){const out=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i])continue;const border=x===0||x===w-1||y===0||y===h-1||!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w];const p=i*4;if(border){const light=((x+y)>>2)%2===0;out[p]=out[p+1]=out[p+2]=light?255:10;out[p+3]=255;}else if(!outlineOnly){out[p]=0;out[p+1]=195;out[p+2]=255;out[p+3]=60;}}return out;}
+export function selectionPreviewRegion(mask,w,h,region,outlineOnly=false){const {x:left,y:top,w:rw,h:rh}=region,out=new Uint8ClampedArray(rw*rh*4);for(let y=top;y<top+rh;y++)for(let x=left;x<left+rw;x++){const i=y*w+x;if(!mask[i])continue;const border=x===0||x===w-1||y===0||y===h-1||!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w],p=((y-top)*rw+x-left)*4;if(border){const light=((x+y)>>2)%2===0;out[p]=out[p+1]=out[p+2]=light?255:10;out[p+3]=255;}else if(!outlineOnly){out[p+1]=195;out[p+2]=255;out[p+3]=60;}}return out;}
+export function selectionPreview(mask,w,h,outlineOnly=false){return selectionPreviewRegion(mask,w,h,{x:0,y:0,w,h},outlineOnly);}
 
 // A swept circular eraser. Maximum coverage within each stroke makes opacity
 // independent of pointer event frequency; separate strokes accumulate.
