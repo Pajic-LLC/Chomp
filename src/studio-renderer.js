@@ -13,7 +13,7 @@ import {hasAdvanced,adjustPixels} from './studio-adjustments.js';
 import {applyColorTools,applyEffects} from './studio-color-tools.js';
 import {applyWarp} from './studio-warp.js';
 import {applyLiquify} from './studio-liquify.js';
-export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidden=()=>false}){
+export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidden=()=>false,tileThreshold=16_000_000,tileEdge=1024}){
  const ctx=canvas.getContext('2d'),layerCanvas=document.createElement('canvas'),maskCanvas=document.createElement('canvas'),clipBase=document.createElement('canvas'),clipLayer=document.createElement('canvas');
   function transform(l,c=ctx){c.translate(l.x+l.w/2,l.y+l.h/2);c.rotate((l.rotation||0)*Math.PI/180);c.scale(l.flipX?-1:1,l.flipY?-1:1);c.translate(-l.w/2,-l.h/2);}
   const adjustmentCache=createSurfaceCache(),tileCanvas=document.createElement('canvas');
@@ -65,7 +65,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     const w=canvas.width,h=canvas.height,complex=layers.some(l=>!l.hidden&&(l.clipToBelow||l.mask?.length||l.layerStyle&&(l.layerStyle.outline||l.layerStyle.shadow)));
     // Simple compositions already draw directly to the destination. Tile
     // large masked, styled and clipped compositions to bound scratch surfaces.
-    if(w*h<=16_000_000||!complex){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
+    if(w*h<=tileThreshold||!complex){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
     let halo=96;
     for(const l of layers){if(l.hidden)continue;for(const mask of l.mask||[]){if(mask.circular)halo=Math.max(halo,Math.ceil(mask.size*Math.max(l.w,l.h)*(1-(mask.hardness??100)/100)/2)+4);}
       if(l.type==='brush')halo=Math.max(halo,Math.ceil(l.size*(1-(l.hardness??100)/100)/2*Math.max(l.w/(l.originalW||l.w),l.h/(l.originalH||l.h)))+4);}
@@ -73,7 +73,7 @@ export function createStudioRenderer({canvas,getImage,getPreview=()=>null,isHidd
     // avoid seams. Preserve correctness rather than silently truncating blur.
     if(halo>512){renderRegion(layers,ctx,{x:0,y:0,w,h});return;}
     ctx.clearRect(0,0,w,h);
-    for(const tile of tileRegions(w,h,1024,halo)){const {region}=tile;if(tileCanvas.width!==region.w||tileCanvas.height!==region.h){tileCanvas.width=region.w;tileCanvas.height=region.h;}
+    for(const tile of tileRegions(w,h,tileEdge,halo)){const {region}=tile;if(tileCanvas.width!==region.w||tileCanvas.height!==region.h){tileCanvas.width=region.w;tileCanvas.height=region.h;}
       renderRegion(layers,tileCanvas.getContext('2d'),region);ctx.drawImage(tileCanvas,tile.sx,tile.sy,tile.w,tile.h,tile.x,tile.y,tile.w,tile.h);}
   }
  return {transform,adjustedImage,paint,paintRaw,renderComposition:renderCompositionCore,invalidate:l=>adjustmentCache.delete(l)};
