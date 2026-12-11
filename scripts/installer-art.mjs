@@ -6,8 +6,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'build');
-const source=path.join(root,'assets/icon-source.png');
-const brand={name:'Chomp',accent:'#00aa91',light:'#35d2b6',dark:'#102c2a'};
+const brand=JSON.parse(await fs.readFile(path.join(root,'installer/brand.json'),'utf8'));
+const source=path.join(root,brand.icon);
 export function bmp24(rgb,w,h){
  if(rgb.length!==w*h*3)throw Error('Invalid RGB bitmap');
  const stride=(w*3+3)&~3,b=Buffer.alloc(54+stride*h);
