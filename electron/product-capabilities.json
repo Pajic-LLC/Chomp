@@ -48,6 +48,8 @@
     "onNativeSlidersReset",
     "setNativeControls",
     "onNativeControlAction",
-    "showEditorContextMenu"
+    "showEditorContextMenu",
+    "studioListRecovery",
+    "studioReadRecovery"
   ]
 }
