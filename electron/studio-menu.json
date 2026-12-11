@@ -137,6 +137,11 @@
       [
         "source-metadata",
         "Inspect Image File Metadata…"
+      ],
+      [
+        "remove-solid-background",
+        "Remove Solid Background",
+        "photo"
       ]
     ]
   },
