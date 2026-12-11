@@ -86,3 +86,30 @@ test('activation distinguishes server, device setup and local verification failu
 });
 
 test('ID handoff renders branded offline HTML without reflecting callback secrets',()=>{const {callbackPage,CSP}=require('../electron/id-callback-page.cjs');for(const state of ['received','cancelled','invalid']){const html=callbackPage(state);assert.match(html,/<!doctype html>/);assert.match(html,/data:image\/svg\+xml;base64,/);assert.match(html,/history.replaceState/);assert.doesNotMatch(html,/https?:\/\//);assert.match(CSP,/default-src 'none'/);assert.match(CSP,/frame-ancestors 'none'/);}assert.match(callbackPage('received'),/Continue in Chomp/);assert.match(callbackPage('received'),/finish connecting/);assert.match(callbackPage('cancelled'),/Sign-in not completed/);});
+
+test('production activation never grants access based on ID or deed files alone; requires native owned decision',async()=>{
+ const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
+ const {createDeedsActivation}=require('../electron/deeds-activation.cjs');
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'chomp-production-gate-'));
+ try{
+  const resource=path.join(tmp,'resources'),home=path.join(tmp,'profile');
+  await fs.mkdir(path.join(resource,'deeds'),{recursive:true});
+  const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  await fs.writeFile(path.join(resource,'deeds','config.json'),JSON.stringify({issuer:issuerPin(publicKey),root:Buffer.from(publicKey.export({type:'spki',format:'pem'}),'utf8').toString('hex'),endpoint:'https://issuer.example.org/',id_client_id:'chomp-desktop-v1'}));
+  let owns=false, requests=0;
+  const activation=createDeedsActivation({app:{getPath:()=>home},resourceRoot:resource,openExternal:async()=>{},authenticate:async()=>'valid-id-no-entitlement',
+   runHelper:async(exe,input)=>{assert.equal(input.asset,'us.pajic.chomp');if(input.operation==='verify-owned'||input.operation==='import-owned'){assert.equal(input.home,path.join(home,'deeds-owned'));return {allowed:owns,decision:owns?0:4,permanent:owns};}return {allowed:false,decision:1};},
+   fetchImpl:async()=>{requests++;return new Response('{}',{status:400});}});
+  assert.equal(await activation.startup(),false);
+  assert.equal(activation.authorized(),false);
+  await assert.rejects(activation.activateID(),/challenge-400/);
+  await assert.rejects(activation.importOwned({deed:'aa',signing_credential:'bb'}),/not authorized/);
+  assert.equal(activation.authorized(),false);
+  owns=true;
+  assert.equal(await activation.importOwned({deed:'aa',signing_credential:'bb'}),true);
+  assert.equal(activation.authorized(),true);
+  const before=requests;
+  assert.equal(await activation.startup(),true);
+  assert.equal(requests,before,'local owned verification must not call issuer');
+ }finally{await fs.rm(tmp,{recursive:true,force:true});}
+});
