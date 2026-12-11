@@ -475,3 +475,102 @@
 .studio-liquify-active .studio-canvas-wrap>#s-pixel-overlay{z-index:5}
 .studio-context-options .liquify-section-title{display:flex;justify-content:space-between;align-items:center;gap:5px}
 .studio-context-options .liquify-scope{font-size:10px;font-weight:500;color:var(--accent-ink)}
+
+
+/* Beta 9 — shared inspector sizing contract. The floating shell owns the
+   vertical scroll; controls reflow to its actual width, not the viewport. */
+:root[data-product=editor] .studio-workspace .studio-inspector{
+  box-sizing:border-box;min-inline-size:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;scrollbar-width:thin;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector>:not([hidden]){
+  flex-shrink:0;min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options){
+  container-type:inline-size;inline-size:100%;min-inline-size:0;box-sizing:border-box;
+  overflow:visible;max-block-size:none;gap:10px;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options,.studio-color-workspace,.studio-node-controls) :is(div,section,fieldset,details,summary,label,form){
+  min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options,.studio-color-workspace,.studio-node-controls) :is(label,summary,small,p){
+  white-space:normal;overflow-wrap:anywhere;line-height:1.4;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options,.studio-color-workspace,.studio-node-controls) :is(button,input,select,textarea,output){
+  min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options,.studio-color-workspace,.studio-node-controls) button:not(.studio-icon-button){
+  white-space:normal;overflow-wrap:anywhere;line-height:1.25;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options,.studio-color-workspace) :is(canvas,svg.studio-curves-graph,img){
+  max-inline-size:100%;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(#s-draw-controls,#s-mask-controls,#s-pen-controls,#s-raster-controls,#s-curve-controls,#s-brush-controls,#s-eraser-controls,#s-clone-controls,#s-selection-controls,#s-tolerance-controls,#s-heal-controls,#s-shape-controls,#s-retouch-controls):not([hidden]){
+  inline-size:100%;flex:0 0 auto;align-items:stretch;gap:9px;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options) label:has(>select):not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;inline-size:100%;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options) label>select{
+  inline-size:100%;max-inline-size:100%;min-inline-size:0;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-text-context:not([hidden]){
+  inline-size:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-text-context>label{flex:1 1 100%}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-text-align-buttons{inline-size:100%;flex:1 1 100%;min-inline-size:0}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-text-context select{max-inline-size:100%;inline-size:100%}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(#s-selection-actions,.studio-node-controls>div):not([hidden]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));inline-size:100%;gap:6px;align-items:stretch;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector #s-selection-actions>output{grid-column:1/-1}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-adjust-bar,.studio-effect-order,.studio-effect-add,.studio-adjustment-actions,.liquify-footer){
+  flex-wrap:wrap;min-inline-size:0;gap:6px;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-canvas-edit-panel[open]{
+  inline-size:100%;max-inline-size:100%;min-inline-size:0;max-block-size:none;overflow:visible;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-canvas-edit-panel .extras-body{
+  inline-size:100%;min-inline-size:0;max-block-size:none;overflow:visible;flex:none;
+}
+/* Ordinary adjustment rows had three children but only two tracks. Keep
+   the caption and readout together and reserve a complete row for the input. */
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-adjust-row:not(.studio-adjustment-field):not(.studio-value-range){
+  display:grid!important;grid-template-columns:minmax(0,1fr) max-content;gap:5px 8px;inline-size:100%;align-items:center;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-adjust-row:not(.studio-adjustment-field):not(.studio-value-range)>:first-child{grid-column:1;grid-row:1}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-adjust-row:not(.studio-adjustment-field):not(.studio-value-range)>output{grid-column:2;grid-row:1;text-align:right}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-adjust-row:not(.studio-adjustment-field):not(.studio-value-range)>input{grid-column:1/-1;grid-row:2;min-inline-size:0}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-value-range>.studio-range-caption{overflow-wrap:anywhere}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-value-range>input[type=range]{min-inline-size:0}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-liquify-bar .liquify-diameter{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(44px,60px) auto;gap:5px 7px;inline-size:100%;align-items:center;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .liquify-diameter>#s-liquify-size{grid-column:1/-1;grid-row:2;inline-size:100%;min-inline-size:0}
+:root[data-product=editor] .studio-workspace .studio-inspector .liquify-diameter>#s-liquify-size-number{grid-column:2;grid-row:1;inline-size:100%}
+:root[data-product=editor] .studio-workspace .studio-inspector .liquify-diameter>span{grid-column:3;grid-row:1}
+:root[data-product=editor] .studio-workspace .studio-inspector .liquify-reshape{
+  grid-template-columns:repeat(auto-fit,minmax(min(49px,100%),1fr));
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .liquify-reshape button{white-space:normal;overflow-wrap:normal;font-size:10px;padding:5px 2px!important}
+:root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-fields,.studio-transform-values,.studio-reference-region){
+  grid-template-columns:repeat(2,minmax(0,1fr));min-inline-size:0;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-reference-region input{inline-size:100%;min-inline-size:0}
+:root[data-product=editor] .studio-workspace .studio-inspector .gradient-stop{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px;min-inline-size:0;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-color-adjustments #s-adjust-fields summary{
+  white-space:normal;min-block-size:26px;line-height:1.35;overflow-wrap:normal;
+}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-effect-card>summary{flex-wrap:wrap}
+:root[data-product=editor] .studio-workspace .studio-inspector .studio-effect-name{flex:1 1 70px}
+@container (max-width:210px){
+  :root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options) label:has(>input[type=number]):not(.liquify-diameter):not(.studio-value-range):not(:has(>input[type=range])){
+    display:grid;grid-template-columns:minmax(0,1fr);gap:4px;inline-size:100%;
+  }
+  :root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-options,.studio-context-options) label:not(.liquify-diameter):not(.studio-value-range)>input[type=number]{inline-size:100%;min-inline-size:0}
+  :root[data-product=editor] .studio-workspace .studio-inspector :is(.studio-fields,.studio-transform-values,.studio-reference-region){grid-template-columns:minmax(0,1fr)}
+  :root[data-product=editor] .studio-workspace .studio-inspector .studio-selective-bands{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+:root[data-product=editor] .studio-workspace .studio-inspector [hidden]{display:none!important}
