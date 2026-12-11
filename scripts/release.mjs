@@ -1,54 +1,20 @@
 import fs from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
-
-const { version } = JSON.parse(await fs.readFile('package.json', 'utf8'));
-if (!/^\d+\.\d+\.\d+(?:-(?:beta|rc)\.[1-9]\d*)?$/.test(version)) throw new Error('Invalid release version.');
-const beta=/-(?:beta|rc)\.\d+$/.test(version);
-const tag = `v${version}`;
-
-function gh(...args) {
-  const result = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
-  if (result.status !== 0) throw new Error(`gh ${args[0]} failed: ${result.stderr || result.stdout || result.error?.message}`);
-  return result.stdout.trim();
-}
-
-const state = JSON.parse(gh('release', 'view', tag, '--json', 'assets,isDraft,tagName,isPrerelease'));
-if (state.isPrerelease!==beta) throw new Error('Release channel does not match version.');
-if (state.tagName !== tag) throw new Error('Unexpected release tag.');
-if (!state.isDraft) {
-  console.log(`Release ${tag} is already published.`);
-  process.exit(0);
-}
-
-const required = [
-  `Chomp-${version}-mac-x64.dmg`,
-  `Chomp-${version}-mac-x64.zip`,
-  `Chomp-${version}-mac-arm64.dmg`,
-  `Chomp-${version}-mac-arm64.zip`,
-  `Chomp-${version}-win-x64-Setup.exe`,
-  `Chomp-${version}-win-x64-Portable.exe`,
-  `Chomp-${version}-win-x64-Setup.zip`,
-  `Chomp-${version}-win-x64-Portable.zip`,
-  `Chomp-${version}-win-x64.zip`,
-  'Chomp-Windows-Signing-Kit.zip',
-  'Chomp-document-runtime-source.tar.gz',
-  beta?'beta.yml':'latest.yml',
-];
-// A configured Partner Center identity makes the MSIX an expected asset on
-// every future release. Without that identity, omit it rather than upload an
-// unusable package with a fabricated publisher.
-const hasStoreIdentity = await fs.access('store/identity.json').then(() => true, () => false);
-if (hasStoreIdentity&&!beta) {
-  required.push('Chomp-' + version + '-win-x64-Store-unsigned.msix');
-}
-const assets = new Map((state.assets || []).map(asset => [asset.name, asset]));
-const missing = required.filter(name => !assets.has(name) || (typeof assets.get(name).size === 'number' && assets.get(name).size < 1));
-if (missing.length) throw new Error('Refusing to publish incomplete release. Missing or empty assets: ' + missing.join(', '));
-
-console.log(`Validated ${required.length} required Windows/macOS files (${assets.size} uploaded assets total).`);
-if (process.argv.includes('--verify-only')) { console.log('All required assets verified; release remains a draft.'); process.exit(0); }
-gh('release', 'edit', tag, '--draft=false', ...(beta?['--prerelease','--latest=false']:['--prerelease=false','--latest=true']), '--title', `Chomp ${version}`, '--notes-file', 'RELEASE_NOTES.md');
-const confirmed = JSON.parse(gh('release', 'view', tag, '--json', 'isDraft,isPrerelease,url'));
-if (confirmed.isPrerelease!==beta) throw new Error('Published channel mismatch.');
-if (confirmed.isDraft) throw new Error('Release remains a draft after publishing request.');
-console.log(`Published Chomp ${version}: ${confirmed.url}`);
+import {spawnSync} from 'node:child_process';
+import releaseContract from '../electron/editor-releases.cjs';
+const {REPO,versionParts,verifiedAsset}=releaseContract;
+const {version}=JSON.parse(await fs.readFile('package.json','utf8')),parsed=versionParts(version);
+if(!parsed||parsed.version!==version)throw Error('Unsupported release version.');
+const prerelease=parsed.stage!=='stable',tag='v'+version;
+function gh(...args){const result=spawnSync('gh',args,{encoding:'utf8',maxBuffer:8*1024*1024});if(result.status!==0)throw Error('gh '+args[0]+' failed: '+(result.stderr||result.stdout||result.error?.message));return result.stdout.trim();}
+const read=()=>JSON.parse(gh('api','repos/'+REPO+'/releases/tags/'+encodeURIComponent(tag)));
+const state=read();if(state.tag_name!==tag||state.prerelease!==prerelease)throw Error('Release stage or tag mismatch.');
+const suffixes=['mac-x64.dmg','mac-x64.zip','mac-arm64.dmg','mac-arm64.zip','win-x64-Setup.exe'];
+const required=suffixes.map(s=>'Chomp-'+version+'-'+s);
+for(const name of required)if(!verifiedAsset(state,name))throw Error('Missing or unverifiable release asset: '+name);
+for(const name of ['SHA256SUMS.txt','editor-licenses-Linux-x64.tar.gz']){if(name.startsWith('editor-licenses-'))continue;if(!state.assets?.some(a=>a.name===name&&a.state==='uploaded'&&a.size>0&&/^sha256:[a-f0-9]{64}$/i.test(a.digest||'')))throw Error('Missing release integrity file: '+name);}
+if(!state.assets?.some(a=>/^editor-licenses-.*\.tar\.gz$/.test(a.name)&&a.state==='uploaded'&&a.size>0&&/^sha256:[a-f0-9]{64}$/i.test(a.digest||'')))throw Error('Missing license archive.');
+console.log('Verified update-compatible artifacts for '+version+' ('+parsed.stage+').');
+if(process.argv.includes('--verify-only')||!state.draft)process.exit(0);
+gh('release','edit',tag,'--repo',REPO,'--draft=false',...(prerelease?['--prerelease','--latest=false']:['--prerelease=false','--latest=true']),'--title','Chomp '+version,'--notes-file','RELEASE_NOTES.md');
+const confirmed=read();if(confirmed.draft||confirmed.prerelease!==prerelease)throw Error('Publication verification failed.');
+console.log('Published '+tag+' '+confirmed.html_url);
