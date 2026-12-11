@@ -105,3 +105,20 @@ jobs:
           $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Uninstall failed: $($p.ExitCode)" }
           if (Test-Path (Join-Path $target 'Chomp Setup Smoke.exe')) { throw 'Installed app was not removed' }
+
+  neural-relight:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/prepare-relight-model.mjs --verify
+      - run: node --test tests/studio-relight.test.cjs tests/studio-auto-color.test.cjs
