@@ -28,7 +28,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('#s-warp-boundary').check();await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
  const original=await page.locator('#s-warp-x').inputValue();await page.locator('#s-warp-x').fill(String(Number(original)+5));
  await bar.locator('[data-apply]').click();await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);await expect(page.locator('#s-layers .studio-layer-row')).toHaveCount(1);
- await page.keyboard.press('Control+t');await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-grid').selectOption('6');await expect(page.locator('[data-warp-handle]')).toHaveCount(36);await bar.locator('[data-cancel]').click();
+ await page.keyboard.press('Control+t');await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-grid').selectOption('6');await page.locator('#s-warp-rows').selectOption('4');await expect(page.locator('[data-warp-handle]')).toHaveCount(24);await bar.locator('[data-cancel]').click();
  console.log('PASS selection boundary transform leaves pixels unchanged; custom mesh density');
  const result=await page.evaluate(async()=>{
  const {createStudioRenderer}=await import('/src/studio-renderer.js'),{createHistoryStore,hydrateSnapshot}=await import('/src/studio-history-store.js');
