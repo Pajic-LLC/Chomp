@@ -1,6 +1,7 @@
 // CXD container v1: magic, version, header size, payload length, CRC32.
 // Payload schema is independently versioned. All fields use little endian.
-export const CXD_MAX=128*1024*1024;
+import {MAX_PROJECT_BYTES} from './image-limits.mjs';
+export const CXD_MAX=MAX_PROJECT_BYTES;
 const magic=Uint8Array.of(67,88,68,13,10,26,10,0);
 const table=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n&1)?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
 export function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=table[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
