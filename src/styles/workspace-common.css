@@ -137,3 +137,44 @@
 .studio-tab-hover-meta{padding:3px 4px 2px;font-size:11px;color:var(--muted,#73737a);font-variant-numeric:tabular-nums}
 @keyframes studio-tab-preview-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.studio-tab-hover-preview{animation:none}}
+
+/* Chomp color picker — one anchored, cross-platform editor popover. */
+.chomp-color-popover{position:fixed;inset:auto;margin:0;z-index:11000;box-sizing:border-box;width:min(300px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:10px;color:var(--ink,#202124);background:color-mix(in srgb,var(--surface,#f5f5f7) 94%,transparent);border:1px solid color-mix(in srgb,var(--line,#85858b) 65%,transparent);border-radius:18px;box-shadow:0 12px 40px #0004,0 2px 8px #0002;backdrop-filter:blur(24px) saturate(1.3);font:inherit;font-size:12px;animation:chomp-color-appear 120ms ease-out}
+.chomp-color-popover[hidden],.chomp-color-popover [hidden]{display:none!important}
+.chomp-color-popover::backdrop{background:transparent;pointer-events:none}
+.chomp-color-popover header,.chomp-color-palette-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;background:none;border:0}
+.chomp-color-popover header strong{font-size:14px;font-weight:650}
+.chomp-color-popover button{appearance:none;cursor:pointer;color:inherit;border:0;background:color-mix(in srgb,var(--ink,#202124) 7%,transparent);font:inherit;border-radius:999px;min-height:26px;padding:4px 8px;box-shadow:none}
+.chomp-color-popover button:hover{background:color-mix(in srgb,var(--ink,#202124) 14%,transparent)}
+.chomp-color-popover button:focus-visible,.chomp-color-popover input:focus-visible,.chomp-color-plane:focus-visible,.chomp-color-wheel:focus-visible{outline:2px solid var(--accent,#00aa91);outline-offset:2px}
+.chomp-color-popover button[data-action]{display:grid;place-items:center;width:28px;height:28px;padding:4px;flex:none}
+.chomp-color-popover button svg{width:17px;height:17px}
+.chomp-color-modes{display:flex;padding:3px;gap:2px;background:color-mix(in srgb,var(--ink,#202124) 6%,transparent);border-radius:999px}
+.chomp-color-modes button{flex:1;background:transparent;min-width:0}
+.chomp-color-modes button[aria-pressed=true]{background:var(--raised,#fff);box-shadow:0 1px 4px #0002;color:var(--ink,#202124);font-weight:600}
+.chomp-color-popover [data-view]{display:grid;gap:10px}
+.chomp-color-plane,.chomp-color-wheel{position:relative;touch-action:none;cursor:crosshair;isolation:isolate}
+.chomp-color-plane{height:150px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,var(--chomp-hue,red));border-radius:10px}
+.chomp-color-wheel{width:min(190px,100%);aspect-ratio:1;margin:auto;border-radius:50%;background:radial-gradient(circle,#fff,transparent 70.7%),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.chomp-color-wheel::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#000;opacity:var(--chomp-wheel-value,0);pointer-events:none}
+.chomp-color-plane i,.chomp-color-wheel i{position:absolute;z-index:1;display:block;width:13px;height:13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0009,0 1px 3px #0005;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box}
+.chomp-color-popover input[type=range]{width:100%;min-width:0;margin:0;accent-color:var(--accent,#00aa91)}
+.chomp-color-popover .chomp-color-hue{appearance:none;height:12px;border-radius:999px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.chomp-color-hue::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;border:2px solid white;background:transparent;box-shadow:0 0 0 1px #0008}
+.chomp-color-popover label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;color:inherit;font-size:12px}
+.chomp-color-popover input:not([type=range]),.chomp-color-popover select{box-sizing:border-box;min-width:0;border:1px solid var(--line,#b9b9bd);border-radius:8px;padding:5px 7px;font:inherit;color:inherit;background:var(--raised,#fff)}
+.chomp-color-value{display:flex;align-items:center;gap:7px}
+.chomp-color-current{width:34px;height:34px;border-radius:10px;border:1px solid #8886;flex:none}
+.chomp-color-value label{flex:1;flex-direction:column;align-items:flex-start;gap:2px;font-size:10px;color:var(--muted,#73737a)}
+.chomp-color-value input{width:100%;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.chomp-color-channels{display:grid;gap:8px}
+.chomp-color-channels label input[type=number]{width:55px;text-align:right}
+.chomp-color-channels label input[type=range]{flex:1;width:50px}
+.chomp-color-palette-head strong{font-size:11px;font-weight:600;color:var(--muted,#73737a)}
+.chomp-color-swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.chomp-color-swatches button{width:100%;min-height:0;aspect-ratio:1;padding:0;border:1px solid #8886;border-radius:6px;transition:transform .12s}
+.chomp-color-swatches button:hover{transform:scale(1.12)}
+.chomp-color-swatches:empty{display:none}
+.chomp-color-popover small[data-note]:empty{display:none}
+@keyframes chomp-color-appear{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.chomp-color-popover,.chomp-color-popover *{animation:none!important;transition:none!important}}
