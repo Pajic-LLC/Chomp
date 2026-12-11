@@ -1,7 +1,8 @@
+import {validImageSize,MAX_EXPORT_BYTES} from '../electron/image-limits.mjs';
 const ascii=s=>new TextEncoder().encode(s);
-export function joinBytes(parts){const n=parts.reduce((a,b)=>a+b.length,0);if(n>128*1024*1024)throw Error('Export exceeds 128 MB.');const out=new Uint8Array(n);let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return out;}
+export function joinBytes(parts){const n=parts.reduce((a,b)=>a+b.length,0);if(n>MAX_EXPORT_BYTES)throw Error('Export exceeds the current 512 MiB output limit.');const out=new Uint8Array(n);let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return out;}
 const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
-function validate({width:w,height:h,data:d}){if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>4096||h>4096||d.length!==4*w*h)throw Error('Invalid export pixel data.');}
+function validate({width:w,height:h,data:d}){if(!validImageSize(w,h)||d.length!==4*w*h)throw Error('Invalid export pixel data.');}
 const white=(v,a)=>Math.round((v*a+255*(255-a))/255);
 export function encodeBmp(im){validate(im);const {width:w,height:h,data:d}=im,b=new Uint8Array(122+d.length),v=view(b);b.set(ascii('BM'));v.setUint32(2,b.length,true);v.setUint32(10,122,true);v.setUint32(14,108,true);v.setInt32(18,w,true);v.setInt32(22,-h,true);v.setUint16(26,1,true);v.setUint16(28,32,true);v.setUint32(30,3,true);v.setUint32(34,d.length,true);for(const [i,m] of [0xff0000,0xff00,0xff,0xff000000].entries())v.setUint32(54+i*4,m,true);v.setUint32(70,0x73524742,true);for(let i=0;i<d.length;i+=4)b.set([d[i+2],d[i+1],d[i],d[i+3]],122+i);return b;}
 export function encodeTga(im){validate(im);const {width:w,height:h,data:d}=im,b=new Uint8Array(18+d.length+26),v=view(b);b[2]=2;v.setUint16(12,w,true);v.setUint16(14,h,true);b[16]=32;b[17]=0x28;for(let i=0;i<d.length;i+=4){b[18+i]=d[i+2];b[19+i]=d[i+1];b[20+i]=d[i];b[21+i]=d[i+3];}b.set(ascii('TRUEVISION-XFILE.\0'),b.length-18);return b;}
