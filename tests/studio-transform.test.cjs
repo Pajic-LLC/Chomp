@@ -31,7 +31,7 @@ test('pivot rotation and grouped uniform transforms preserve relative world geom
  assert.ok(Math.hypot(...frameWorld(f,pivot).map((v,i)=>v-frameWorld(to,pivot)[i]))<1e-8);
  const next=transformLayerSet([a,b],f,to);assert.equal(next[0].rotation,120);assert.equal(next[1].w,100);
  const distance=ls=>Math.hypot(ls[0].x+ls[0].w/2-ls[1].x-ls[1].w/2,ls[0].y+ls[0].h/2-ls[1].y-ls[1].h/2);
- assert.ok(Math.abs(distance(next)-distance([a,b])*2)<1e-8);assert.equal(transformLayerSet([a,b],f,{...f,w:f.w*2}),null);
+ assert.ok(Math.abs(distance(next)-distance([a,b])*2)<1e-8);const stretched={...f,w:f.w*2},members=transformLayerSet([a,b],f,stretched);for(let i=0;i<2;i++)for(const p of [[0,0],[1,0],[1,1],[0,1]]){const q=frameWorld([a,b][i],p),actual=frameWorld(members[i],p);assert.ok(Math.hypot(actual[0]-(f.x+2*(q[0]-f.x)),actual[1]-q[1])<1e-8);}
 });
 test('selection boundary translates or mirrors mask without modifying its source',async()=>{
  const {transformSelectionMask}=await import('../src/studio-transform.js');const layer={x:0,y:0,w:4,h:3},from={x:0,y:0,w:2,h:2},mask=Uint8Array.from([1,1,0,0,1,0,0,0,0,0,0,0]);
@@ -57,3 +57,5 @@ test('bounded source tile cache matches full-buffer premultiplied interpolation 
  const reader=createTilePixelSampler(w,h,(x,y,tw,th)=>{const a=new Uint8ClampedArray(tw*th*4);for(let j=0;j<th;j++)a.set(src.subarray(((y+j)*w+x)*4,((y+j)*w+x+tw)*4),j*tw*4);return a;},{edge:4,maxTiles:3});
  for(let y=.3;y<h;y+=.7)for(let x=.6;x<w;x+=.8){const a=new Uint8ClampedArray(4),b=new Uint8ClampedArray(4);reader.sample(x,y,a);samplePremultiplied(src,w,h,x,y,b);assert.deepEqual(a,b);assert.ok(reader.size<=3);}
 });
+
+test('rectangular mesh retains separate axis derivatives and survives resampling',async()=>{const {identityWarp,validWarp,warpRows,warpSize,compileSurface,evalSurface,warpGridLines}=await import('../src/studio-warp.js');const {resampleTransformMesh,setMeshTangent}=await import('../src/studio-transform.js');const m=identityWarp('mesh',4,7);assert.equal(m.points.length,28);assert.ok(validWarp(m));assert.equal(warpGridLines(m).length,11);const p=evalSurface(compileSurface(m.points,4,undefined,7),.31,.62);assert.ok(Math.abs(p[0]-.31)<1e-8&&Math.abs(p[1]-.62)<1e-8&&Math.abs(p[2]-1)<1e-8&&Math.abs(p[5]-1)<1e-8);const n=resampleTransformMesh(m,7,4);assert.ok(validWarp(n));assert.equal(warpSize(n),7);assert.equal(warpRows(n),4);assert.equal(n.points.length,28);assert.ok(setMeshTangent(m,13,0,[m.points[13][0]+.1,m.points[13][1]+.01]));});
