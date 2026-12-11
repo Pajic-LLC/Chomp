@@ -25,6 +25,9 @@ internal static class Program {
     [STAThread]
     public static int Main(string[] args) {
         bool silent = Array.Exists(args, a => a == "/S");
+#if SETUP_PREVIEW
+        bool preview = args.Length == 2 && args[0] == "--render-setup-previews";
+#endif
         try {
             // Preserve the caller's original command line, especially NSIS /D=,
             // which must be last and may contain unquoted spaces.
@@ -33,7 +36,7 @@ internal static class Program {
             if (silent) return Backend.Run(raw);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
 #if SETUP_PREVIEW
-            if (args.Length == 2 && args[0] == "--render-setup-previews") {
+            if (preview) {
                 SetupWindow.RenderPreviews(args[1]); return 0;
             }
 #endif
@@ -41,6 +44,9 @@ internal static class Program {
             app.Run(window);
             return window.ExitCode;
         } catch (Exception ex) {
+#if SETUP_PREVIEW
+            if (preview) { Console.Error.WriteLine(ex); return 1; }
+#endif
             if (!silent) MessageBox.Show(ex.Message, "Chomp Setup — Pajic LLC", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
@@ -155,13 +161,15 @@ internal sealed class SetupWindow : Window {
         var disabled=new Trigger{Property=UIElement.IsEnabledProperty,Value=false}; disabled.Setters.Add(new Setter(UIElement.OpacityProperty,.45,"Frame")); template.Triggers.Add(disabled);
         b.Template=template; AutomationProperties.SetName(b,label); return b;
     }
+    static BitmapSource cachedIcon;
     static BitmapSource ProductIcon() {
+        if(cachedIcon!=null)return cachedIcon;
         var bitmap=new BitmapImage();
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Pajic.Setup.Icon")) {
             if(stream==null) throw new InvalidOperationException("Setup artwork is missing.");
             bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad; bitmap.StreamSource=stream; bitmap.EndInit(); bitmap.Freeze();
         }
-        return bitmap;
+        cachedIcon=bitmap;return cachedIcon;
     }
     static string VersionLabel() {
         var attributes=Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute),false);
