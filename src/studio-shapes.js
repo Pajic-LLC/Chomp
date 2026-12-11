@@ -1,3 +1,4 @@
+import {snapAngle} from './studio-constraints.js';
 // Geometry is shared by the canvas, shape picker, project validation and SVG export.
 export const shapeNames={rect:'Rectangle',roundRect:'Rounded rectangle',ellipse:'Ellipse',line:'Line',arrow:'Arrow',triangle:'Triangle',polygon:'Polygon',star:'Star',bubble:'Speech bubble',heart:'Heart'};
 export const shapeKinds=Object.keys(shapeNames);
@@ -35,7 +36,7 @@ export function shapeDrag(kind,x0,y0,x,y,{shift=false,alt=false,options={},click
  let dx=x-x0,dy=y-y0;
  if(isLinearShape(kind)){
   if(click){dx=defaultSize;dy=0;}
-  let angle=Math.atan2(dy,dx);if(shift)angle=Math.round(angle/(Math.PI/4))*Math.PI/4;
+  let angle=Math.atan2(dy,dx);if(shift)angle=snapAngle(angle);
   let length=clamp(Math.hypot(dx,dy),1,8192/(alt?2:1)),w=length*(alt?2:1),h=kind==='line'?Math.max(8,options.strokeWidth||3):Math.max(18,options.strokeWidth*3||18);
   const cx=x0+(alt?0:Math.cos(angle)*length/2),cy=y0+(alt?0:Math.sin(angle)*length/2);
   return {x:cx-w/2,y:cy-h/2,w,h,rotation:angle*180/Math.PI};
