@@ -74,7 +74,13 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Native helper signing failed" }
             pnpm run dist:win
             if ($LASTEXITCODE -ne 0) { throw "Windows package failed" }
-            $files = @(Get-ChildItem release -Recurse -File | Where-Object { $_.Name -eq 'Chomp.exe' -or $_.Name -eq 'dade-beta.exe' -or $_.Name -match '^Chomp-3\.0\.0-beta\.2-.*-Setup\.exe$' })
+            $setups = @(Get-ChildItem release -File -Filter 'Chomp-*-Setup.exe')
+            if (!$setups.Count) { throw "Native setup executable missing" }
+            foreach ($setup in $setups) {
+              & $signtool.FullName sign /f $pfx /p $env:CSC_KEY_PASSWORD /fd SHA256 /tr https://timestamp.digicert.com /td SHA256 $setup.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Native setup signing failed: $($setup.Name)" }
+            }
+            $files = @(Get-ChildItem release -Recurse -File | Where-Object { $_.Name -eq 'Chomp.exe' -or $_.Name -eq 'dade-beta.exe' -or $_.Name -like 'Chomp-*-Setup.exe' })
             if ($files.Count -lt 3) { throw "Expected signed app, helper and installer" }
             foreach ($file in $files) { if ((Get-AuthenticodeSignature $file.FullName).Status -ne 'Valid') { throw "Invalid signature: $($file.Name)" } }
           } finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }
