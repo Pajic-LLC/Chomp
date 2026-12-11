@@ -10,9 +10,9 @@ function pathStyle(l){
  if(l.type!=='path'||!l.noFill||!(l.strokeWidth>0)||l.opacity!==1||l.mask?.length||l.layerStyle||l.gradient||l.adjust||l.effects?.length||l.curves||l.selective?.length||l.clipToBelow||l.group||l.locked||l.hidden||(l.blend&&l.blend!=='source-over'))return null;
  const sx=l.w/l.originalW,sy=l.h/l.originalH;
  if(!Number.isFinite(sx)||!(sx>0)||Math.abs(sx-sy)>1e-7*Math.max(sx,sy))return null;
- return {stroke:l.stroke||'#000000',strokeWidth:l.strokeWidth*sx,lineCap:l.lineCap||'butt',lineJoin:l.lineJoin||'round',miterLimit:l.miterLimit||4,lineDash:l.lineDash||'solid'};
+ return {stroke:l.stroke||'#000000',strokeWidth:l.strokeWidth*sx,lineCap:l.lineCap||'butt',lineJoin:l.lineJoin||'round',miterLimit:l.miterLimit||4,lineDash:l.lineDash||'solid',...(l.startCap!==undefined||l.endCap!==undefined?{startCap:l.startCap??l.lineCap??'butt',endCap:l.endCap??l.lineCap??'butt'}:{})};
 }
-function sameStyle(a,b){return a.stroke.toLowerCase()===b.stroke.toLowerCase()&&Math.abs(a.strokeWidth-b.strokeWidth)<1e-7&&['lineCap','lineJoin','miterLimit','lineDash'].every(k=>a[k]===b[k]);}
+function sameStyle(a,b){return a.stroke.toLowerCase()===b.stroke.toLowerCase()&&Math.abs(a.strokeWidth-b.strokeWidth)<1e-7&&['lineCap','lineJoin','miterLimit','lineDash','startCap','endCap'].every(k=>a[k]===b[k]);}
 /** Preserve the exact cubic geometry and stroke appearance. Incompatible
  * vector artwork must be grouped, never silently rasterized or restyled.
  * Disjoint paths remain separate subpaths in the compound path.
@@ -32,7 +32,7 @@ export function mergeVectorPaths(layers){
  // Bounds from control coordinates, not the previous layer rectangles.
  const pts=commands.flatMap(c=>Array.from({length:c.values.length/2},(_,i)=>c.values.slice(2*i,2*i+2)));
  if(!pts.length)return null;
- const pad=style.strokeWidth*Math.max(1,style.lineJoin==='miter'?style.miterLimit/2:1);
+ const pad=style.strokeWidth*Math.max(style.startCap?.includes('arrow')||style.endCap?.includes('arrow')?4:1,style.lineJoin==='miter'?style.miterLimit/2:1);
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
  for(const [x,y] of pts){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
  const x=minX-pad,y=minY-pad,w=Math.max(1,maxX-minX+2*pad),h=Math.max(1,maxY-minY+2*pad);
