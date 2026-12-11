@@ -270,12 +270,12 @@
       [
         "perspective-warp",
         "Perspective Transform…",
-        "photo"
+        "warpable"
       ],
       [
         "mesh-warp",
         "Mesh Warp…",
-        "photo"
+        "warpable"
       ],
       [
         "liquify",
@@ -650,6 +650,11 @@
       [
         "select-invert",
         "Invert Selection",
+        "selection"
+      ],
+      [
+        "transform-selection-boundary",
+        "Transform Selection Boundary…",
         "selection"
       ],
       [
