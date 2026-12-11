@@ -50,6 +50,12 @@
     "onNativeControlAction",
     "showEditorContextMenu",
     "studioListRecovery",
-    "studioReadRecovery"
+    "studioReadRecovery",
+    "studioRelightInfo",
+    "studioRelightInfer",
+    "studioSubjectSupported",
+    "studioSubjectMask",
+    "studioSubjectModelInfo",
+    "studioSubjectModelInfer"
   ]
 }
