@@ -290,7 +290,7 @@
       [
         "reset-warp",
         "Reset Warp",
-        "photo"
+        "warpable"
       ],
       [
         "text-track-circle",
