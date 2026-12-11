@@ -24,6 +24,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - run: node scripts/test-installer-art.mjs
       - run: node --test tests/preferences.test.cjs
       - run: pnpm run build:preview:editor
       - run: node --check electron/main.cjs && node --check electron/studio-clipboard.cjs
