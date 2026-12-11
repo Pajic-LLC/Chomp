@@ -19,9 +19,11 @@ export function compileFineField(w,h,dabs,base,baseProtection=()=>0){
  function tile(x,y,create=false){const tx=Math.floor(x/edge),ty=Math.floor(y/edge),key=ty*cols+tx;let t=tiles.get(key);if(!t&&create){t={x:tx*edge,y:ty*edge,data:new Float32Array(edge*edge*3),set:new Uint8Array(edge*edge)};tiles.set(key,t);}return t;}
  function read(x,y,out){x=clamp(x,0,w-1);y=clamp(y,0,h-1);const t=tile(x,y),i=t?(y-t.y)*edge+x-t.x:0;if(t?.set[i]){out[0]=t.data[i*3];out[1]=t.data[i*3+1];out[2]=t.data[i*3+2];}else{const u=(x+.5)/w,v=(y+.5)/h;const p=base(u,v);out[0]=p[0];out[1]=p[1];out[2]=baseProtection(u,v);}return out;}
  function write(x,y,a,b,f){const t=tile(x,y,true),i=(y-t.y)*edge+x-t.x;t.set[i]=1;t.data[i*3]=a;t.data[i*3+1]=b;t.data[i*3+2]=f;}
- const a=new Float64Array(3),b=new Float64Array(3),c=new Float64Array(3),d=new Float64Array(3),old=new Float64Array(3);
+ const a=new Float64Array(3),b=new Float64Array(3),c=new Float64Array(3),d=new Float64Array(3),old=new Float64Array(3),mapped=new Float64Array(2);
  function sample(u,v,out){const x=clamp(u*w-.5,0,w-1),y=clamp(v*h-.5,0,h-1),i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;read(i,j,a);read(i+1,j,b);read(i,j+1,c);read(i+1,j+1,d);for(let k=0;k<2;k++)out[k]=(a[k]*(1-fx)+b[k]*fx)*(1-fy)+(c[k]*(1-fx)+d[k]*fx)*fy;}
- for(const [kind,cx,cy,dx,dy,rx,ry,strength,direction] of dabs){
+ for(const [kind,cx,cy,dx,dy,radiusX,radiusY,strength,direction] of dabs){
+  // Account for the pixel footprint when a brush is at subpixel coordinates.
+  const rx=Math.max(radiusX,.75/w),ry=Math.max(radiusY,.75/h);
   const left=Math.max(0,Math.floor((cx-rx)*w)),right=Math.min(w,Math.ceil((cx+rx)*w)),top=Math.max(0,Math.floor((cy-ry)*h)),bottom=Math.min(h,Math.ceil((cy+ry)*h));
   // A compact temporary patch avoids reading partially updated coordinates.
   const pw=right-left,ph=bottom-top;if(pw<=0||ph<=0)continue;
@@ -34,7 +36,7 @@ export function compileFineField(w,h,dabs,base,baseProtection=()=>0){
    else {const t=weight*(1-f);if(t<=0)continue;
     if(kind==='restore'){ox+=(u-ox)*t;oy+=(v-oy)*t;}
     else {let sx=u,sy=v;if(kind==='push'){sx-=dx*t;sy-=dy*t;}else if(kind==='expand'||kind==='contract'){const z=1+(kind==='expand'?-1:1)*t*.15;sx=cx+(u-cx)*z;sy=cy+(v-cy)*z;}else if(kind==='twirl'){const angle=-t*.22*direction;sx=cx+(nx*Math.cos(angle)-ny*Math.sin(angle))*rx;sy=cy+(nx*Math.sin(angle)+ny*Math.cos(angle))*ry;}
-     const mapped=new Float64Array(2);sample(sx,sy,mapped);ox=mapped[0];oy=mapped[1];
+     sample(sx,sy,mapped);ox=mapped[0];oy=mapped[1];
     }
    }
    if(ox===old[0]&&oy===old[1]&&f===old[2])continue;changed[i]=1;staged[i*3]=clamp(ox,0,1);staged[i*3+1]=clamp(oy,0,1);staged[i*3+2]=f;
