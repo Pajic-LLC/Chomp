@@ -20,10 +20,11 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  const art=page.locator('canvas[aria-label="Artwork canvas"]'),rect=await art.boundingBox();
  await page.mouse.move(rect.x+rect.width*.15,rect.y+rect.height*.15);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.55,rect.y+rect.height*.55,{steps:10});await page.mouse.up();
  await page.keyboard.press('Control+t');
- const bar=page.locator('.studio-warp-bar');await expect(bar).toBeVisible();await expect(page.locator('#s-warp-scope')).toHaveText('Selected pixels');
+ const bar=page.locator('.studio-warp-bar');await expect(bar).toBeVisible();await expect(page.locator('.studio-inspector .studio-context-options .studio-warp-bar')).toBeVisible();assert.equal(await page.locator('.studio-viewport > .studio-warp-bar,.studio-workspace > .studio-options').count(),0);await expect(page.locator('#s-warp-scope')).toHaveText('Selected pixels');
  await page.locator('#s-warp-mode').selectOption('mesh');await page.locator('#s-warp-preset').selectOption('arc');await bar.locator('[data-cancel]').click();
  await expect(bar).toBeHidden();await expect.poll(alpha).toBe(255);
- console.log('PASS selected pixels enter mesh warp; Cancel preserves original artwork');
+ console.log('PASS selected pixels enter mesh warp in the floating Inspector; Cancel preserves original artwork');
+ const toggle=page.locator('[data-panel-toggle="inspector"]');await toggle.click();await expect(page.locator('.studio-inspector')).toBeHidden();assert.equal(await page.locator('.studio-workspace > .studio-options').count(),0);await page.locator('#studio-workspace').focus();await page.keyboard.press('Control+t');await expect(page.locator('.studio-inspector .studio-warp-bar')).toBeVisible();await bar.locator('[data-cancel]').click();await expect(page.locator('.studio-inspector')).toBeHidden();await toggle.click();await expect(page.locator('.studio-inspector')).toBeVisible();
  await page.keyboard.press('Control+t');await expect(bar).toBeVisible();
  await page.locator('#s-warp-boundary').check();await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
  const original=await page.locator('#s-warp-x').inputValue();await page.locator('#s-warp-x').fill(String(Number(original)+5));

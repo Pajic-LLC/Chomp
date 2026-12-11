@@ -290,16 +290,14 @@
 /* Keep tool rows equal-sized in either platform's icon-only rail. */
 .studio-workspace.studio-mac-layout .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]){height:34px;min-height:34px;max-height:34px;flex:0 0 34px}
 .studio-workspace.studio-mac-layout.studio-compact-tools .studio-tools .studio-tool-grid:not(.studio-toolbar-labels) button:is([data-tool],[data-toolbar-command]){height:28px;min-height:28px;max-height:28px;flex:0 0 28px}
-.studio-workspace.studio-mac-layout.studio-focus>.studio-options{max-height:140px;overflow:auto;min-width:0;flex:none}
-.studio-workspace.studio-mac-layout.studio-focus>.studio-options:not(:has(> :is(#s-draw-controls,#s-mask-controls,#s-pen-controls):not([hidden]))){display:none}
 .studio-workspace:not(.studio-mac-layout) .studio-side-stack .studio-layers{flex:1;min-height:0;overflow:auto;align-content:start}
 
 
 /* macOS floating material hierarchy: the artwork scrollport spans the entire
    workspace, including the area behind the panels. Grid tracks position only
    the floating controls, not the canvas. No duplicate document or scrollport. */
-.studio-workspace.studio-mac-layout:not(.studio-live-edit) .studio-body{isolation:isolate}
-.studio-workspace.studio-mac-layout:not(.studio-live-edit) .studio-body>.studio-viewport{grid-column:1/-1;grid-row:1;z-index:0;min-width:0;width:auto}
+.studio-workspace.studio-mac-layout .studio-body{isolation:isolate}
+.studio-workspace.studio-mac-layout .studio-body>.studio-viewport{grid-column:1/-1;grid-row:1;z-index:0;min-width:0;width:auto}
 .studio-workspace.studio-mac-layout .studio-body>.studio-layers-panel,
 .studio-workspace.studio-mac-layout .studio-body>.studio-inspector,
 .studio-workspace.studio-mac-layout .studio-body>.studio-tools{
@@ -407,3 +405,14 @@
 
 /* Contextual clipboard actions must not reserve layout space. */
 .studio-start-actions [data-welcome="clipboard"][hidden],.new-doc-clipboard[hidden],[data-studio-command="new-from-clipboard"][hidden],[data-toolbar-command="new-from-clipboard"][hidden]{display:none!important}
+
+/* One floating Inspector owns all contextual tool controls. The user's panel visibility
+   preference is restored after a transactional edit, never moved into the header. */
+.studio-workspace.studio-context-edit.studio-mac-layout{--studio-inspector-width:clamp(180px,var(--studio-user-panel-width,248px),29vw)}
+.studio-workspace.studio-context-edit .studio-inspector{display:flex!important;flex-direction:column;min-width:0;overflow-y:auto;overscroll-behavior:contain}
+.studio-workspace.studio-context-edit .studio-inspector>:not(.studio-panel-heading):not(.studio-context-options){display:none!important}
+.studio-workspace.studio-context-edit .studio-panel-heading .studio-panel-close{visibility:hidden}
+.studio-workspace .studio-context-options{display:flex;flex-direction:column;min-width:0;gap:10px;flex:none}
+.studio-workspace .studio-context-options[hidden]{display:none!important}
+.studio-workspace.studio-context-edit.studio-canvas-only .studio-body{display:grid!important;grid-template-columns:0 minmax(0,1fr) var(--studio-inspector-width) 0!important}
+.studio-workspace.studio-context-edit.studio-canvas-only .studio-body>.studio-inspector{display:flex!important;margin-right:9px}
