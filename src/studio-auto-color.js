@@ -18,7 +18,7 @@ export function toneMatchCorrections(source,target,strength=1){
  for(let i=0;i<5;i++){const x=clamp(source.quantiles[i]*meanGain+offset,0,255),t=x/255,v=[(1-t)**2,4*t*(1-t),t*t],d=clamp(target.quantiles[i]-x,-65,65)*strength;for(let j=0;j<3;j++){for(let k=0;k<3;k++)A[j][k]+=v[j]*v[k];A[j][3]+=v[j]*d;}}
  for(let i=0;i<3;i++){let pivot=i;for(let j=i+1;j<3;j++)if(Math.abs(A[j][i])>Math.abs(A[pivot][i]))pivot=j;[A[i],A[pivot]]=[A[pivot],A[i]];const divisor=A[i][i];for(let k=i;k<4;k++)A[i][k]/=divisor;for(let j=0;j<3;j++)if(j!==i){const m=A[j][i];for(let k=i;k<4;k++)A[j][k]-=m*A[i][k];}}
  const chroma=clamp((target.saturation-source.saturation)/Math.max(25,source.saturation)*35,-35,35)*strength;
- return {...gains,matchShadow:clamp(A[0][3],-65,65),matchMidtone:clamp(A[1][3],-65,65),matchHighlight:clamp(A[2][3],-65,65),matchSaturation:chroma};
+ return Object.fromEntries(Object.entries({...gains,matchShadow:clamp(A[0][3],-65,65),matchMidtone:clamp(A[1][3],-65,65),matchHighlight:clamp(A[2][3],-65,65),matchSaturation:chroma}).map(([key,value])=>[key,value===0?0:value]));
 }
 // Optional source-like reference weighting keeps unrelated background colors
 // from dominating a composite. This is a color similarity filter, not a
