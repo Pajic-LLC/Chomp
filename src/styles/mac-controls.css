@@ -553,3 +553,10 @@
 :root[data-product=editor] .studio-workspace .studio-inspector .studio-color-adjustments .studio-adjustment-actions{
  flex-wrap:wrap;gap:6px
 }
+
+/* Inline analysis status is always adjacent to the geometry controls. */
+:root[data-product=editor] .studio-color-adjustments #s-adjust-geometry-progress{width:100%;height:8px;accent-color:var(--accent)}
+:root[data-product=editor] .studio-color-adjustments #s-adjust-geometry-status[data-state=error]{color:var(--ink);border-inline-start:2px solid #d97757;padding-inline-start:7px}
+:root[data-product=editor] .studio-color-adjustments #s-adjust-geometry-result:not([hidden]){display:grid;gap:5px;margin:0;min-width:0}
+:root[data-product=editor] .studio-color-adjustments #s-adjust-depth-preview{display:block;width:min(112px,100%);height:auto;aspect-ratio:1;justify-self:center;border-radius:8px;border:1px solid var(--studio-edge)}
+:root[data-product=editor] .studio-color-adjustments #s-adjust-geometry-result figcaption{font-size:11px;color:var(--muted);line-height:1.35;text-align:center}
