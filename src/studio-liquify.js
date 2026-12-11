@@ -4,7 +4,7 @@ import {samplePremultiplied} from './studio-filter-effects.js';
 export const FIELD_SIZE=49;
 export const brushKinds=['push','expand','contract','twirl','restore','freeze','thaw'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function identityLiquify(){return {size:FIELD_SIZE,points:Array.from({length:FIELD_SIZE**2},(_,i)=>[i%FIELD_SIZE/(FIELD_SIZE-1),Math.floor(i/FIELD_SIZE)/(FIELD_SIZE-1)])};}
+export function identityLiquify(){return {size:FIELD_SIZE,points:Array.from({length:FIELD_SIZE**2},(_,i)=>[i%FIELD_SIZE/(FIELD_SIZE-1),Math.floor(i/FIELD_SIZE)/(FIELD_SIZE-1)]),dabs:[]};}
 export function validLiquify(f){return !!f&&f.size===FIELD_SIZE&&Array.isArray(f.points)&&f.points.length===FIELD_SIZE**2&&f.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1))&&(f.dabs===undefined||validFineDabs(f.dabs))&&(f.frozen===undefined||Array.isArray(f.frozen)&&f.frozen.length===FIELD_SIZE**2&&f.frozen.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1));}
 function fieldSample(points,x,y){const n=FIELD_SIZE-1,xx=clamp(x,0,1)*n,yy=clamp(y,0,1)*n,i=Math.min(n-1,Math.floor(xx)),j=Math.min(n-1,Math.floor(yy)),u=xx-i,v=yy-j,a=points[j*FIELD_SIZE+i],b=points[j*FIELD_SIZE+i+1],c=points[(j+1)*FIELD_SIZE+i],d=points[(j+1)*FIELD_SIZE+i+1];return [0,1].map(k=>(a[k]*(1-u)+b[k]*u)*(1-v)+(c[k]*(1-u)+d[k]*u)*v);}
 export function brushLiquify(field,options){return validLiquify(field)?dab(field,options):field;}
