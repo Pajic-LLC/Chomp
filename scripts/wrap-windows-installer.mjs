@@ -20,6 +20,8 @@ for(const name of names){
  const pkg=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8')),version=String(pkg.version).match(/^\d+\.\d+\.\d+/)?.[0]||'0.0.0';
  const metadata=path.join(scratch,'Version.cs');await fs.writeFile(metadata,'[assembly: System.Reflection.AssemblyVersion("'+version+'.0")]\n[assembly: System.Reflection.AssemblyFileVersion("'+version+'.0")]\n[assembly: System.Reflection.AssemblyInformationalVersion("'+String(pkg.version).replace(/[^\w.+-]/g,'')+'")]\n');
  const args=['/nologo','/noconfig','/nostdlib+','/target:winexe','/platform:anycpu','/optimize+','/codepage:65001','/out:'+out,'/win32icon:'+icon,'/win32manifest:'+path.resolve('installer/setup.manifest'),'/resource:'+payload+',Pajic.Setup.Payload','/resource:'+art+',Pajic.Setup.Icon',...assemblies.map(n=>'/reference:'+path.join(refs,n+'.dll')),source,metadata];
+ // Only the disposable CI fixture exposes offscreen screenshots. Production setup never includes preview entry points.
+ if(pkg.name==='chomp-setup-smoke')args.push('/define:SETUP_PREVIEW');
  const result=spawnSync(compiler,args,{stdio:'inherit',windowsHide:true});
  if(result.error||result.status!==0)throw result.error||Error('Native setup compile failed: '+result.status);
  await fs.rename(out,original);await fs.rm(payload,{force:true});
