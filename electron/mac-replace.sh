@@ -39,7 +39,12 @@ NEW_VERSION=$(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$NEW
 if [ "$NEW_ID" != "$ID" ] || [ "$NEW_VERSION" != "$VERSION" ]; then /bin/rm -rf "$TMP"; exit 31; fi
 if ! /usr/bin/codesign --verify --deep --strict "$NEW"; then /bin/rm -rf "$TMP"; exit 32; fi
 if [ -n "$TEAM_ID" ]; then
-  if ! /bin/echo "$TEAM_ID" | /usr/bin/grep -Eq '^[A-Z0-9]{10}
+  if ! /bin/echo "$TEAM_ID" | /usr/bin/grep -Eq '^[A-Z0-9]{10}$' ||
+     ! /usr/bin/codesign --verify --strict -R="anchor apple generic and certificate leaf[subject.OU] = $TEAM_ID" "$NEW"; then
+    /bin/rm -rf "$TMP"
+    exit 41
+  fi
+fi
 case "$ARCH" in x64) EXPECTED_ARCH=x86_64 ;; arm64) EXPECTED_ARCH=arm64 ;; *) /bin/rm -rf "$TMP"; exit 33 ;; esac
 if ! /usr/bin/lipo -archs "$NEW/Contents/MacOS/Chomp" | /usr/bin/grep -qw "$EXPECTED_ARCH"; then
   /bin/rm -rf "$TMP"
@@ -80,54 +85,6 @@ if [ "$HEALTH_PROTOCOL" = 1 ] && [ "$(/usr/bin/printenv CHOMP_UPDATE_SKIP_RELAUN
   if /bin/mv "$TARGET" "$TMP/failed.app" && /bin/mv "$BACKUP" "$TARGET"; then /usr/bin/open -a "$TARGET" || true; /bin/rm -rf "$TMP"; exit 42; fi
   # Leave recoverable bundles on disk if rollback fails; never delete the backup.
   exit 43
-fi
-/bin/rm -rf "$TMP"
-
-# CI tests the swap without opening a GUI; the production helper relaunches.
-if [ "$(/usr/bin/printenv CHOMP_UPDATE_SKIP_RELAUNCH || true)" = "1" ]; then exit 0; fi
-if [ "$(/usr/bin/id -u)" -eq 0 ]; then
-  USERNAME=$(/usr/bin/id -nu "$USER_ID")
-  if ! /usr/bin/sudo -H -u "$USERNAME" /usr/bin/open -a "$TARGET"; then
-    /bin/rm -rf "$TARGET"
-    /bin/mv "$BACKUP" "$TARGET"
-    /usr/bin/sudo -H -u "$USERNAME" /usr/bin/open -a "$TARGET" || true
-    exit 39
-  fi
-else
-  if ! /usr/bin/open -a "$TARGET"; then
-    /bin/rm -rf "$TARGET"
-    /bin/mv "$BACKUP" "$TARGET"
-    /usr/bin/open -a "$TARGET" || true
-    exit 40
-  fi
-fi
-exit 0
- || ! /usr/bin/codesign --verify --strict -R="anchor apple generic and certificate leaf[subject.OU] = $TEAM_ID" "$NEW"; then /bin/rm -rf "$TMP"; exit 41; fi
-fi
-case "$ARCH" in x64) EXPECTED_ARCH=x86_64 ;; arm64) EXPECTED_ARCH=arm64 ;; *) /bin/rm -rf "$TMP"; exit 33 ;; esac
-if ! /usr/bin/lipo -archs "$NEW/Contents/MacOS/Chomp" | /usr/bin/grep -qw "$EXPECTED_ARCH"; then
-  /bin/rm -rf "$TMP"
-  exit 34
-fi
-
-# Only signal the app to quit AFTER the replacement is extracted and verified.
-# The running app is never removed when authorization or verification fails.
-/usr/bin/touch "$READY"
-WAITED=0
-while /bin/kill -0 "$APP_PID" 2>/dev/null && [ "$WAITED" -lt 120 ]; do
-  /bin/sleep 1
-  WAITED=$((WAITED + 1))
-done
-if /bin/kill -0 "$APP_PID" 2>/dev/null; then /bin/rm -rf "$TMP"; exit 35; fi
-
-BACKUP="$PARENT/.Chomp-previous.app"
-if [ -L "$BACKUP" ]; then /bin/rm -rf "$TMP"; exit 36; fi
-if [ -e "$BACKUP" ]; then /bin/rm -rf "$BACKUP"; fi
-if ! /bin/mv "$TARGET" "$BACKUP"; then /bin/rm -rf "$TMP"; exit 37; fi
-if ! /bin/mv "$NEW" "$TARGET"; then
-  /bin/mv "$BACKUP" "$TARGET"
-  /bin/rm -rf "$TMP"
-  exit 38
 fi
 /bin/rm -rf "$TMP"
 

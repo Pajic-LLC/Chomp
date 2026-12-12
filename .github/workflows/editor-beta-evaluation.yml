@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Validate update helper shell syntax before building
+        run: /bin/sh -n electron/mac-replace.sh
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: node scripts/test-installer-art.mjs

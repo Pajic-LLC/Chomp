@@ -17,6 +17,8 @@ function run(program, args, options = {}) {
   return result;
 }
 
+run('/bin/sh', ['-n', helper]);
+assert.equal(await fs.readFile(helper,'utf8'),await fs.readFile('electron/mac-replace.sh','utf8'),'Packaged helper must match checked source');
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'chomp-update-swap-test-'));
 try {
   const apps = path.join(root, 'Applications'), staged = path.join(root, 'staged');
@@ -52,6 +54,12 @@ try {
   assert.notEqual(rejected.status, 0, 'Invalid app should not replace Chomp');
   await assert.rejects(fs.access(path.join(root,'invalid-ready')), { code:'ENOENT' });
   run('/usr/bin/codesign', ['--verify','--deep','--strict',target]);
+  // A malformed publisher pin must fail before the running app is asked to quit.
+  const invalidPinReady=path.join(root,'invalid-pin-ready');
+  const invalidPin=spawnSync('/bin/sh',[helper,target,archive,digest,'99999999',invalidPinReady,version,process.arch,String(process.getuid()),'INVALID-PIN','1'],{encoding:'utf8',timeout:200000,env:{...process.env,CHOMP_UPDATE_SKIP_RELAUNCH:'1'}});
+  assert.equal(invalidPin.status,41,'Invalid publisher pin must be rejected');
+  await assert.rejects(fs.access(invalidPinReady),{code:'ENOENT'});
+  run('/usr/bin/codesign',['--verify','--deep','--strict',target]);
   console.log('PASS: Mac in-place replacement preserves a signed backup and rejects a tampered app.');
 } finally {
   await fs.rm(root, { recursive: true, force: true });
