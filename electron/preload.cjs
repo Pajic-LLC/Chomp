@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('desktop', {
   editorMetadataSaveEmbedded:payload=>ipcRenderer.invoke('editor-metadata-save-metadata-embedded',payload),
   editorMetadataSaveSidecar:payload=>ipcRenderer.invoke('editor-metadata-save-metadata-sidecar',payload),
   getAuthorizationStatus:()=>ipcRenderer.invoke('get-authorization-status'),
+  renewAccountLicense:()=>ipcRenderer.invoke('renew-account-license'),
+  openPurchaseAccount:()=>ipcRenderer.invoke('open-purchase-account'),
   getBrandIcon:()=>ipcRenderer.invoke('get-brand-icon'),
   getUpdateState: () => ipcRenderer.invoke('get-update-state'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),

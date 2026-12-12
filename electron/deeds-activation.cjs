@@ -101,7 +101,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   function authorized(){return permanent||retail.authorized()||(expiry>Date.now()/1000&&performance.now()<monotonicExpiry);}
   function authorizationDetails(){
     const active=authorized();
-    if(!permanent&&retail.authorized())return retail.details();
+    if(!permanent&&(retail.authorized()||(!active&&retail.known())))return retail.details();
     const kind=!active?'none':permanent?'permanent-deed':'beta-invitation';
     return {active,kind,expiresAt:kind==='beta-invitation'?expiry*1000:null,verifiedAt:active?(permanent?lastOwnedCheck:lastLeaseCheck)||null:null,asset:ASSET};
   }
@@ -125,6 +125,11 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     if(c.retailEndpoint)return retail.activate();
     return activateBetaID();
   }
+  async function renewAccount(){
+    const c=await config();if(permanent||!c.retailEndpoint)throw Error('Account renewal is not required or is unavailable.');
+    return retail.activate();
+  }
+  function accountRenewalDue(){return !permanent&&retail.needsRenewal();}
   async function activateBetaID(){
     const c=await config();
     if(!c.idClientId||typeof openExternal!=='function')throw Error('ID activation is not configured.');
@@ -188,7 +193,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     }
     return true;
   }
-  return {authorized,authorizationDetails,startup,activate,activateID,activateBetaID,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
+  return {authorized,authorizationDetails,startup,activate,activateID,activateBetaID,renewAccount,accountRenewalDue,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
 }
 
 async function boundedFile(file,optional=false){

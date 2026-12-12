@@ -87,6 +87,8 @@ app.whenReady().then(async () => {
     quitForUpdate: () => app.exit(0)
   });
   handle('get-authorization-status',()=>deedsActivation?.authorizationDetails()||{active:false,kind:'none',expiresAt:null,verifiedAt:null});
+  handle('renew-account-license',async()=>{if(!deedsActivation)throw Error('Activation unavailable.');await deedsActivation.renewAccount();deedsActivation.warned=false;return deedsActivation.authorizationDetails();});
+  handle('open-purchase-account',()=>shell.openExternal('https://id.pajic.it/id/dashboard/#purchases'));
   handle('get-update-state', () => updates.getState());
   handle('check-for-updates', () => updates.check());
   handle('download-update', () => updates.download());
@@ -136,7 +138,7 @@ app.whenReady().then(async () => {
     win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>{macGlass?.setLoupe(win,null);macGlass?.setSliders(win,null);win.webContents.send('native-sliders-reset');});win.on('resize',()=>macGlass?.setLoupe(win,null));
   }
   if(process.platform==='darwin'){
-    const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{id:'chomp-settings',label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{id:'chomp-updates',label:'Check for Updates…',click:()=>{win?.webContents.send('open-settings','updates');updates.check().catch(error=>console.error('Update check:',error));}},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};
+    const application={label:app.name,submenu:[{label:'About Chomp',click:()=>win?.webContents.send('open-settings','about')},{type:'separator'},{id:'chomp-settings',label:'Settings…',accelerator:'Cmd+,',click:()=>win?.webContents.send('open-settings','general')},{label:'License & Account…',click:()=>win?.webContents.send('open-settings','about')},{id:'chomp-updates',label:'Check for Updates…',click:()=>{win?.webContents.send('open-settings','updates');updates.check().catch(error=>console.error('Update check:',error));}},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]};
     const accelerators={'new':'Cmd+N','new-from-clipboard':'Option+N','new-empty-layer':'Cmd+Shift+N','duplicate':'Cmd+J','image-size':'Cmd+Option+I','open':'Cmd+O','project-save':'Cmd+S','project-save-as':'Cmd+Shift+S','export':'Cmd+Shift+E','adjustments':'Cmd+Option+A','gradient-fill':'Cmd+Option+G','next-tab':'Ctrl+Tab','previous-tab':'Ctrl+Shift+Tab','transform-layer':'Cmd+T','canvas-only':'Cmd+Shift+F','toggle-rulers':'Cmd+R','group-range':'Cmd+G','ungroup':'Cmd+Shift+G'};
     const commandItem=([id,label])=>({id:'studio-'+id,label,enabled:false,...(id==='new-from-clipboard'?{visible:false}:{}),...(studioLayoutCommands.includes(id)?{type:'checkbox',checked:false}:{}),...(accelerators[id]?{accelerator:accelerators[id]}:{}),click:()=>{if(win&&!win.isDestroyed())win.webContents.send('studio-command',id);}});
     const categories={View:[['Rulers & Guides',['toggle-rulers','toggle-guides','guide-horizontal','guide-vertical','lock-guides','clear-guides','snap-guides']],['Pixel Grid',['toggle-pixel-grid','snap-pixel-grid']]],Effects:[['Blur',['gaussian','box','motion','spin','zoom','lens','tilt','surface','median'].map(k=>'effect-'+k)],['Noise',['uniformNoise','gaussianNoise','colorNoise','saltPepper','speckle','grain','denoise'].map(k=>'effect-'+k)],['Distort',['bulge','pinch','twirl','ripple','bend'].map(k=>'effect-'+k)],['Detail & Light',['highPass','clarity','bloom','sharpen'].map(k=>'effect-'+k)]],Format:[['Transform',['transform-layer','perspective-warp','mesh-warp','liquify','reset-liquify','reset-warp','rotate','flipx','flipy']],['Text',['edit-text','text-auto-width','text-fixed-width','text-track-circle','text-track-arc','text-track-wave','text-track-custom','text-straight','text-outline']],['Combine Shapes',['boolean-union','boolean-subtract','boolean-intersect','boolean-xor']],['Layer Styles',['layer-style','reset-style']]]};
@@ -164,12 +166,20 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) openAuthorizedEditor(); });
   // Never destroy an unsaved document on expiry. Save/recovery remains available;
   // warn and require reactivation before another editor session.
+  let licenseCheckBusy=false,renewalNoticeFor=0;
   const licenseTimer=setInterval(async()=>{
-    if(!win||win.isDestroyed())return;
-    if(!await deedsActivation.refreshIfDue()&&!deedsActivation.authorized()&&!deedsActivation.warned){
-      deedsActivation.warned=true;
-      dialog.showMessageBox(win,{type:'warning',message:'Your Chomp access has expired.',detail:'Save your work and restart Chomp to renew access. Existing documents are not deleted.'});
-    }
+    if(licenseCheckBusy||!win||win.isDestroyed())return;
+    licenseCheckBusy=true;
+    try{
+      await deedsActivation.refreshIfDue();
+      const status=deedsActivation.authorizationDetails();
+      const account=status.kind==='account-license';
+      if(account&&deedsActivation.accountRenewalDue()&&renewalNoticeFor!==status.expiresAt){
+        renewalNoticeFor=status.expiresAt;
+        const result=await dialog.showMessageBox(win,{type:status.active?'info':'warning',message:status.active?'Renew your Chomp access':'Your Chomp access has expired.',detail:'Sign in to ID to renew access on this computer. Your purchase remains yours; no additional payment is needed. You can save your work even if access expires.',buttons:['Renew access','Later'],defaultId:0,cancelId:1,noLink:true});
+        if(result.response===0)try{await deedsActivation.renewAccount();deedsActivation.warned=false;}catch(error){if(win&&!win.isDestroyed())dialog.showMessageBox(win,{type:'warning',message:'Renewal could not be completed.',detail:error.message+' You can retry in Settings → About.'});}
+      }else if(!status.active&&!deedsActivation.warned&&!account){deedsActivation.warned=true;await dialog.showMessageBox(win,{type:'warning',message:'Your Chomp access has expired.',detail:'Save your work and restart Chomp to renew access. Existing documents are not deleted.'});}
+    }catch(error){console.warn('License verification unavailable');}finally{licenseCheckBusy=false;}
   },60_000);licenseTimer.unref();
   app.once('before-quit',()=>clearInterval(licenseTimer));
 });

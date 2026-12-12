@@ -12,9 +12,11 @@ function createRetailActivation({config,app,executable,runHelper,openExternal,au
  let expiry=0,monotonic=0,checked=0,inFlight=null;
  const authorized=()=>expiry>Date.now()/1000&&performance.now()<monotonic;
  const details=()=>({active:authorized(),kind:'account-license',expiresAt:expiry*1000,verifiedAt:checked||null,asset});
+ const known=()=>checked>0;
+ const needsRenewal=()=>known()&&expiry*1000-Date.now()<=30*60*1000;
  function accept(r){if(r?.allowed!==true||r.decision!==0||!Number.isSafeInteger(r.expires)||r.expires<=Date.now()/1000||r.expires>Date.now()/1000+86400+60)return false;expiry=r.expires;checked=Date.now();monotonic=performance.now()+Math.max(0,expiry*1000-Date.now());return true;}
  async function native(operation,fields={}){const c=await config();return runHelper(executable,{...fields,operation,home,issuer:c.issuer,asset});}
- async function verify(){try{const c=await config();if(!c.retailEndpoint)return false;if(accept(await native('verify')))return true;}catch{}expiry=0;return false;}
+ async function verify(){if(inFlight)return authorized();try{const c=await config();if(!c.retailEndpoint)return false;if(accept(await native('verify')))return true;}catch{}expiry=0;return false;}
  async function request(route,body,token){
  const c=await config();if(!c.retailEndpoint)throw Error('Retail activation is not configured.');
  let response;try{response=await fetchImpl(c.retailEndpoint+'/v1/retail/account/'+route,{method:'POST',redirect:'error',cache:'no-store',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}catch{throw Error('Could not connect to account activation.');}
@@ -34,6 +36,6 @@ function createRetailActivation({config,app,executable,runHelper,openExternal,au
  return true;
  })();try{return await inFlight;}finally{inFlight=null;}}
  async function refreshIfDue(){if(!authorized())return false;if(Date.now()-checked>60000)return verify();return true;}
- return {authorized,details,verify,activate,refreshIfDue};
+ return {authorized,details,known,needsRenewal,verify,activate,refreshIfDue};
 }
 module.exports={createRetailActivation,validateRetailEndpoint};

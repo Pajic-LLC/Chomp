@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Pajic-LLC/DADE
-          ref: fb83c5950bea8b7db70dea4b386cc321d2c064ba
+          ref: 01e129f54f560093bb505c84dcddfafeb796d74c
           path: dade-source
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable

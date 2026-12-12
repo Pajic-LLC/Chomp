@@ -32,7 +32,7 @@ You may use, publish, sell, and distribute your own creative output without a ro
 
 5. ACTIVATION AND ENTITLEMENTS
 
-Chomp uses license verification and device authorization to establish access. Initial activation, device authorization, temporary access renewal, or account-based recovery may require a network connection. Permanent entitlements do not have a periodic lease expiration; temporary entitlements may require renewal.
+Chomp uses license verification and device authorization to establish access. Initial activation, device authorization, temporary access renewal, or account-based recovery may require a network connection. A purchased account entitlement has no subscription or fixed entitlement expiration, but its device-bound access authorizations require periodic renewal. For the Chomp 3 public beta, account access supports two registered computers with authorization valid for up to 24 hours offline. Independent permanent Deeds do not require periodic lease renewal. When secure independent Deed exchange becomes available, a purchaser may exchange their eligible account entitlement for one permanent Deed at no additional license charge, after existing account authorizations are retired. Independent recovery depends on the owner's cryptographic recovery arrangements. Applicable purchase terms and mandatory rights remain unaffected.
 
 Keep your credentials secure. Do not share invitation keys or private entitlement credentials with unauthorized parties, falsify entitlements, or bypass authorization for the proprietary Software. Contact Pajic through its official support channels for assistance with legitimate device or entitlement changes.
 
