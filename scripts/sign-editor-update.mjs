@@ -4,7 +4,7 @@ const require=createRequire(import.meta.url);const {canonical,validateTrust}=req
 const [file,keyPath,version,platform,arch,passphraseMode,...extra]=process.argv.slice(2);
 if(extra.length||(passphraseMode&&passphraseMode!=='--passphrase-stdin'))throw Error('Invalid signing arguments');
 if(!file||!keyPath||!version||!['darwin','win32'].includes(platform)||!['arm64','x64'].includes(arch))throw Error('Usage: node scripts/sign-editor-update.mjs ARTIFACT KEY_FILE VERSION PLATFORM ARCH [--passphrase-stdin]');
-const t=validateTrust();const pem=await fs.readFile(keyPath);let key,passphrase;
+const t=validateTrust(undefined,platform);const pem=await fs.readFile(keyPath);let key,passphrase;
 try{if(passphraseMode){if(process.stdin.isTTY)throw Error('Pipe the passphrase from a hidden prompt');passphrase=readFileSync(0);if(!passphrase.length||passphrase.length>4096)throw Error('Invalid passphrase input');key=crypto.createPrivateKey({key:pem,passphrase});}else key=crypto.createPrivateKey(pem);}finally{pem.fill(0);passphrase?.fill(0);}
 const pub=crypto.createPublicKey(key);const keyId=crypto.createHash('sha256').update(pub.export({type:'spki',format:'der'})).digest('hex').slice(0,32);if(key.asymmetricKeyType!=='ed25519'||!t.keys.some(k=>k.id===keyId))throw Error('Signing key not in reviewed release trust.');
 const filename=path.basename(file);const {assetName}=require('../electron/editor-releases.cjs');if(filename!==assetName(version,{platform,arch,mode:platform==='darwin'?'mac':'windows'}))throw Error('Unexpected asset name');

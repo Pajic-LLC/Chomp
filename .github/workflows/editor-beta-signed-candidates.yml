@@ -1,6 +1,13 @@
 name: Chomp beta signed installer candidates
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Direct distribution candidate platform'
+        type: choice
+        options: [macos, windows, both]
+        default: macos
+        required: true
   push:
     branches: [release-signing/3.0-public-beta]
 permissions:
@@ -17,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-26]
+        os: ${{ fromJSON(inputs.target == 'windows' && '["windows-2022"]' || inputs.target == 'both' && '["macos-26","windows-2022"]' || '["macos-26"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
