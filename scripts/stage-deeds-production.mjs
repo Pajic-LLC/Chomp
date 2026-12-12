@@ -11,6 +11,12 @@ if(config.idClientId!=='chomp-desktop-v1')throw Error('Production ID client conf
 if(new URL(config.endpoint).hostname.endsWith('.invalid'))throw Error('Production issuer endpoint required.');
 const health=await fetch(config.endpoint+'/health',{redirect:'error',signal:AbortSignal.timeout(10000)});
 if(!health.ok||(await health.json()).status!=='available')throw Error('Issuer service not reachable.');
+if(config.retailEndpoint){
+  const response=await fetch(config.retailEndpoint+'/health',{redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error('Retail issuer service not reachable.');
+  const retail=await response.json();
+  if(retail.status!=='available'||retail.mode!=='live'||retail.asset!=='us.pajic.chomp'||retail.issuer!==config.issuer)throw Error('Retail issuer health or trust mismatch.');
+}
 // Liveness is not proof that issuance works; release approval separately requires real activation.
 const root=path.resolve('build/deeds');
 await fs.mkdir(root,{recursive:true});
