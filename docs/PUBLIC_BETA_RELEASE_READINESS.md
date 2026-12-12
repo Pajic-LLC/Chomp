@@ -7,7 +7,7 @@ Base: published Beta 9, 05a582a48c033bdde75d69cd33047db07a69559c. The [distribut
 ## Required gates
 - [x] Beta 9 candidate build and published prerelease verified.
 - [x] Full browser regression passed on Beta 9 release commit; prior geometry capability failure fixed.
-- [ ] Read-only preflight passes on the stabilization branch.
+- [x] Nonpublishing stabilization preflight passed at `14473add048976f14024f84265b53064f41fd89a` ([run 48977871155](https://github.com/Pajic-LLC/Chomp/actions/runs/48977871155)): eight build/regression jobs successful; draft-release skipped as intended. This does not certify production signatures or physical-machine QA.
 - [ ] Apple Developer ID signing credentials available; notarization and Gatekeeper verification on a clean Mac.
 - [ ] Windows production signing credentials available; verify Authenticode for app, helper and installer on clean Windows.
 - [ ] Signed artifacts generated on the same approved commit, hashes and license archive verified.
