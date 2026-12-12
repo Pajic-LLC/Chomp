@@ -5,6 +5,7 @@ const {spawn}=require('node:child_process');
 const {pathToFileURL}=require('node:url');
 const {randomBytes,createPublicKey,createHash}=require('node:crypto');
 const {signInWithID}=require('./deeds-id.cjs');
+const {createRetailActivation,validateRetailEndpoint}=require('./deeds-retail.cjs');
 const KEY=/^[A-Za-z0-9_-]{43}$/;
 const PIN=/^[0-9a-f]{32}$/;
 const HEX=/^[0-9a-f]+$/;
@@ -32,7 +33,8 @@ function validateConfig(value){
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Invalid activation service.');
   const idClientId=value.id_client_id;
   if(idClientId!==undefined&&(typeof idClientId!=='string'||!/^[A-Za-z0-9_-]{1,200}$/.test(idClientId)))throw Error('Invalid ID configuration.');
-  return {issuer:value.issuer,root:value.root,endpoint:url.origin,idClientId};
+  const retailEndpoint=value.retail_endpoint===undefined?null:validateRetailEndpoint(value.retail_endpoint,url.origin);
+  return {issuer:value.issuer,root:value.root,endpoint:url.origin,idClientId,retailEndpoint};
 }
 async function atomic(file,content){
   await fs.mkdir(path.dirname(file),{recursive:true});
@@ -78,6 +80,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   const executable=path.join(resource,process.platform==='win32'?'dade-beta.exe':'dade-beta');
   let configPromise,expiry=0,monotonicExpiry=0,lastRenew=0,grant=null,inFlight=null,permanent=false,lastOwnedCheck=0,lastLeaseCheck=0;
   async function config(){return configPromise??=(fs.readFile(path.join(resource,'config.json'),'utf8').then(JSON.parse).then(validateConfig));}
+  const retail=createRetailActivation({config,app,executable,runHelper,openExternal,authenticate,fetchImpl,asset:ASSET});
   async function native(operation,fields={}){
     const c=await config();
     try{return await runHelper(executable,{...fields,operation,home:operation.endsWith('-owned')?ownedHome:home,issuer:c.issuer,asset:ASSET});}
@@ -95,9 +98,10 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     if(result?.allowed===true&&result.decision===0&&Number.isSafeInteger(result.expires)&&result.expires>Date.now()/1000){expiry=result.expires;lastLeaseCheck=Date.now();monotonicExpiry=performance.now()+Math.max(0,(expiry-Date.now()/1000)*1000);return true;}
     return false;
   }
-  function authorized(){return permanent||(expiry>Date.now()/1000&&performance.now()<monotonicExpiry);}
+  function authorized(){return permanent||retail.authorized()||(expiry>Date.now()/1000&&performance.now()<monotonicExpiry);}
   function authorizationDetails(){
     const active=authorized();
+    if(!permanent&&retail.authorized())return retail.details();
     const kind=!active?'none':permanent?'permanent-deed':'beta-invitation';
     return {active,kind,expiresAt:kind==='beta-invitation'?expiry*1000:null,verifiedAt:active?(permanent?lastOwnedCheck:lastLeaseCheck)||null:null,asset:ASSET};
   }
@@ -117,6 +121,11 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     return true;
   }
   async function activateID(){
+    const c=await config();
+    if(c.retailEndpoint)return retail.activate();
+    return activateBetaID();
+  }
+  async function activateBetaID(){
     const c=await config();
     if(!c.idClientId||typeof openExternal!=='function')throw Error('ID activation is not configured.');
     const token=await authenticate({clientId:c.idClientId,openExternal,fetchImpl});
@@ -161,6 +170,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   }
   async function startup(){
     if(await verifyOwned())return true;
+    if(await retail.verify())return true;
     await getGrant();
     const local=await verify();
     if(local){if(grant)transact(grant).catch(()=>{lastRenew=Date.now();});return true;}
@@ -170,6 +180,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
   async function activate(key){return transact(null,parseKey(key));}
   async function refreshIfDue(){
     if(permanent){if(Date.now()-lastOwnedCheck>=60_000)return verifyOwned();return true;}
+    if(await retail.refreshIfDue())return true;
     if(inFlight)return authorized();
     if(!authorized()||Date.now()-lastRenew>=24*3600*1000){
       if(grant)try{await transact(grant);return true;}catch{}
@@ -177,7 +188,7 @@ function createDeedsActivation({app,resourceRoot,fetchImpl=fetch,runHelper=helpe
     }
     return true;
   }
-  return {authorized,authorizationDetails,startup,activate,activateID,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
+  return {authorized,authorizationDetails,startup,activate,activateID,activateBetaID,prepareOwned,importOwned,refreshIfDue,verify,warned:false};
 }
 
 async function boundedFile(file,optional=false){
@@ -203,7 +214,7 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     win.setMenu(null);
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',e=>e.preventDefault());
-    const channels=['deeds-activate','deeds-sign-in','deeds-import','deeds-device-request','deeds-retry','deeds-update-check','deeds-update-download','deeds-update-install'];
+    const channels=['deeds-activate','deeds-sign-in','deeds-beta-sign-in','deeds-import','deeds-device-request','deeds-retry','deeds-update-check','deeds-update-download','deeds-update-install'];
     function trusted(event){return !win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame&&event.senderFrame.url===url;}
     function cleanup(value){if(done)return;done=true;for(const channel of channels)ipcMain.removeHandler(channel);resolve(value);}
     async function submit(event,fn){
@@ -213,6 +224,7 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     }
     ipcMain.handle('deeds-activate',(event,key)=>submit(event,()=>activation.activate(key)));
     ipcMain.handle('deeds-sign-in',event=>submit(event,()=>activation.activateID()));
+    ipcMain.handle('deeds-beta-sign-in',event=>submit(event,()=>activation.activateBetaID()));
     ipcMain.handle('deeds-import',event=>submit(event,async()=>{
       const selection=await dialog.showOpenDialog(win,{title:'Choose your digital deed',properties:['openFile'],filters:[{name:'Digital Deed Certificate',extensions:['ddc']}]});
       if(selection.canceled)return false;

@@ -2,6 +2,7 @@ const form=document.querySelector('form'),key=document.querySelector('#key'),sta
 async function activate(fn){for(const button of document.querySelectorAll('button'))button.disabled=true;status.dataset.kind='progress';status.textContent='Verifying access…';try{const result=await fn();if(!result.ok){status.dataset.kind='error';status.textContent=result.message;}else{key.value='';status.textContent='Activated.';}}catch{status.dataset.kind='error';status.textContent='Activation unavailable. Try again.';}finally{for(const button of document.querySelectorAll('button'))button.disabled=false;}}
 form.addEventListener('submit',event=>{event.preventDefault();const value=key.value;activate(()=>window.activation.activate(value));});
 document.querySelector('#id-sign-in').addEventListener('click',()=>activate(()=>window.activation.signIn()));
+document.querySelector('#beta-sign-in').addEventListener('click',()=>activate(()=>window.activation.signInBeta()));
 document.querySelector('#import-deed').addEventListener('click',()=>activate(()=>window.activation.importDeed()));
 document.querySelector('#device-request').addEventListener('click',async()=>{for(const button of document.querySelectorAll('button'))button.disabled=true;try{const result=await window.activation.deviceRequest();status.textContent=result.message;}catch{status.textContent='Device request unavailable.';}finally{for(const button of document.querySelectorAll('button'))button.disabled=false;}});
 retry.addEventListener('click',()=>activate(()=>window.activation.retry()));

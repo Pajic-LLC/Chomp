@@ -19,3 +19,5 @@ Base: published Beta 9, 05a582a48c033bdde75d69cd33047db07a69559c. The [distribut
 
 ## Release controls
 The stabilization branch may run nonpublishing regression jobs. Signed candidates require deliberate promotion to `release-signing/3.0-public-beta` (or manual dispatch once available on the default branch) and the production environment; no automatic release or updater promotion. No signing keys or private license material in the repository. Do not replace published Beta 9 assets or reuse the same version for materially different installers; approve a new candidate version before official distribution. If any commercial gate remains unresolved, keep sales disabled.
+
+Retail client candidate uses separate `deeds-account` profile, exact reviewed retail endpoint in packaged config, temporary native install/verify only, and explicit separate private beta sign-in. No retail URL is pinned until AWS deployment and trust checks. The current client requires renewed ID sign-in after lease expiration; no persistent bearer token. Physical tests and renewal UX remain gates.

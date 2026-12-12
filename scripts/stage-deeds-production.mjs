@@ -14,7 +14,7 @@ if(!health.ok||(await health.json()).status!=='available')throw Error('Issuer se
 // Liveness is not proof that issuance works; release approval separately requires real activation.
 const root=path.resolve('build/deeds');
 await fs.mkdir(root,{recursive:true});
-await fs.writeFile(path.join(root,'config.json'),JSON.stringify({issuer:config.issuer,root:config.root,endpoint:config.endpoint,id_client_id:config.idClientId},null,2));
+await fs.writeFile(path.join(root,'config.json'),JSON.stringify({issuer:config.issuer,root:config.root,endpoint:config.endpoint,id_client_id:config.idClientId,...(config.retailEndpoint?{retail_endpoint:config.retailEndpoint}:{})},null,2));
 const name=process.platform==='win32'?'dade-beta.exe':'dade-beta';
 await fs.copyFile(path.resolve('dade-source/native/vice-provider/target/release',name),path.join(root,name));
 if(process.platform!=='win32')await fs.chmod(path.join(root,name),0o755);
