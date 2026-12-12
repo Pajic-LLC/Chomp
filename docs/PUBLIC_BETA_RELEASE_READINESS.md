@@ -1,0 +1,21 @@
+# Chomp 3.0 public beta — release readiness
+
+Target: December 13, 2026. Feature freeze; fixes, QA and commercial readiness only. Scope: Apple Silicon macOS and Windows x64; Chomp Convert unchanged.
+
+Base: published Beta 9, 05a582a48c033bdde75d69cd33047db07a69559c. The [distribution run](https://github.com/Pajic-LLC/Chomp/actions/runs/48901764576) passed its unit, browser regression, native subject, relighting and installer gates, including the previously failing geometry UI regression. Browser inference is mocked; real-machine QA is still required.
+
+## Required gates
+- [x] Beta 9 candidate build and published prerelease verified.
+- [x] Full browser regression passed on Beta 9 release commit; prior geometry capability failure fixed.
+- [ ] Read-only preflight passes on the stabilization branch.
+- [ ] Apple Developer ID signing credentials available; notarization and Gatekeeper verification on a clean Mac.
+- [ ] Windows production signing credentials available; verify Authenticode for app, helper and installer on clean Windows.
+- [ ] Signed artifacts generated on the same approved commit, hashes and license archive verified.
+- [ ] Fresh installation, existing licensed-user update migration, offline restart, invalid/revoked license rejection, and activation recovery tested on both physical platforms.
+- [ ] Save/reopen CXD, force quit recovery, export, paste, layers, live adjustments and relight on representative real artwork.
+- [ ] Production $12.99 USD purchase (authorized real transaction), payment webhook signature and replay/idempotency handling, permanent entitlement issuance, account recovery, download and activation verified end-to-end.
+- [ ] Refund/revocation, duplicate purchase prevention, tax handling, customer support, EULA/privacy/refund terms, stable 3.0 upgrade promise and real screenshots reviewed.
+- [ ] Explicit go/no-go approval before enabling public sales.
+
+## Release controls
+The stabilization branch may run nonpublishing regression jobs. Signed candidates require manual invocation and the protected production environment; no automatic release or updater promotion. No signing keys or private license material in the repository. Do not replace published Beta 9 assets or reuse the same version for materially different installers; approve a new candidate version before official distribution. If any commercial gate remains unresolved, keep sales disabled.

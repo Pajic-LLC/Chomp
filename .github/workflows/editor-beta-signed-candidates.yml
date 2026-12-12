@@ -8,14 +8,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/editor-beta-activation'
+    if: github.ref == 'refs/heads/release-readiness/3.0-public-beta'
     environment: chomp-beta-production
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-26-intel, macos-26]
+        os: [windows-2022, macos-26]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -123,7 +123,7 @@ jobs:
         run: |
           node --input-type=module -e '
             import fs from "node:fs";import assert from "node:assert/strict";
-            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.equal(p.version,"3.0.0-beta.2");
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.match(p.version,/^3\.0\.0-beta\.\d+$/);
             const suffixes=process.platform==="win32"?["-Setup.exe"]:[".dmg",".zip"],names=fs.readdirSync("release");
             for(const suffix of suffixes){const matches=names.filter(n=>n.includes(p.version)&&n.endsWith(suffix));assert.equal(matches.length,1);assert.ok(fs.statSync("release/"+matches[0]).size>1024*1024);}
           '
@@ -131,10 +131,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p beta-candidates
-          for file in release/*3.0.0-beta.2*.exe release/*3.0.0-beta.2*.dmg release/*3.0.0-beta.2*.zip; do
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          for file in release/*"$version"*.exe release/*"$version"*.dmg release/*"$version"*.zip; do
             if [[ -f "$file" ]]; then cp "$file" beta-candidates/; fi
           done
           tar -czf "beta-candidates/editor-licenses-$RUNNER_OS-$(node -p 'process.arch').tar.gz" LICENSE THIRD_PARTY_NOTICES.md licenses
+          node --input-type=module -e 'import fs from "node:fs";import crypto from "node:crypto";const names=fs.readdirSync("beta-candidates").sort();fs.writeFileSync("beta-candidates/SHA256SUMS-"+process.platform+"-"+process.arch+".txt",names.map(n=>crypto.createHash("sha256").update(fs.readFileSync("beta-candidates/"+n)).digest("hex")+"  "+n).join("\n")+"\n");'
       - uses: actions/upload-artifact@v4
         with:
           name: signed-beta-candidate-${{ matrix.os }}

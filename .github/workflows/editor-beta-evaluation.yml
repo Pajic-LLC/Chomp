@@ -1,12 +1,12 @@
 name: Chomp Beta 9 gated distribution candidates
 on:
   push:
-    branches: [beta-release/3.0.0-beta.9]
+    branches: [beta-release/3.0.0-beta.9, release-readiness/3.0-public-beta]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: beta-9-evaluation-candidates
+  group: beta-9-evaluation-candidates-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   regression:
