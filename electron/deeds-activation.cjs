@@ -252,7 +252,7 @@ function showActivationWindow({BrowserWindow,ipcMain,activation,updates,dialog})
     for(const [channel,method] of [['deeds-update-check','check'],['deeds-update-download','download'],['deeds-update-install','install']])
       ipcMain.handle(channel,event=>{if(!trusted(event))throw Error('Unauthorized.');return updates[method]();});
     win.on('closed',()=>cleanup(false));
-    win.once('ready-to-show',()=>win.show());
+    win.once('ready-to-show',()=>{win.show();require('./update-health.cjs').acknowledgeUpdateHealth().catch(()=>{});});
     win.loadFile(file).catch(()=>{cleanup(false);win.destroy();});
   });
 }

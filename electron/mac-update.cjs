@@ -46,7 +46,7 @@ async function plist(appBundle, key) {
   return command('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', path.join(appBundle, 'Contents', 'Info.plist')]);
 }
 
-async function verifyMacBundle(appBundle, version, arch) {
+async function verifyMacBundle(appBundle, version, arch, teamId) {
   const stat = await fsp.lstat(appBundle);
   if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Invalid macOS application bundle.');
   const entries = await Promise.all([plist(appBundle, 'CFBundleIdentifier'), plist(appBundle, 'CFBundleShortVersionString')]);
@@ -55,6 +55,7 @@ async function verifyMacBundle(appBundle, version, arch) {
   const arches = (await command('/usr/bin/lipo', ['-archs', binary])).split(/\s+/);
   if (!arches.includes(arch === 'arm64' ? 'arm64' : 'x86_64')) throw new Error('The update has the wrong CPU architecture.');
   await command('/usr/bin/codesign', ['--verify', '--deep', '--strict', appBundle], 150000);
+  if(teamId){if(!/^[A-Z0-9]{10}$/.test(teamId))throw Error('Invalid publisher pin.');await command('/usr/bin/codesign',['--verify','--strict','-R=anchor apple generic and certificate leaf[subject.OU] = '+teamId,appBundle],150000);}
 }
 
 async function openVerifiedUrl(url, redirects = 0) {
@@ -120,10 +121,10 @@ async function stageMacUpdate(info, onProgress) {
     if (extractedEntries.some(entry => entry !== 'Chomp.app' && entry !== '__MACOSX') ||
         !extractedEntries.includes('Chomp.app')) throw new Error('Unexpected files in the Mac update.');
     const newBundle = path.join(extracted, 'Chomp.app');
-    await verifyMacBundle(newBundle, info.version, info.arch);
+    await verifyMacBundle(newBundle, info.version, info.arch,info.trust?.macTeamId);
     const oldId = await plist(current, 'CFBundleIdentifier');
     if (oldId !== BUNDLE_ID) throw new Error('The running app has a different bundle identifier.');
-    return { root, newBundle, archive, sha256: info.sha256, version: info.version, arch: info.arch, target: current };
+    return { root, newBundle, archive, sha256: info.sha256, version: info.version, arch: info.arch, target: current,teamId:info.trust?.macTeamId||'',healthProtocol:info.trust?.healthProtocol||0 };
   } catch (error) {
     await fsp.rm(root, { recursive: true, force: true }).catch(() => {});
     throw error;
@@ -157,14 +158,14 @@ function waitForReady(child, file, timeoutMs = 90000) {
 
 async function installMacUpdate(stage) {
   if (!stage || process.platform !== 'darwin') throw new Error('No Mac update is ready.');
-  await verifyMacBundle(stage.newBundle, stage.version, stage.arch);
+  await verifyMacBundle(stage.newBundle, stage.version, stage.arch,stage.teamId);
   const resourcesHelper = path.join(process.resourcesPath, 'mac-replace.sh');
   await fsp.access(resourcesHelper);
   const ready = path.join(stage.root, 'prepared');
   const userId = process.getuid();
   const args = [
     stage.target, stage.archive, stage.sha256, String(process.pid), ready,
-    stage.version, stage.arch, String(userId)
+    stage.version, stage.arch, String(userId),stage.teamId||'',String(stage.healthProtocol||0)
   ];
   const parent = path.dirname(stage.target);
   const needsAdmin = !fs.existsSync(parent) || (() => {

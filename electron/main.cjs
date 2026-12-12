@@ -5,6 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {createEditorUpdater:createUpdateService}=require('./editor-updater.cjs');
 const {createDeedsActivation,showActivationWindow}=require('./deeds-activation.cjs');
+const {acknowledgeUpdateHealth}=require('./update-health.cjs');
 let deedsActivation=null,activationWindowTransition=false;
 const {resolveChannel,defaultChannel}=require('./editor-releases.cjs');
 app.setName('Chomp');
@@ -131,7 +132,7 @@ app.whenReady().then(async () => {
     win.on('close', event => { if (operations.writes || updates?.getState().status==='installing'){event.preventDefault();return;} if(!confirmEditorQuit())event.preventDefault();else studioDirty=false; });
     win.webContents.on('did-fail-load',(_event,code,description,url,main)=>{if(main)console.error('Editor renderer load failed:',code,description,url);});
     win.loadURL('chomp://app/index.html').catch(error=>console.error('Editor renderer navigation:',error.message));
-    win.webContents.once('did-finish-load', () => {if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
+    win.webContents.once('did-finish-load', () => {acknowledgeUpdateHealth().catch(()=>{});if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
     win.on('focus',()=>{if(macGlass.supported)updateTheme();});win.on('blur',()=>{macGlass?.setLoupe(win,null);macGlass?.setSliders(win,null);win.webContents.send('native-sliders-reset');});win.on('resize',()=>macGlass?.setLoupe(win,null));
   }
   if(process.platform==='darwin'){
@@ -167,7 +168,7 @@ app.whenReady().then(async () => {
     if(!win||win.isDestroyed())return;
     if(!await deedsActivation.refreshIfDue()&&!deedsActivation.authorized()&&!deedsActivation.warned){
       deedsActivation.warned=true;
-      dialog.showMessageBox(win,{type:'warning',message:'Your Chomp beta access has expired.',detail:'Save your work and restart Chomp to renew access. Existing documents are not deleted.'});
+      dialog.showMessageBox(win,{type:'warning',message:'Your Chomp access has expired.',detail:'Save your work and restart Chomp to renew access. Existing documents are not deleted.'});
     }
   },60_000);licenseTimer.unref();
   app.once('before-quit',()=>clearInterval(licenseTimer));

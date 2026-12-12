@@ -46,7 +46,13 @@ function selectRelease(releases,{current,channel,platform,arch,mode}){
  for(const r of releases){
   const v=versionParts(r?.tag_name);if(!v||r.tag_name!=='v'+v.version||r.draft!==false||r.prerelease!==(v.stage!=='stable')||compare(v,local)<=0||!channelAllows(channel,v.stage))continue;
   const filename=assetName(v.version,{platform,arch,mode});if(!filename)continue;
-  const asset=verifiedAsset(r,filename);if(asset)candidates.push({version:v.version,stage:v.stage,...asset,arch,parts:v});
+  const asset=verifiedAsset(r,filename);if(asset){
+   const name=filename+'.manifest.json',matches=r.assets.filter(x=>x?.name===name);
+   const expected='https://github.com/'+REPO+'/releases/download/'+r.tag_name+'/'+name;
+   const encoded='https://github.com/'+REPO+'/releases/download/'+encodeURIComponent(r.tag_name)+'/'+encodeURIComponent(name);
+   const manifest=matches.length===1&&matches[0].state==='uploaded'&&Number.isSafeInteger(matches[0].size)&&matches[0].size>0&&matches[0].size<=8192&&[expected,encoded].includes(matches[0].browser_download_url)?matches[0].browser_download_url:null;
+   candidates.push({version:v.version,stage:v.stage,...asset,arch,parts:v,...(manifest?{manifestUrl:manifest}:{})});
+  }
  }
  candidates.sort((a,b)=>compare(b.parts,a.parts)||a.version.localeCompare(b.version));
  const best=candidates[0];if(!best)return null;

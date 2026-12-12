@@ -36,6 +36,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Verify commercial trust configuration
+        shell: bash
+        run: |
+          node -e 'const p=require("./package.json");const u=require("./electron/editor-update-signature.cjs");if(u.commercial(p.version)){u.validateTrust();if(!require("./config/deeds-production.json").retail_endpoint)throw Error("Retail issuer not pinned");}'
       - name: Verify source
         run: pnpm install --frozen-lockfile && pnpm test
       - run: cargo build --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml
@@ -125,7 +129,7 @@ jobs:
         run: |
           node --input-type=module -e '
             import fs from "node:fs";import assert from "node:assert/strict";
-            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.match(p.version,/^3\.0\.0-beta\.\d+$/);
+            const p=JSON.parse(fs.readFileSync("package.json","utf8"));assert.match(p.version,/^3\.0\.0-(?:beta|public-beta|rc)\.\d+$/);
             const suffixes=process.platform==="win32"?["-Setup.exe"]:[".dmg",".zip"],names=fs.readdirSync("release");
             for(const suffix of suffixes){const matches=names.filter(n=>n.includes(p.version)&&n.endsWith(suffix));assert.equal(matches.length,1);assert.ok(fs.statSync("release/"+matches[0]).size>1024*1024);}
           '
