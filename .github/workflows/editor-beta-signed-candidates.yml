@@ -1,6 +1,8 @@
 name: Chomp beta signed installer candidates
 on:
   workflow_dispatch:
+  push:
+    branches: [release-signing/3.0-public-beta]
 permissions:
   contents: read
 concurrency:
@@ -8,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/release-readiness/3.0-public-beta'
+    if: github.ref == 'refs/heads/release-signing/3.0-public-beta' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release-readiness/3.0-public-beta')
     environment: chomp-beta-production
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
