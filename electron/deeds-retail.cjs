@@ -1,6 +1,5 @@
 'use strict';
 const path=require('node:path');
-const PIN='659ce993679e40805862d60d961f6ed8';
 const HEX=/^[0-9a-f]+$/;
 function validateRetailEndpoint(value,betaEndpoint){
  const u=new URL(value);

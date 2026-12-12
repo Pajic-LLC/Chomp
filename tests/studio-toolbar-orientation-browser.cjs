@@ -6,6 +6,11 @@ const ruler=page.locator('.studio-ruler-top'),rail=workspace.locator('.studio-to
 if(!await ruler.isVisible()){await workspace.focus();await page.keyboard.press('Control+r');await expect(ruler).toBeVisible();}
 for(const labels of [false,true])for(const width of [1440,980]){
  await page.setViewportSize({width,height:800});
+ // The macOS cascade hides the single-document dock; wait for the ruler's
+ // asynchronous ResizeObserver/RAF layout to match the actual board, rather
+ // than taking a stale Windows baseline after changing platform/viewport.
+ const board=workspace.locator('.studio-board');
+ await expect.poll(async()=>Math.abs((await ruler.boundingBox()).y-(await board.boundingBox()).y)).toBeLessThanOrEqual(1);
  const start=await ruler.boundingBox();
  for(const orientation of ['horizontal','vertical','horizontal','vertical']){
   await workspace.focus();await page.keyboard.press('Control+,');await page.locator('[data-settings-section=toolbar]').click();
@@ -14,6 +19,7 @@ for(const labels of [false,true])for(const width of [1440,980]){
   await field.selectOption(orientation);await expect(workspace).toHaveAttribute('data-toolbar-orientation',orientation);
   await page.locator('#settings-back').click();
   await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).flexDirection)).toBe(orientation==='horizontal'?'row':'column');
+  await expect.poll(async()=>Math.abs((await ruler.boundingBox()).y-(await board.boundingBox()).y)).toBeLessThanOrEqual(1);
   await expect.poll(async()=>Math.abs((await ruler.boundingBox()).y-start.y)).toBeLessThanOrEqual(2);
   const g=await grid.evaluate((el,o)=>{const r=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('button[data-tool]:not([hidden]),button[data-toolbar-command]:not([hidden])')];return {width:r.width,height:r.height,scroll: o==='horizontal'?el.scrollWidth:el.scrollHeight,client:o==='horizontal'?el.clientWidth:el.clientHeight,buttons:buttons.map(b=>{const x=b.getBoundingClientRect();return {w:x.width,h:x.height};})};},orientation);
   assert.ok(g.width>=34&&g.height>=34&&g.buttons.every(b=>b.w>=30&&b.h>=30),'Tool viewport and button geometry '+JSON.stringify(g));
