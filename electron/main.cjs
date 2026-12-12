@@ -101,7 +101,7 @@ app.whenReady().then(async () => {
   handle('studio-menu-state',value=>{studioMenuState=Object.fromEntries(['active','layer','unlocked','photo','vector','text','path','shape','group','range','clip','raster','selection','artwork','undo','redo','paste',...studioLayoutCommands.map(id=>'checked-'+id)].map(key=>[key,value?.[key]===true]));refreshStudioMenu();});
   handle('studio-glass-panels',payload=>{if(!glassActive||!payload){macGlass?.setPanels(win,null);return false;}return macGlass?.setPanels(win,payload)===true;});
   handle('studio-color-loupe',payload=>{if(!glassActive||!win?.isFocused()){macGlass?.setLoupe(win,null);return false;}return macGlass?.setLoupe(win,payload)===true;});
-  registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
+  const editorRecovery=registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
   registerEditorMetadata(handle,{dialog,getWindow:()=>win,operations,isBusy:()=>false});
   function createWindow() {
     const dark = nativeTheme.shouldUseDarkColors;
@@ -110,7 +110,8 @@ app.whenReady().then(async () => {
     // Let macOS use the native Icon Composer asset in the packaged app.
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', event => event.preventDefault());
-    win.on('close', event => { if (operations.writes || false){event.preventDefault();return;} if(studioDirty&&dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard and quit'],defaultId:0,cancelId:0,message:'Your Studio project has unsaved editable changes.'})!==1)event.preventDefault();else studioDirty=false; });
+    let closing=false,closeApproved=false;
+    win.on('close',event=>{if(closeApproved)return;event.preventDefault();if(closing||operations.writes)return;if(studioDirty&&dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard and quit'],defaultId:0,cancelId:0,message:'Your Chomp projects have unsaved changes.'})!==1)return;closing=true;const current=win;editorRecovery.clearSessionRecovery().then(()=>{studioDirty=false;closeApproved=true;if(!current.isDestroyed())current.close();}).catch(error=>{closing=false;if(!current.isDestroyed())dialog.showErrorBox('Could not clear recovery data',error.message);});});
     win.webContents.on('did-fail-load',(_event,code,description,url,main)=>{if(main)console.error('Editor renderer load failed:',code,description,url);});
     win.loadURL('chomp://app/index.html').catch(error=>console.error('Editor renderer navigation:',error.message));
     win.webContents.once('did-finish-load', () => {if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
