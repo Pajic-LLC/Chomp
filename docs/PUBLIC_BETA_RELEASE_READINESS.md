@@ -30,3 +30,7 @@ DADE shipping provider backport 01e129f54f560093bb505c84dcddfafeb796d74c passed 
 
 ## Staggered distribution decision — December 12
 Direct macOS first after Apple approval; Windows Store MSIX first, separate workstream, no signing subscription. Direct Windows certificate deferred. Signed direct candidate workflow now defaults to macOS only, with explicit Windows/both choices for later direct distribution. Commercial manifest validation requires independent Ed25519 trust and the target platform's actual publisher pin, not unrelated platform credentials. Missing/invalid target trust still fails closed. Existing public sales and physical QA gates remain; no unsigned commercial release. Store adaptation and platform-specific public availability must be validated before any sales activation.
+
+## Consolidated Beta 11 candidate — December 13
+
+Combines the commercial readiness branch with Beta 10 editor fixes (tracing, vector display, recovery and updater status layout). Version 3.0.0-beta.11 is a nonpublishing candidate, not a released installer. Evaluation workflow builds and exercises the integrated tree without a draft or release publication job. Signing, notarization, trust pins, physical activation/update QA, authorized real payment/refund and terms approval remain required. Mac direct distribution is first; Windows Store remains a separate workstream.

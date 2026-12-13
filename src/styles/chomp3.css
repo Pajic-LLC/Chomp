@@ -660,3 +660,24 @@
   :root[data-product=editor] .studio-workspace .studio-inspector .studio-selective-bands{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 :root[data-product=editor] .studio-workspace .studio-inspector [hidden]{display:none!important}
+
+/* Beta 10: vector geometry stays independent of the document pixel buffer. */
+.studio-vector-display{position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;z-index:1}
+.studio-vector-display[hidden]{display:none!important}
+.studio-vector-display>svg{display:block;width:100%;height:100%;overflow:hidden}
+.studio-canvas-wrap:has(>.studio-vector-display:not([hidden]))>canvas[aria-label="Artwork canvas"],.studio-canvas-wrap:has(>.studio-vector-display:not([hidden]))>.studio-document-tiles{opacity:0!important}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header{grid-template-columns:max-content minmax(0,1fr) minmax(0,max-content);grid-template-rows:minmax(44px,auto);overflow:visible;box-sizing:border-box;max-width:100%}
+:root[data-product=editor][data-platform=darwin] .studio-workspace.studio-mac-layout .studio-header>.studio-header-actions{max-width:100%;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+:root[data-product=editor] .editor-update-indicator{flex:0 0 auto;max-width:115px;overflow:hidden;text-overflow:ellipsis}
+:root[data-product=editor] .studio-inspector .studio-trace-panel[open]{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden}
+:root[data-product=editor] .studio-trace-panel .extras-body{display:flex;flex-direction:column;gap:11px;padding:10px 12px;min-width:0;overflow:auto;overscroll-behavior:contain}
+:root[data-product=editor] .studio-trace-panel .extras-body label{display:grid;gap:5px;min-width:0;white-space:normal}
+:root[data-product=editor] .studio-trace-panel .extras-body label:has(input[type=checkbox]):not(:has(input[type=range])){display:flex;align-items:flex-start;gap:7px;line-height:1.4}
+:root[data-product=editor] .studio-trace-panel select{box-sizing:border-box;width:100%;min-width:0}
+.studio-trace-advanced{border-block:1px solid var(--line);padding:9px 0}.studio-trace-advanced summary{cursor:pointer;font-weight:600}.studio-trace-advanced label{margin-top:10px}
+.studio-trace-panel #s-trace-status{min-height:1.5em;overflow-wrap:anywhere;line-height:1.4;margin:0;font-size:11px;color:var(--muted)}
+.studio-trace-panel .studio-adjust-bar{position:sticky;bottom:0;display:flex;gap:6px;background:var(--surface);padding-top:6px}.studio-trace-panel .studio-adjust-bar .primary{flex:1;min-width:0}
+
+/* Keep the actual interaction overlays above vector artwork. */
+.studio-canvas-wrap>.studio-vector-display{z-index:0}
+.studio-canvas-wrap>:is(#s-handles,#s-selection,#s-crop-box,#s-pixel-overlay,.studio-reference-guides,.studio-pixel-grid){z-index:2}
