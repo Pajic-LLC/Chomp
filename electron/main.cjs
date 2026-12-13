@@ -118,7 +118,7 @@ app.whenReady().then(async () => {
   handle('studio-native-sliders',payload=>{if(!glassActive||!payload||!win?.isFocused()){macGlass?.setSliders(win,null);return false;}return macGlass?.setSliders(win,payload,nativeSliderAction)===true;});
   handle('studio-glass-panels',payload=>{if(!glassActive||!payload){macGlass?.setPanels(win,null);return false;}return macGlass?.setPanels(win,payload)===true;});
   handle('studio-color-loupe',payload=>{if(!glassActive||!win?.isFocused()){macGlass?.setLoupe(win,null);return false;}return macGlass?.setLoupe(win,payload)===true;});
-  registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
+  const editorRecovery=registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
   registerEditorMetadata(handle,{dialog,getWindow:()=>win,operations,isBusy:()=>false});
   function createWindow() {
     if (!deedsActivation?.authorized()) throw new Error('Activation required.');
@@ -128,7 +128,7 @@ app.whenReady().then(async () => {
     // Let macOS use the native Icon Composer asset in the packaged app.
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', event => event.preventDefault());
-    win.on('close', event => { if (operations.writes || updates?.getState().status==='installing'){event.preventDefault();return;} if(!confirmEditorQuit())event.preventDefault();else studioDirty=false; });
+    let closing=false,closeApproved=false;win.on('close',event=>{if(closeApproved)return;if(operations.writes||updates?.getState().status==='installing'||closing){event.preventDefault();return;}if(!studioDirty)return;const choice=dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard and quit','Quit and keep recovery'],defaultId:0,cancelId:0,message:'You have unsaved changes.',detail:'Discard removes recovery checkpoints for the open projects. Keep recovery retains the most recent completed autosave.'});if(choice===0){event.preventDefault();return;}if(choice===2){studioDirty=false;return;}event.preventDefault();closing=true;const current=win;editorRecovery.discardSessionRecovery().then(()=>{studioDirty=false;closeApproved=true;if(!current.isDestroyed())current.close();editorRecovery.resetSession();}).catch(e=>{closing=false;dialog.showErrorBox('Could not discard recovery data',e.message);});});
     win.webContents.on('did-fail-load',(_event,code,description,url,main)=>{if(main)console.error('Editor renderer load failed:',code,description,url);});
     win.loadURL('chomp://app/index.html').catch(error=>console.error('Editor renderer navigation:',error.message));
     win.webContents.once('did-finish-load', () => {if(macGlass.supported){win.setWindowButtonVisibility(true);updateTheme();}win.webContents.send('update-status', updates.getState());});
