@@ -23,9 +23,9 @@ export function traceGradientArtwork(image,{outputWidth,outputHeight,detail,opts
  const {width:w,height:h,data}=image,n=w*h;if(n>2_400_000||n<16)return null;
  let transparent=0;for(let i=0;i<n;i++)if(data[i*4+3]<16)transparent++;if(transparent/n<.04)return null;
  const visited=new Uint8Array(n),queue=new Int32Array(n),regions=[];const settings=contourSettings(detail,opts);
- for(let seed=0;seed<n;seed++){if(visited[seed]||data[seed*4+3]<8)continue;let head=0,tail=1;queue[0]=seed;visited[seed]=1;const samples=[];while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;if(data[i*4+3]>=245&&(head%3===0))samples.push([x+.5,y+.5,data[i*4],data[i*4+1],data[i*4+2]]);for(const j of [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!visited[j]&&data[j*4+3]>=8){visited[j]=1;queue[tail++]=j;}}
+ for(let seed=0;seed<n;seed++){if(visited[seed]||data[seed*4+3]<8)continue;let head=0,tail=1;queue[0]=seed;visited[seed]=1;const samples=[];while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;if(data[i*4+3]>=245&&(head%Math.max(3,Math.ceil(n/50000))===0))samples.push([x+.5,y+.5,data[i*4],data[i*4+1],data[i*4+2]]);for(const j of [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!visited[j]&&data[j*4+3]>=8){visited[j]=1;queue[tail++]=j;}}
  if(tail<4)continue;if(regions.length>=32||samples.length<12)return null;
- const coverage=new Float32Array(n);for(let k=0;k<tail;k++){const i=queue[k];coverage[i]=data[i*4+3]/255;}
+ const coverage=new Uint8Array(n);for(let k=0;k<tail;k++){const i=queue[k];coverage[i]=data[i*4+3];}
  const d=smoothCoverageContours(coverage,w,h,Math.min(.55,settings.coverageTolerance),settings.coverageMinArea,Infinity,settings.corners,false);if(!d)continue;const b=vectorPathBounds(d),fit=fitLinearColor(samples,b);if(!fit)return null;regions.push({d,...fit});}
  if(!regions.length||!regions.some(r=>r.gradient))return null;
  const gradients={},body=regions.map((r,i)=>{const id='trace-gradient-'+i;if(r.gradient)gradients[id]=r.gradient;return '<path id="'+id+'" fill="'+r.color+'" fill-rule="evenodd" d="'+r.d+'"/>';}).join('');

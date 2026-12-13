@@ -677,3 +677,7 @@
 .studio-trace-advanced{border-block:1px solid var(--line);padding:9px 0}.studio-trace-advanced summary{cursor:pointer;font-weight:600}.studio-trace-advanced label{margin-top:10px}
 .studio-trace-panel #s-trace-status{min-height:1.5em;overflow-wrap:anywhere;line-height:1.4;margin:0;font-size:11px;color:var(--muted)}
 .studio-trace-panel .studio-adjust-bar{position:sticky;bottom:0;display:flex;gap:6px;background:var(--surface);padding-top:6px}.studio-trace-panel .studio-adjust-bar .primary{flex:1;min-width:0}
+
+/* Keep the actual interaction overlays above vector artwork. */
+.studio-canvas-wrap>.studio-vector-display{z-index:0}
+.studio-canvas-wrap>:is(#s-handles,#s-selection,#s-crop-box,#s-pixel-overlay,.studio-reference-guides,.studio-pixel-grid){z-index:2}
