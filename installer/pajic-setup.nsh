@@ -8,7 +8,7 @@
 !endif
 !macro customWelcomePage
   !define MUI_WELCOMEPAGE_TITLE "${PAJIC_SETUP_PRODUCT}"
-  !define MUI_WELCOMEPAGE_TEXT "${PAJIC_SETUP_TAGLINE}$\r$\n$\r$\nInstall ${PAJIC_SETUP_PRODUCT} on this PC. Choose where the application lives, then you're ready to create.$\r$\n$\r$\nA product by Pajic LLC."
+  !define MUI_WELCOMEPAGE_TEXT "${PAJIC_SETUP_TAGLINE}$\r$\n$\r$\nInstall ${PAJIC_SETUP_PRODUCT} on this PC. Choose where the application lives, then you're ready to create."
   !define MUI_PAGE_CUSTOMFUNCTION_PRE PajicSetupWelcomePre
   !insertmacro MUI_PAGE_WELCOME
   Function PajicSetupWelcomePre
@@ -24,6 +24,6 @@
 !macroend
 !macro customUnWelcomePage
   !define MUI_WELCOMEPAGE_TITLE "Remove ${PAJIC_SETUP_PRODUCT}"
-  !define MUI_WELCOMEPAGE_TEXT "Remove the application from this PC.$\r$\n$\r$\nYour saved creative documents are not part of the application installation.$\r$\n$\r$\nPajic LLC"
+  !define MUI_WELCOMEPAGE_TEXT "Remove the application from this PC.$\r$\n$\r$\nYour saved creative documents are not part of the application installation."
   !insertmacro MUI_UNPAGE_WELCOME
 !macroend

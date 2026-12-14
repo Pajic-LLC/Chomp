@@ -12,3 +12,6 @@ export function mouseReturnsCanvasFocus(el){return !!el?.matches?.('button:not([
 // Recognize the shifted key values and physical US/numpad equivalents.
 export function layerAppearanceShortcut(e){if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return null;const key=String(e.key),code=e.code;if(!e.shiftKey&&/^[0-9]$/.test(key))return {kind:'opacity',value:key==='0'?1:Number(key)/10};if(e.shiftKey){if(key==='+'||key==='='||code==='Equal'||code==='NumpadAdd')return {kind:'blend',step:1};if(key==='-'||key==='_'||code==='Minus'||code==='NumpadSubtract')return {kind:'blend',step:-1};}return null;}
 export function cycleLayerBlend(current,modes,step){if(!modes.length)return current;const i=modes.indexOf(current||'source-over'),start=i<0?0:i;return modes[(start+step+modes.length)%modes.length];}
+
+// A tool inspector exists only when the tool has controls in the current state.
+export function toolHasProperties(tool,{pathEditable=false}={}){if(tool==='nodes')return pathEditable;return !['hand','eyedropper','crop'].includes(tool);}

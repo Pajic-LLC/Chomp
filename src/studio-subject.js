@@ -33,20 +33,24 @@ export function proposeSubject(rgba,w,h){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<3||h<3||w*h>512*512||rgba.length!==w*h*4)throw Error('Invalid foreground analysis image.');
  const n=w*h;let transparent=0,visible=0;for(let i=0;i<n;i++)if(rgba[i*4+3]<16)transparent++;else visible++;
  if(!visible)throw Error('No visible foreground subject detected.');
- if(transparent>n*.025&&visible<n*.975)return Uint8Array.from({length:n},(_,i)=>rgba[i*4+3]>0?255:0);
+ if(transparent>n*.025&&visible<n*.975)return Uint8Array.from({length:n},(_,i)=>rgba[i*4+3]);
  const c=colors(rgba,w,h),border=[],central=[],hard=new Uint8Array(n),unary=new Float32Array(n),bgDistance=new Float32Array(n);
  const strip=Math.max(1,Math.round(Math.min(w,h)*.035));
  // Learn peripheral appearance from corners and outer side strips. The
  // center of top/bottom is not a mandatory background seed (cropped portraits).
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,u=(x+.5)/w,v=(y+.5)/h;if(rgba[i*4+3]<16){hard[i]=2;continue;}if((x<strip||x>=w-strip)&&(v<.18||v>.82)|| (y<strip||y>=h-strip)&&(u<.09||u>.91)||((x===0||x===w-1)&&v>.18&&v<.82))border.push(i);if(u>.16&&u<.84&&v>.1&&v<.94)central.push(i);}
- const bg=palette(c,border,10);if(!bg.length)throw Error('Foreground is ambiguous.');
- const noise=border.map(i=>nearest(c,i,bg)).sort((a,b)=>a-b),threshold=clamp(noise[Math.floor(noise.length*.85)]+15,19,52);
+ const bg=palette(c,border,16);if(!bg.length)throw Error('Foreground is ambiguous.');
+ const noise=border.map(i=>nearest(c,i,bg)).sort((a,b)=>a-b),threshold=clamp(noise[Math.floor(noise.length*.85)]+7,8,48);
  for(let i=0;i<n;i++)bgDistance[i]=nearest(c,i,bg);
- const fgSeeds=central.filter(i=>bgDistance[i]>threshold*1.15);if(fgSeeds.length<Math.max(4,n*.002))throw Error('Foreground is ambiguous; use Quick Selection or Select and Mask.');
+ let fgSeeds=central.filter(i=>bgDistance[i]>threshold*1.15);
+ // Recover peripheral and low-contrast subjects instead of making a central crop mandatory.
+ const minSeeds=Math.max(4,n*.002);
+ if(fgSeeds.length<minSeeds){const interior=[];for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!hard[i]&&bgDistance[i]>Math.max(5,threshold*.75))interior.push(i);}fgSeeds=interior;}
+ if(fgSeeds.length<minSeeds)throw Error('Foreground is ambiguous; use Quick Selection or Select and Mask.');
  const fg=palette(c,fgSeeds,14);
  for(let i=0;i<n;i++){const x=i%w,y=(i/w)|0,u=(x+.5)/w,v=(y+.5)/h,d=bgDistance[i],f=nearest(c,i,fg),prior=1-Math.min(1,Math.hypot((u-.5)*2,(v-.53)*1.45));
-  unary[i]=clamp((d-threshold)/Math.max(12,threshold*.65),-3,4)+clamp((d-f)/35,-1.7,1.7)+prior*.7-.35;
-  if(d>threshold*1.9&&prior>.15)hard[i]=1;
+  unary[i]=clamp((d-threshold)/Math.max(5,threshold*.65),-3,4)+clamp((d-f)/35,-1.7,1.7)+prior*.7-.35;
+  if(d>threshold*1.65&&prior>.08)hard[i]=1;
   else if((u<.09||u>.91)&&(v<.09||v>.91)&&d<threshold*.7)hard[i]=2;
  }
  let mask=cut(w,h,c,unary,hard);

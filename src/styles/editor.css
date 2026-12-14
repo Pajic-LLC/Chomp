@@ -431,3 +431,6 @@ body>.studio-color-loupe[hidden]{display:none!important}
 body>.studio-color-loupe canvas{display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none}
 .studio-workspace button.studio-field-eyedropper:not([hidden]){display:inline-grid;place-items:center;flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px;padding:3px;border-radius:50%;border:0;background:transparent;box-shadow:none;color:var(--ink)}
 .studio-workspace button.studio-field-eyedropper:hover,.studio-workspace button.studio-field-eyedropper[aria-pressed=true]{background:var(--studio-control-hover,var(--soft));color:var(--accent-ink)}
+
+/* The painted loupe crosshair is the only pointer in sampling mode. */
+.studio-workspace canvas[data-quick-pick=true]{cursor:none!important}.studio-options[hidden],.studio-inspector[hidden]{display:none!important}

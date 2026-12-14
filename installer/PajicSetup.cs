@@ -19,7 +19,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("Chomp Setup")]
 [assembly: AssemblyCompany("Pajic LLC")]
 [assembly: AssemblyProduct("Chomp")]
-[assembly: AssemblyDescription("Pajic LLC software installer")]
+[assembly: AssemblyDescription("Chomp Setup")]
 
 internal static class Program {
     [STAThread]
@@ -47,7 +47,7 @@ internal static class Program {
 #if SETUP_PREVIEW
             if (preview) { Console.Error.WriteLine(ex); return 1; }
 #endif
-            if (!silent) MessageBox.Show(ex.Message, "Chomp Setup — Pajic LLC", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (!silent) MessageBox.Show(ex.Message, "Chomp Setup", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
     }
@@ -252,7 +252,7 @@ internal sealed class SetupWindow : Window {
         BuildPage(content);
         var footer=new Grid{Margin=new Thickness(0,16,0,0)};
         footer.ColumnDefinitions.Add(new ColumnDefinition());footer.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-        var maker=Text("Pajic LLC",12,colors.Ink,true);Place(footer,maker);
+        var about=Pill("About",false,true);about.HorizontalAlignment=HorizontalAlignment.Left;about.FontSize=11;about.Padding=new Thickness(4,2,4,2);about.Click+=(s,e)=>MessageBox.Show(this,"Chomp\n"+VersionLabel()+"\n\nPajic LLC","About Chomp",MessageBoxButton.OK,MessageBoxImage.Information);Place(footer,about);
         var florida=Text("Made in Florida",11,colors.Muted);florida.VerticalAlignment=VerticalAlignment.Center;Place(footer,florida,0,1);Place(layout,footer,2);
         if(animate&&SystemParameters.ClientAreaAnimation&&!highContrast){content.Opacity=0;content.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(140)));}
     }

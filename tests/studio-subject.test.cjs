@@ -8,3 +8,6 @@ test('model-free graph cut retains two foreground subjects touching the lower fr
  const mask=proposeSubject(rgba,w,h);let tp=0,fp=0,fn=0;for(let i=0;i<truth.length;i++){if(mask[i]&&truth[i])tp++;else if(mask[i])fp++;else if(truth[i])fn++;}
  assert.ok(tp/(tp+fp+fn)>.88,'cropped two-person silhouette IoU '+tp/(tp+fp+fn));assert.equal(mask[(h-1)*w+32],255);assert.equal(mask[(h-1)*w+65],255);assert.equal(mask[10*w+3],0);
 });
+
+test('low-contrast foreground is retained without selecting a flat backdrop',async()=>{const {proposeSubject}=await import('../src/studio-subject.js');const w=48,h=48,rgba=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=x>=12&&x<36&&y>=10&&y<38?118:100;rgba.set([v,v,v,255],(y*w+x)*4);}const mask=proposeSubject(rgba,w,h);assert.equal(mask[24*w+24],255);assert.equal(mask[0],0);assert.ok(mask.reduce((s,v)=>s+Number(v>0),0)>=600);});
+test('transparent foreground preserves partial coverage',async()=>{const {proposeSubject}=await import('../src/studio-subject.js');const rgba=new Uint8ClampedArray(8*8*4);rgba.set([120,80,60,128],4*20);rgba.set([120,80,60,255],4*21);const mask=proposeSubject(rgba,8,8);assert.equal(mask[20],128);assert.equal(mask[21],255);assert.equal(mask[0],0);});
