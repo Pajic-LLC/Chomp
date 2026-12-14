@@ -1,8 +1,11 @@
-# Chomp 3.0 Beta 12 — development candidate
+# Chomp 3.0 Beta 12
 
-- Windows Setup About is now a discreet accessible text hyperlink.
-- macOS Select Subject independently recognizes people and foreground objects, preserving both masks and protecting semantic confidence during local edge refinement.
-- Chomp semantic model input preserves source aspect ratio and uses approved local model assets only.
-- Own model training and photographic validation infrastructure added; no trained checkpoint or claimed benchmark result yet.
+Licensed testing prerelease on the existing Beta channel. Chomp Convert is unchanged.
 
-Nonpublishing candidate; Beta 11 remains available through the updater.
+- Windows Setup: About is a discreet, accessible text link.
+- macOS Select Subject: separate on-device people and general foreground recognition, fused with confidence-preserving edge refinement.
+- Improved semantic mask cleanup removes low-confidence disconnected background haze and retains connected soft edges.
+- Proprietary Chomp Subject v3 training, soft-alpha and individual-person benchmarking infrastructure is in development; no untrained proprietary weights are bundled. Windows continues to use the classical fallback unless an approved model is installed.
+- Hardened DADE and existing native license enforcement retained.
+
+Not the paid Public Beta or a commercial release. Apple Silicon macOS packages are ad hoc signed and not notarized; Windows x64 setup is not Authenticode signed. Physical platform and activation migration QA remain outstanding. Back up important documents before updating.
