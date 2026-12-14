@@ -1,0 +1,3 @@
+// Display shortcuts only; do not change keyboard event handling.
+export function isMacPlatform(platform=globalThis.document?.documentElement?.dataset?.platform,navigatorPlatform=globalThis.navigator?.platform){return platform==='darwin'||((!platform||platform==='browser')&&/Mac/i.test(navigatorPlatform||''));}
+export function shortcutLabels(mac=isMacPlatform()){return {primary:mac?'⌘':'Ctrl',alternate:mac?'Option':'Alt',undo:mac?'⌘Z':'Ctrl+Z',redo:mac?'⇧⌘Z':'Ctrl+Y',finishText:mac?'⌘Enter':'Ctrl+Enter',rulers:mac?'⌘R':'Ctrl+R',sample:mac?'Option-click':'Alt-click',zoom:mac?'Option + scroll':'Alt + scroll',toolSize:mac?'⌘ + scroll':'Ctrl + scroll'};}
