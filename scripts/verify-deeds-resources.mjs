@@ -1,3 +1,4 @@
+import {verifyDadeEvidence} from './dade-build-evidence.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createRequire} from 'node:module';
@@ -14,4 +15,5 @@ const info=await fs.stat(filename);
 if(!info.isFile()||info.size<4096)throw Error('Native Deeds beta helper is missing.');
 if(process.platform==='darwin'){const info=await fs.stat(path.join(root,'dade-mac-enclave'));if(!info.isFile()||info.size<4096)throw Error('Native CryptoKit bridge is missing.');}
 await fs.access(path.resolve('electron/chomp-activation-icon.png'));
+await verifyDadeEvidence(root);
 console.log('Deeds resources present. Production trust and code signing are separate release gates.');

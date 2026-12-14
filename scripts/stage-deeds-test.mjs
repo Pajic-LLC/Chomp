@@ -1,3 +1,4 @@
+import {writeDadeEvidence} from './dade-build-evidence.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {generateKeyPairSync} from 'node:crypto';
@@ -21,3 +22,5 @@ if(process.platform==='darwin'){
   await fs.chmod(output,0o755);
   execFileSync('codesign',['--force','--sign','-',output],{stdio:'inherit'});
 }
+
+await writeDadeEvidence(root);
