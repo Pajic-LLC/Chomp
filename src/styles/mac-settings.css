@@ -67,3 +67,16 @@
 
 /* Split settings has a single visible title in the window header. */
 :root[data-product=editor] .mac-settings-overlay.mac-settings-split .preferences-scroll :is([data-settings-page=layout],[data-settings-page=guides]) h2{position:absolute!important;box-sizing:border-box!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;max-height:1px!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+
+/* Feedback fits the default Settings window; only genuine content overflow scrolls. */
+:root[data-product=editor] .preferences-scroll:has(>[data-settings-page=feedback]:not([hidden])){scrollbar-gutter:auto;overflow-y:auto}
+:root[data-product=editor] .preferences-scroll>[data-settings-page=feedback]{padding-bottom:0}
+:root[data-product=editor] [data-settings-page=feedback] .pref-description{margin-bottom:12px}
+:root[data-product=editor] [data-settings-page=feedback] .feedback-composer{padding:14px;gap:11px;margin-bottom:0}
+:root[data-product=editor] [data-settings-page=feedback] .feedback-composer label{gap:5px}
+:root[data-product=editor] [data-settings-page=feedback] .feedback-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:root[data-product=editor] [data-settings-page=feedback] .feedback-composer textarea{min-height:100px;width:100%;box-sizing:border-box}
+:root[data-product=editor] [data-settings-page=feedback] .feedback-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+:root[data-product=editor] [data-settings-page=feedback] #feedback-status:not([hidden]){flex:1 1 180px;padding:7px 10px}
+:root[data-product=editor] #extras-status:empty{display:none}
+@container(max-width:420px){:root[data-product=editor] [data-settings-page=feedback] .feedback-fields{grid-template-columns:minmax(0,1fr)}}
