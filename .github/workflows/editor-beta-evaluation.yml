@@ -1,7 +1,7 @@
-name: Chomp Beta 12 gated distribution candidates
+name: Chomp Beta 12 nonpublishing evaluation
 on:
   push:
-    branches: [release-readiness/3.0-beta.12-candidate, beta-release/3.0.0-beta.12]
+    branches: [release-readiness/3.0-beta.12-candidate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -177,7 +177,7 @@ jobs:
 
   build:
     needs: [regression, native-subject-build, windows-installer, neural-relight]
-    if: github.ref == 'refs/heads/release-readiness/3.0-beta.12-candidate' || github.ref == 'refs/heads/beta-release/3.0.0-beta.12'
+    if: github.ref == 'refs/heads/release-readiness/3.0-beta.12-candidate'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     strategy:
@@ -289,64 +289,3 @@ jobs:
           retention-days: 3
 
 
-  draft-release:
-    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.12'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: beta-assets
-          pattern: evaluation-beta12-*
-          merge-multiple: true
-      - name: Create, verify and publish licensed beta prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag=v3.0.0-beta.12
-          current="$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.12" --jq .object.sha)"
-          [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Candidate branch moved; refusing stale assets"; exit 1; }
-          cd beta-assets
-          for file in Chomp-3.0.0-beta.12-win-x64-Setup.exe Chomp-3.0.0-beta.12-mac-arm64.dmg Chomp-3.0.0-beta.12-mac-arm64.zip; do
-            [[ -s "$file" ]] || { echo "::error::Missing candidate asset: $file"; ls -lh; exit 1; }
-          done
-          sha256sum Chomp-3.0.0-beta.12-* > SHA256SUMS.txt
-          if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/beta-existing.json" 2>/dev/null; then
-            [[ "$(jq -r .isDraft "$RUNNER_TEMP/beta-existing.json")" == true ]] || { echo "::error::Refusing to modify a published release"; exit 1; }
-            [[ "$(jq -r .targetCommitish "$RUNNER_TEMP/beta-existing.json")" == "$GITHUB_SHA" ]] || { echo "::error::Existing draft targets a different commit; review before replacing"; exit 1; }
-          else
-            gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Chomp 3.0 Beta 12 — private evaluation" --notes "Licensed Beta 12 testing prerelease; commercial sales disabled. Pending automated verification before publication."
-          fi
-          gh release upload "$tag" --clobber Chomp-3.0.0-beta.12-* editor-licenses-*.tar.gz SHA256SUMS.txt
-          gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft and .isPrerelease)|.url'
-          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-beta.12" and .draft==true) | .id')"
-          [[ "$id" =~ ^[0-9]+$ ]]
-          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/beta12-remote.json"
-          jq -e --arg sha "$GITHUB_SHA" '.draft==true and .prerelease==true and .target_commitish==$sha' "$RUNNER_TEMP/beta12-remote.json" >/dev/null
-          for file in *; do
-            digest="$(sha256sum "$file" | cut -d' ' -f1)"
-            size="$(wc -c < "$file" | tr -d ' ')"
-            jq -e --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" '[.assets[]|select(.name==$name and .state=="uploaded" and .size==$size and .digest==$digest)]|length==1' "$RUNNER_TEMP/beta12-remote.json" >/dev/null
-          done
-          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.12" --jq .object.sha)" == "$GITHUB_SHA" ]]
-          cat > "$RUNNER_TEMP/beta12-notes.txt" <<'NOTES'
-          # Chomp 3.0 Beta 12
-          
-          Licensed testing prerelease on the existing Beta channel. Chomp Convert is unchanged.
-          
-          - Windows Setup: About is a discreet, accessible text link.
-          - macOS Select Subject: separate on-device people and general foreground recognition, fused with confidence-preserving edge refinement.
-          - Improved semantic mask cleanup removes low-confidence disconnected background haze and retains connected soft edges.
-          - Proprietary Chomp Subject v3 training, soft-alpha and individual-person benchmarking infrastructure is in development; no untrained proprietary weights are bundled. Windows continues to use the classical fallback unless an approved model is installed.
-          - Hardened DADE and existing native license enforcement retained.
-          
-          Not the paid Public Beta or a commercial release. Apple Silicon macOS packages are ad hoc signed and not notarized; Windows x64 setup is not Authenticode signed. Physical platform and activation migration QA remain outstanding. Back up important documents before updating.
-          NOTES
-          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -f name="Chomp 3.0 Beta 12" -F body=@"$RUNNER_TEMP/beta12-notes.txt" > "$RUNNER_TEMP/beta12-published.json"
-          jq -e '.draft==false and .prerelease==true and .tag_name=="v3.0.0-beta.12"' "$RUNNER_TEMP/beta12-published.json" >/dev/null
-          gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' | grep -Fx "$GITHUB_SHA"
