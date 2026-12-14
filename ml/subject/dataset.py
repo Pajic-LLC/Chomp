@@ -32,6 +32,9 @@ def read_manifest(path):
         hashes[digest] = split
         counts[split] += 1
         item["image"], item["mask"] = img, mask
+        if item.get("alpha") is not None:
+            if not item.get("alpha_review") or item["alpha_review"]!="approved": raise ValueError("Soft alpha annotation requires separate review")
+            item["alpha"]=local(item["alpha"])
     if not all(counts.values()):
         raise ValueError("Require separate nonempty train, validation and test splits")
     return records
@@ -67,3 +70,32 @@ def letterbox(image, labels, side):
     target[y:y+h, x:x+w] = np.array(Image.fromarray(labels).resize((w, h), Image.Resampling.NEAREST))
     rgb = (np.asarray(canvas, dtype=np.float32) / 255 - .5) / .5
     return rgb.transpose(2, 0, 1).copy(), target, (x, y, w, h)
+
+def load_alpha(item, size):
+    """A reviewed grayscale alpha matte, not a fabricated blur of class labels."""
+    import numpy as np
+    from PIL import Image
+    if not item.get("alpha"): return None
+    with Image.open(item["alpha"]) as image:
+        if image.mode!="L" or image.format!="PNG" or image.size!=size:
+            raise ValueError("Soft matte must be an original-resolution grayscale PNG")
+        return np.asarray(image,dtype=np.float32).copy()/255
+
+def letterbox_alpha(alpha, box, side):
+    import numpy as np
+    from PIL import Image
+    x,y,w,h=box
+    out=np.full((side,side),-1,dtype=np.float32)
+    if alpha is not None:
+        out[y:y+h,x:x+w]=np.asarray(Image.fromarray(alpha).resize((w,h),Image.Resampling.BILINEAR))
+    return out
+
+def corpus_digest(records):
+    # Bind evaluation to image and annotation bytes, not merely paths in JSON.
+    digest=hashlib.sha256()
+    for row in records:
+        digest.update(json.dumps({k:v for k,v in row.items() if k not in ("image","mask","alpha")},sort_keys=True,ensure_ascii=False).encode())
+        for key in ("image","mask","alpha"):
+            digest.update(key.encode())
+            if row.get(key): digest.update(hashlib.sha256(row[key].read_bytes()).digest())
+    return digest.hexdigest()

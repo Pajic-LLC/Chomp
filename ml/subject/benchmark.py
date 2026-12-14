@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
-from dataset import read_manifest, load_pair, letterbox
+from dataset import read_manifest, load_pair, letterbox, load_alpha, corpus_digest
 
 def edge(mask, radius=1):
     im=Image.fromarray(mask.astype(np.uint8)*255)
@@ -40,13 +40,14 @@ def main():
     rows=[]
     for item in records:
         image,labels=load_pair(item)
+        true_alpha=load_alpha(item,image.size)
         if args.model:
             rgb,_,(x,y,w,h)=letterbox(image,labels,spec["width"])
             logits=session.run([spec["output"]],{spec["input"]:rgb[None]})[0].reshape(spec["height"],spec["width"])
             if not np.isfinite(logits).all(): raise ValueError("Nonfinite model output")
             alpha=1/(1+np.exp(-np.clip(logits,-80,80)))
             cropped=Image.fromarray(alpha[y:y+h,x:x+w].astype(np.float32))
-            pred=np.asarray(cropped.resize(image.size,Image.Resampling.BILINEAR))>=.5
+            coverage=np.asarray(cropped.resize(image.size,Image.Resampling.BILINEAR)).clip(0,1)
         elif external is not None:
             key=item["group"]+"/"+item["image"].name
             if key not in external: raise ValueError("Missing external mask: "+key)
@@ -54,7 +55,7 @@ def main():
             if not maskpath.is_relative_to(args.external_masks.resolve().parent): raise ValueError("External mask path escapes benchmark directory")
             with Image.open(maskpath) as mask:
                 if mask.size!=image.size: raise ValueError("External mask must match original photo resolution")
-                pred=np.asarray(mask.convert("L"))>=128
+                coverage=np.asarray(mask.convert("L"),dtype=np.float32)/255
         else:
             with tempfile.TemporaryDirectory() as tmp:
                 inp,out=Path(tmp)/"photo.png",Path(tmp)/"mask.png"
@@ -62,10 +63,16 @@ def main():
                 image.thumbnail((2048,2048),Image.Resampling.LANCZOS); image.save(inp)
                 subprocess.run([str(args.native_helper.resolve()),str(inp),str(out)],check=True,timeout=120)
                 with Image.open(out) as mask:
-                    pred=np.asarray(mask.convert("L").resize((labels.shape[1],labels.shape[0]),Image.Resampling.BILINEAR))>=128
-        rows.append({"group":item["group"],"source":item["source"],"image":item["image"].name,**metrics(pred,labels)})
+                    coverage=np.asarray(mask.convert("L").resize((labels.shape[1],labels.shape[0]),Image.Resampling.BILINEAR),dtype=np.float32)/255
+        row={"group":item["group"],"source":item["source"],"image":item["image"].name,**metrics(coverage>=.5,labels)}
+        if true_alpha is not None:
+            row["alphaMAE"]=float(np.abs(coverage-true_alpha).mean())
+            band=(true_alpha>.01)&(true_alpha<.99)
+            if band.any(): row["fractionalAlphaMAE"]=float(np.abs(coverage[band]-true_alpha[band]).mean())
+        if not (labels>0).any(): row["negativeFalsePositive"]=float(((coverage>=.5)&(labels!=255)).sum()/max(1,(labels!=255).sum()))
+        rows.append(row)
     keys={k for row in rows for k in row if k not in ("group","source","image")}
-    report={"count":len(rows),"metrics":{k:float(np.mean([r[k] for r in rows if k in r])) for k in sorted(keys)},"images":rows,"manifestSha256":hashlib.sha256(Path(args.manifest).read_bytes()).hexdigest(),"modelSha256":spec["sha256"] if args.model else None,"worstIou":min(r["iou"] for r in rows)}
+    report={"count":len(rows),"metrics":{k:float(np.mean([r[k] for r in rows if k in r])) for k in sorted(keys)},"images":rows,"manifestSha256":corpus_digest(records),"modelSha256":spec["sha256"] if args.model else None,"worstIou":min(r["iou"] for r in rows)}
     args.report.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report["metrics"],indent=2))
 if __name__=="__main__": main()

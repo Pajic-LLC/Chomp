@@ -1,4 +1,4 @@
-import {proposeSubject,resampleCoverage,preserveSemanticCoverage} from './studio-subject.js';
+import {proposeSubject,resampleCoverage,preserveSemanticCoverage,semanticSelectionCoverage} from './studio-subject.js';
 import {refineMatte} from './studio-matte.js';
 self.onmessage=({data})=>{try{
  const rgba=new Uint8ClampedArray(data.rgba),{w,h}=data;if(rgba.length!==w*h*4||w*h>2048*2048)throw Error('Invalid subject image.');
@@ -9,6 +9,6 @@ self.onmessage=({data})=>{try{
   return resampleCoverage(proposeSubject(small,W,H),W,H,w,h);
  })();
  const refined=refineMatte(rgba,mask,w,h,{smart:true,radius:Math.max(2,Math.min(12,Math.ceil(Math.max(w,h)/256)*2))});
- const result=data.initial?preserveSemanticCoverage(mask,refined,rgba):refined;
+ const result=data.initial?semanticSelectionCoverage(preserveSemanticCoverage(mask,refined,rgba),rgba,w,h):refined;
  self.postMessage({mask:result.buffer},[result.buffer]);
 }catch(e){self.postMessage({error:e.message});}};

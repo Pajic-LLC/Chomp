@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.data import Dataset, DataLoader
-from dataset import read_manifest, load_pair, letterbox
+from dataset import read_manifest, load_pair, letterbox, load_alpha, letterbox_alpha, corpus_digest
 from model import ChompSubject, ExportSubject, loss_fn, subject_logit
 
 class Corpus(Dataset):
@@ -15,30 +15,37 @@ class Corpus(Dataset):
         self.items,self.side,self.augment=items,side,augment
     def __len__(self): return len(self.items)
     def __getitem__(self,index):
-        rgb,labels,_=letterbox(*load_pair(self.items[index]),self.side)
+        item=self.items[index]; image,labels=load_pair(item)
+        alpha=load_alpha(item,image.size)
+        rgb,labels,box=letterbox(image,labels,self.side)
+        alpha=letterbox_alpha(alpha,box,self.side)
         if self.augment:
             if random.random()<.5:
-                rgb,labels=rgb[:,:,::-1].copy(),labels[:,::-1].copy()
+                rgb,labels,alpha=rgb[:,:,::-1].copy(),labels[:,::-1].copy(),alpha[:,::-1].copy()
             # Occlusion and compression-like noise are image-only: never modify labels.
             if random.random()<.35: rgb=rgb+np.random.normal(0,.025,rgb.shape).astype(np.float32)
             if random.random()<.25: rgb=rgb*np.random.uniform(.85,1.15,(3,1,1)).astype(np.float32)
             rgb=np.clip(rgb*random.uniform(.8,1.2)+random.uniform(-.15,.15),-1,1)
-        return torch.from_numpy(rgb),torch.from_numpy(labels.astype(np.int64))
+        return torch.from_numpy(rgb),torch.from_numpy(labels.astype(np.int64)),torch.from_numpy(alpha)
 
 def validate(model,loader,device):
     model.eval()
-    iou=[]; people=[]
+    iou=[]; people=[]; mattes=[]
     with torch.no_grad():
-        for x,y in loader:
-            x,y=x.to(device),y.to(device)
-            pred=subject_logit(model(x))[:,0]>=0
+        for x,y,alpha in loader:
+            x,y,alpha=x.to(device),y.to(device),alpha.to(device)
+            coverage=model.stages(x)[3][:,0].sigmoid()
+            pred=coverage>=.5
+            for estimate,truth in zip(coverage,alpha):
+                valid=truth>=0
+                if valid.any(): mattes.append((estimate[valid]-truth[valid]).abs().mean().item())
             valid=y!=255; true=(y>0)&valid
             for p,t,v,labels in zip(pred,true,valid,y):
                 union=((p|t)&v).sum().item()
                 iou.append(((p&t)&v).sum().item()/union if union else 1.)
                 human=labels==1
                 if human.any(): people.append((p&human).sum().item()/human.sum().item())
-    return {"iou":float(np.mean(iou)), "personRecall":float(np.mean(people)) if people else None}
+    return {"iou":float(np.mean(iou)), "personRecall":float(np.mean(people)) if people else None,"alphaMAE":float(np.mean(mattes)) if mattes else None}
 
 def main():
     ap=argparse.ArgumentParser()
@@ -52,7 +59,8 @@ def main():
     # Validate all rights declarations and annotation shape/class contract before training.
     classes=set()
     for item in records:
-        _,labels=load_pair(item)
+        image,labels=load_pair(item)
+        load_alpha(item,image.size)
         if item["split"]=="train": classes.update(np.unique(labels).tolist())
     if not {0,1,2,3}.issubset(classes): raise ValueError("Training split must contain background, people, animals and objects")
     args.output.mkdir(parents=True,exist_ok=False)
@@ -64,13 +72,14 @@ def main():
     best=-1; history=[]
     for epoch in range(args.epochs):
         model.train(); losses=[]
-        for x,y in train:
-            opt.zero_grad(set_to_none=True); loss=loss_fn(model.stages(x.to(device)),y.to(device))
+        for x,y,alpha in train:
+            opt.zero_grad(set_to_none=True); loss=loss_fn(model.stages(x.to(device)),y.to(device),alpha.to(device))
             if not torch.isfinite(loss): raise RuntimeError("Nonfinite training loss")
             loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(),5.); opt.step(); losses.append(loss.item())
         schedule.step(); score=validate(model,val,device)
         history.append({"epoch":epoch+1,"loss":float(np.mean(losses)),**score}); print(json.dumps(history[-1]),flush=True)
         rank=score["iou"] if score["personRecall"] is None else .7*score["iou"]+.3*score["personRecall"]
+        if score["alphaMAE"] is not None: rank=.8*rank+.2*(1-score["alphaMAE"])
         if rank>best:
             best=rank; torch.save(model.state_dict(),args.output/"checkpoint.pt")
     model=ChompSubject()
@@ -86,8 +95,8 @@ def main():
     actual=ort.InferenceSession(str(artifact),providers=["CPUExecutionProvider"]).run(["alpha"],{"rgb":probe.numpy()})[0]
     np.testing.assert_allclose(actual,expected,rtol=1e-3,atol=1e-4)
     digest=hashlib.sha256(artifact.read_bytes()).hexdigest()
-    manifest={"schema":1,"id":"pajic-chomp-subject-v2","license":"Pajic proprietary; training-data rights review pending","provenance":"Chomp-owned architecture, locally trained; corpus manifest SHA-256 "+hashlib.sha256(Path(args.manifest).read_bytes()).hexdigest(),"commercialReview":"pending","sha256":digest,"width":args.size,"height":args.size,"input":"rgb","output":"alpha","activation":"logit","mean":[.5]*3,"std":[.5]*3,"resizeMode":"letterbox"}
+    manifest={"schema":1,"id":"pajic-chomp-subject-v3","license":"Pajic proprietary; training-data rights review pending","provenance":"Chomp-owned architecture, locally trained; corpus manifest SHA-256 "+corpus_digest(records),"commercialReview":"pending","sha256":digest,"width":args.size,"height":args.size,"input":"rgb","output":"alpha","activation":"logit","mean":[.5]*3,"std":[.5]*3,"resizeMode":"letterbox"}
     (args.output/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
-    (args.output/"training-report.json").write_text(json.dumps({"seed":args.seed,"device":args.device,"history":history},indent=2)+"\n")
+    (args.output/"training-report.json").write_text(json.dumps({"seed":args.seed,"device":args.device,"history":history,"corpusSha256":corpus_digest(records),"softAlphaTrainCount":sum(bool(i.get("alpha")) for i in records if i["split"]=="train")},indent=2)+"\n")
     print("Candidate only. Run the held-out photo benchmark and review rights before approval.")
 if __name__=="__main__": main()

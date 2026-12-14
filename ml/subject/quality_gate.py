@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from statistics import mean
+import math
 
 def evaluate(candidate,baseline,minimum):
     if not candidate.get("manifestSha256") or candidate["manifestSha256"]!=baseline.get("manifestSha256"):
@@ -10,6 +11,9 @@ def evaluate(candidate,baseline,minimum):
     def keyed(report):
         rows={(r["group"],r["image"]):r for r in report["images"]}
         if len(rows)!=len(report["images"]): raise ValueError("Duplicate benchmark photo")
+        for row in rows.values():
+            for k,v in row.items():
+                if k not in ("group","image","source") and (not isinstance(v,(int,float)) or not math.isfinite(v) or not 0<=v<=1): raise ValueError("Invalid benchmark metric: "+k)
         return rows
     a,b=keyed(candidate),keyed(baseline)
     if a.keys()!=b.keys() or len(a)<minimum: raise ValueError("Missing or insufficient paired held-out photos")
@@ -25,6 +29,16 @@ def evaluate(candidate,baseline,minimum):
         result[k]={"candidate":x,"baseline":y,"delta":x-y,"count":len(keys)}
         floor={"iou":.85,"boundaryF1":.75,"personRecall":.92,"animalRecall":.85,"objectRecall":.85}[k]
         if x<floor or x<y-.02: failures.append("Target missed: "+k)
+    # Accuracy on fractional edges and negative photos must not be hidden in
+    # the average IoU. A hard binary mask cannot pass the alpha gate alone.
+    for k,limit,count in (("alphaMAE",.06,30),("fractionalAlphaMAE",.18,30),("negativeFalsePositive",.02,20)):
+        keys=[i for i in a if k in a[i]]
+        if set(keys)!={i for i in b if k in b[i]}: raise ValueError("Metric coverage differs")
+        if len(keys)<count:
+            failures.append("Insufficient examples: "+k); continue
+        x,y=mean(a[i][k] for i in keys),mean(b[i][k] for i in keys)
+        result[k]={"candidate":x,"baseline":y,"delta":x-y,"count":len(keys)}
+        if x>limit or x>y+.02: failures.append("Target missed: "+k)
     people=[i for i in a if "personRecall" in a[i]]
     missed=[i for i in people if a[i]["personRecall"]<.70]
     if missed: failures.append("Major person omission in "+str(len(missed))+" images")

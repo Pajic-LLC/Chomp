@@ -72,3 +72,7 @@ export function unletterboxCoverage(mask,W,H,box,w,h){if(mask.length!==W*H||box.
 // Semantic confidence is authoritative outside the uncertain boundary.
 // Color matting may refine details but must not delete recognized body parts.
 export function preserveSemanticCoverage(initial,refined,rgba){if(initial.length!==refined.length||rgba.length!==initial.length*4)throw Error('Invalid semantic coverage');return Uint8Array.from(initial,(a,i)=>{if(!rgba[i*4+3])return 0;const limit=a>=240||a<=15?24:96;return clamp(refined[i],Math.max(0,a-limit),Math.min(255,a+limit));});}
+
+// An inferred probability is not yet a selection mask. Remove the faint
+// nonzero neural haze around confident background while retaining soft edges.
+export function semanticSelectionCoverage(mask,rgba,w,h){if(mask.length!==w*h||rgba.length!==w*h*4)throw Error('Invalid semantic mask');const out=new Uint8Array(mask.length),dist=new Uint8Array(mask.length).fill(255),q=new Int32Array(mask.length);let head=0,tail=0;const radius=Math.max(3,Math.min(20,Math.ceil(Math.max(w,h)/128)));for(let i=0;i<mask.length;i++){if(mask[i]>=128&&rgba[i*4+3]){dist[i]=0;q[tail++]=i;}}while(head<tail){const i=q[head++],d=dist[i];if(d>=radius)continue;const x=i%w,y=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||X>=w||Y<0||Y>=h)continue;const k=Y*w+X;if(dist[k]!==255||mask[k]<18||!rgba[k*4+3])continue;dist[k]=d+1;q[tail++]=k;}}for(let i=0;i<mask.length;i++){if(dist[i]===255)continue;const v=mask[i];out[i]=Math.round(clamp((v-16)*255/(245-16),0,255));}return out;}

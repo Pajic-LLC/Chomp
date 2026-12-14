@@ -1,4 +1,4 @@
-"""Chomp-owned global-context and detail-refinement semantic model, v2."""
+"""Chomp-owned global-context and detail-refinement semantic and alpha matting model, v3."""
 import torch
 from torch import nn
 import torch.nn.functional as F
@@ -50,6 +50,10 @@ class ChompSubject(nn.Module):
         self.detail=nn.Sequential(conv(3+32+4,24,1),Residual(24,24),Residual(24,24))
         self.boundary=nn.Conv2d(24,1,1)
         self.residual=nn.Conv2d(24,4,1)
+        # Separate fractional coverage from categorical recognition. Start from
+        # the semantic result rather than an arbitrary random matte.
+        self.alpha_residual=nn.Conv2d(24,1,1)
+        nn.init.zeros_(self.alpha_residual.weight); nn.init.zeros_(self.alpha_residual.bias)
     def stages(self,x):
         a=self.stem(x); b=self.e2(a); c=self.e3(b); d=self.e4(c); e=self.e5(d)
         q=up(e,d,self.d4); q=up(q,c,self.d3); q=up(q,b,self.d2)
@@ -64,7 +68,8 @@ class ChompSubject(nn.Module):
         uncertainty=1-coarse.softmax(1).amax(1,keepdim=True)
         gate=torch.maximum(boundary.sigmoid(),uncertainty)
         logits=coarse+4*torch.tanh(self.residual(detail))*gate
-        return logits,F.interpolate(semantic,size=size,mode="bilinear",align_corners=False),boundary
+        alpha=subject_logit(logits)+6*torch.tanh(self.alpha_residual(detail))*gate
+        return logits,F.interpolate(semantic,size=size,mode="bilinear",align_corners=False),boundary,alpha
     def forward(self,x): return self.stages(x)[0]
 
 def subject_logit(classes):
@@ -73,10 +78,10 @@ def subject_logit(classes):
 class ExportSubject(nn.Module):
     def __init__(self,model):
         super().__init__(); self.model=model
-    def forward(self,rgb): return subject_logit(self.model(rgb))
+    def forward(self,rgb): return self.model.stages(rgb)[3]
 
-def loss_fn(stages,target):
-    classes,aux,boundary=stages
+def loss_fn(stages,target,alpha_target=None):
+    classes,aux,boundary,alpha=stages
     valid=target!=255
     if not valid.any(): raise ValueError("No labeled pixels in training batch")
     weights=classes.new_tensor([1.,2.,2.,1.5])
@@ -99,4 +104,26 @@ def loss_fn(stages,target):
         edge_loss=F.binary_cross_entropy_with_logits(boundary[:,0][edge_valid],band[edge_valid].float(),pos_weight=classes.new_tensor(4.))
     else: edge_loss=binary*0
     detail=F.binary_cross_entropy_with_logits(logits[edge_target],foreground[edge_target].float()) if edge_target.any() else binary*0
-    return categorical+.35*auxiliary+binary+tversky+.5*detail+.25*edge_loss
+    # True continuous alpha labels are optional; hard class annotations must
+    # not pretend to provide accurate hair/transparency mattes.
+    alpha=alpha[:,0]; predicted=alpha.sigmoid()
+    matte=F.binary_cross_entropy_with_logits(alpha[valid],foreground[valid].float())*.2
+    if alpha_target is not None:
+        known=alpha_target>=0
+        if known.any():
+            # Soft alpha targets are authoritative where present, including
+            # mixed pixels whose semantic class is deliberately ignored.
+            soft=alpha_target.clamp(0,1)
+            fractional=known&(soft>.01)&(soft<.99)
+            weight=1+4*fractional.float()
+            matte=((predicted-soft).abs()*weight)[known].mean()+.5*F.binary_cross_entropy_with_logits(alpha[known],soft[known])
+            gradients=[]
+            for dim in (1,2):
+                left=predicted.narrow(dim,0,predicted.shape[dim]-1)
+                right=predicted.narrow(dim,1,predicted.shape[dim]-1)
+                target_left=soft.narrow(dim,0,soft.shape[dim]-1)
+                target_right=soft.narrow(dim,1,soft.shape[dim]-1)
+                pair=known.narrow(dim,0,known.shape[dim]-1)&known.narrow(dim,1,known.shape[dim]-1)
+                if pair.any(): gradients.append(((right-left)-(target_right-target_left)).abs()[pair].mean())
+            if gradients: matte=matte+.5*sum(gradients)/len(gradients)
+    return categorical+.35*auxiliary+binary+tversky+.5*detail+.25*edge_loss+matte
