@@ -87,7 +87,7 @@ export function installNativeControls(api,root=document.documentElement){
    }
    for(const el of root.querySelectorAll(selector)){if(grouped.has(el)||!usesNativeControlMirror(el))continue;const kind=controlKind(el);if(!kind)continue;const d=describe(el,kind);if(d)descriptors.push(d);if(descriptors.length>=200)break;}
    for(const [key,n] of nodes)if(!n.el.isConnected)nodes.delete(key);
-   const payload={dark:root.dataset.theme==='dark',controls:descriptors},key=JSON.stringify(payload);if(key===last)return;
+   const payload={dark:root.dataset.theme==='dark',systemNative:root.dataset.glassMode==='system',controls:descriptors},key=JSON.stringify(payload);if(key===last)return;
    const accepted=await api.setNativeControls(payload);if(!Array.isArray(accepted)||(!accepted.length&&descriptors.length))await api.setNativeControls(null);
    if(ticket!==epoch||!eligible()){clear();await api.setNativeControls(null);return;}
    const next=new Set((Array.isArray(accepted)?accepted:[]).map(key=>nodes.get(key)?.el).filter(Boolean));
@@ -118,7 +118,7 @@ export function installNativeControls(api,root=document.documentElement){
  function watch(el){if(watched.has(el))return;watched.add(el);for(const key of ['value','checked','selectedIndex','disabled','readOnly']){if(Object.hasOwn(el,key))continue;let proto=Object.getPrototypeOf(el),d;while(proto&&!d){d=Object.getOwnPropertyDescriptor(proto,key);proto=Object.getPrototypeOf(proto);}if(!d?.get||!d?.set)continue;Object.defineProperty(el,key,{configurable:true,get(){return d.get.call(this);},set(v){d.set.call(this,v);schedule();}});}}
  function scan(n){if(n.nodeType!==1)return;if(n.matches(selector))watch(n);n.querySelectorAll(selector).forEach(watch);}
  scan(root);
- new MutationObserver(records=>{for(const r of records)if(r.type==='childList')r.addedNodes.forEach(scan);schedule();}).observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','open','disabled','inert','aria-pressed','checked','selected','data-theme','data-glass','style','value','type','title','aria-label','placeholder']});
+ new MutationObserver(records=>{for(const r of records)if(r.type==='childList')r.addedNodes.forEach(scan);schedule();}).observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','open','disabled','inert','aria-pressed','checked','selected','data-theme','data-glass','data-glass-mode','style','value','type','title','aria-label','placeholder']});
  for(const e of ['input','change','focusin','focusout','scroll','reset'])root.addEventListener(e,schedule,true);
  window.addEventListener('resize',schedule);window.addEventListener('focus',schedule);new ResizeObserver(schedule).observe(root);
  for(const q of ['(prefers-reduced-transparency: reduce)','(forced-colors: active)'])matchMedia(q).addEventListener('change',()=>{epoch++;schedule();});

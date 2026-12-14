@@ -1,0 +1,43 @@
+/* User glass preference is intentionally last in the cascade. System mode
+   reveals acknowledged AppKit materials; no simulated blur/tint when native
+   coverage is unavailable (including moving panels and reduced transparency). */
+:root[data-platform=darwin][data-glass-mode=system]{
+ --studio-native-tint:transparent;--glass-wash:transparent;--studio-glass:var(--surface);
+ --studio-highlight:transparent;--accent:AccentColor;--accent-ink:AccentColorText;
+}
+:root[data-platform=darwin][data-glass-mode=system] :is(.studio-layers-panel,.studio-inspector,.studio-tools,.studio-file-group,.studio-header-actions,.studio-zoom-controls,.preferences-nav,.mac-settings-overlay,.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker,.studio-preview-picker,.studio-processing-popover,.studio-tab-hover-preview,.chomp-color-popover,.metadata-nav,.chomp-dialog,.studio-ruler,.studio-ruler-corner){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--surface)!important;box-shadow:none!important;text-shadow:none!important;
+}
+:root[data-platform=darwin][data-glass-mode=system] [data-native-glass-panel],
+:root[data-platform=darwin][data-glass-mode=system] .mac-settings-overlay[data-native-settings-glass=true]{
+ background:transparent!important;box-shadow:none!important;text-shadow:none!important;border-color:transparent!important;
+}
+:root[data-platform=darwin][data-glass-mode=system] :is(.studio-layers-panel,.studio-inspector,.studio-tools,.studio-file-group,.studio-header-actions,.studio-zoom-controls,.preferences-nav)[data-native-glass-panel]{background:transparent!important;}
+:root[data-platform=darwin][data-glass-mode=system] :is(.chomp-dialog,.mac-settings-overlay,.chomp-metadata-workspace)::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+:root[data-platform=darwin][data-glass-mode=system] :is(button,input,select,textarea):not([data-native-control]):not([data-native-slider]){
+ accent-color:auto;
+}
+:root[data-platform=darwin][data-glass-mode=system] input[type=range]:not([data-native-slider]){appearance:auto!important;-webkit-appearance:auto!important;background:none!important;box-shadow:none!important;}
+:root[data-platform=darwin][data-glass-mode=system] input[type=range]:not([data-native-slider])::-webkit-slider-thumb{-webkit-appearance:auto!important;}
+:root[data-platform=darwin][data-glass-mode=system] input[type=range]:not([data-native-slider])::-webkit-slider-runnable-track{background:revert!important;box-shadow:none!important;}
+:root[data-platform=darwin][data-glass-mode=custom]{
+ --custom-glass-base:color-mix(in srgb,var(--surface) calc(100% - var(--custom-glass-tint,10%)),var(--accent) var(--custom-glass-tint,10%));
+ --custom-glass-surface:color-mix(in srgb,var(--custom-glass-base) var(--custom-glass-opacity,75%),transparent);
+ --studio-glass:var(--custom-glass-surface);
+ --custom-glass-reflection:inset 0 1px 0 var(--studio-highlight);
+}
+:root[data-platform=darwin][data-glass-mode=custom][data-glass-reflections=false]{--custom-glass-reflection:inset 0 0 0 transparent;}
+:root[data-platform=darwin][data-glass-mode=custom] :is(.studio-layers-panel,.studio-inspector,.studio-tools,.studio-file-group,.studio-header-actions,.studio-zoom-controls,.preferences-nav,.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker,.studio-preview-picker,.studio-processing-popover,.studio-tab-hover-preview,.chomp-color-popover,.metadata-nav):not([data-native-glass-panel]){
+ background:var(--custom-glass-surface)!important;backdrop-filter:blur(var(--custom-glass-blur,28.8px)) saturate(140%)!important;-webkit-backdrop-filter:blur(var(--custom-glass-blur,28.8px)) saturate(140%)!important;box-shadow:0 8px 24px #0002,var(--custom-glass-reflection)!important;
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ :root[data-platform=darwin][data-glass-mode] :is(.studio-layers-panel,.studio-inspector,.studio-tools,.studio-file-group,.studio-header-actions,.studio-zoom-controls,.preferences-nav,.studio-guide-menu,.studio-menu-popup,.studio-shape-menu,.studio-selection-picker,.studio-preview-picker,.studio-processing-popover,.studio-tab-hover-preview,.chomp-color-popover,.metadata-nav,.mac-settings-overlay){background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}
+}
+#pref-glass-card{margin-block:12px;padding:12px 14px;}
+#pref-glass-card h3{margin:0;font-size:14px;}
+.glass-mode-options{display:grid;gap:8px;padding-block:6px;}
+.glass-mode-options label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;}
+.glass-mode-options input{flex:none;margin-top:3px;}
+.glass-mode-options span{display:grid;gap:3px;min-width:0;}
+.glass-mode-options small{color:var(--muted);line-height:1.35;}
+#pref-glass-custom:not([hidden]){display:grid;gap:7px;margin-top:10px;}

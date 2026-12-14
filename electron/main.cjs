@@ -33,7 +33,7 @@ function persistPreferences(){
   preferenceWrites=preferenceWrites.catch(()=>{}).then(()=>fs.writeFile(preferencePath(),contents));
   return preferenceWrites;
 }
-const themeState = () => ({ preference: themePreference, dark: nativeTheme.shouldUseDarkColors, platform: process.platform, glass:glassActive?'native':'opaque' });
+const themeState = () => ({ preference: themePreference, dark: nativeTheme.shouldUseDarkColors, platform: process.platform, glass:glassActive?'native':'opaque',glassPreferences:{mode:preferences.studioGlassMode,opacity:preferences.studioGlassOpacity,blur:preferences.studioGlassBlur,tint:preferences.studioGlassTint,reflections:preferences.studioGlassReflections} });
 function updateTheme() {
   if (!win || win.isDestroyed()) return;
   const dark = nativeTheme.shouldUseDarkColors;
@@ -111,15 +111,15 @@ app.whenReady().then(async () => {
   handle('set-update-channel',async value=>{const state=updates.setChannel(value);preferences.updateChannel=state.channel;await persistPreferences();return state;});
   const submitFeedback=createFeedbackService({info:{version:app.getVersion(),platform:process.platform,arch:process.arch}});
   handle('send-feedback',submitFeedback);
-  handle('set-preference',async (key,value)=>{preferences[key]=validateOption(key,value);await persistPreferences();if(key==='autoUpdateChecks'){updates.dispose();if(value)updates.start();}return {...preferences,theme:themePreference,version:app.getVersion()};});
+  handle('set-preference',async (key,value)=>{preferences[key]=validateOption(key,value);await persistPreferences();if(key.startsWith('studioGlass')){if(key==='studioGlassMode'){macGlass?.setPanels(win,null);macGlass?.setControls(win,null);macGlass?.setSliders(win,null);}updateTheme();}if(key==='autoUpdateChecks'){updates.dispose();if(value)updates.start();}return {...preferences,theme:themePreference,version:app.getVersion()};});
   handle('studio-dirty',value=>{studioDirty=value===true;});
   handle('studio-menu-state',value=>{studioMenuState=Object.fromEntries(['active','document','layer','unlocked','photo','warpable','vector','text','path','shape','group','groupSelected','groupAppearance','range','groupable','mergeable','deletable','rasterizable','booleanable','clip','raster','selection','artwork','undo','redo','paste','clipboardArtwork','subject',...studioLayoutCommands.map(id=>'checked-'+id)].map(key=>[key,value?.[key]===true]));refreshStudioMenu();});
   const nativeControlAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-control-action',{id,value,phase});};
   handle('studio-context-menu',payload=>{if(process.platform!=='darwin')throw Error('Native menu unavailable');return require('./editor-context-menu.cjs').popupEditorMenu(Menu,win,payload);});
-  handle('studio-native-controls',payload=>{if(!glassActive||!payload){macGlass?.setControls(win,null);return [];}return macGlass?.setControls(win,payload,nativeControlAction)||[];});
+  handle('studio-native-controls',payload=>{if(!glassActive||!payload){macGlass?.setControls(win,null);return [];}return macGlass?.setControls(win,{...payload,systemNative:preferences.studioGlassMode==='system'},nativeControlAction)||[];});
   const nativeSliderAction=(id,value,phase)=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('native-slider-action',{id,value,phase});};
-  handle('studio-native-sliders',payload=>{if(!glassActive||!payload||!win?.isFocused()){macGlass?.setSliders(win,null);return false;}return macGlass?.setSliders(win,payload,nativeSliderAction)===true;});
-  handle('studio-glass-panels',payload=>{if(!glassActive||!payload){macGlass?.setPanels(win,null);return false;}return macGlass?.setPanels(win,payload)===true;});
+  handle('studio-native-sliders',payload=>{if(!glassActive||!payload||!win?.isFocused()){macGlass?.setSliders(win,null);return false;}return macGlass?.setSliders(win,{...payload,systemNative:preferences.studioGlassMode==='system'},nativeSliderAction)===true;});
+  handle('studio-glass-panels',payload=>{if(!glassActive||!payload||preferences.studioGlassMode==='custom'){macGlass?.setPanels(win,null);return false;}return macGlass?.setPanels(win,{...payload,systemNative:preferences.studioGlassMode==='system'})===true;});
   handle('studio-color-loupe',payload=>{if(!glassActive||!win?.isFocused()){macGlass?.setLoupe(win,null);return false;}return macGlass?.setLoupe(win,payload)===true;});
   const editorRecovery=registerEditorHandlers(handle,{dialog,clipboard,ClipboardItem,nativeImage,getWindow:()=>win,operations,isBusy:()=>false});
   registerEditorMetadata(handle,{dialog,getWindow:()=>win,operations,isBusy:()=>false});

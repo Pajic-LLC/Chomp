@@ -125,15 +125,16 @@ static napi_value SetPanels(napi_env env,napi_callback_info info){
     if(!host){host=[[ChompLoupeHost alloc] initWithFrame:container.bounds];host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;NSView *titleGlass=objc_getAssociatedObject(container,&GlassKey);[container addSubview:host positioned:NSWindowAbove relativeTo:titleGlass];objc_setAssociatedObject(container,&PanelsKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
     [CATransaction begin];[CATransaction setDisableActions:YES];
     if(!NSEqualRects(host.frame,container.bounds))host.frame=container.bounds;
+    bool systemNative=false; napi_value systemValue;if(napi_get_named_property(env,argv[2],"systemNative",&systemValue)==napi_ok)napi_get_value_bool(env,systemValue,&systemNative);
     NSString *appearanceName=dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua;
     if(![host.appearance.name isEqualToString:appearanceName])host.appearance=[NSAppearance appearanceNamed:appearanceName];
     if(!host.wantsLayer)host.wantsLayer=YES;
-    CGColorRef hostColor=(dark?[NSColor colorWithWhite:.14 alpha:1]:[NSColor colorWithWhite:.91 alpha:1]).CGColor;
+    CGColorRef hostColor=(systemNative?NSColor.windowBackgroundColor:dark?[NSColor colorWithWhite:.14 alpha:1]:[NSColor colorWithWhite:.91 alpha:1]).CGColor;
     if(!host.layer.backgroundColor||!CGColorEqualToColor(host.layer.backgroundColor,hostColor))host.layer.backgroundColor=hostColor;
     NSView *backdrop=objc_getAssociatedObject(host,&BackdropKey);NSImageView *artwork=objc_getAssociatedObject(host,&ArtworkKey);
     if(!backdrop){backdrop=[[NSView alloc] initWithFrame:NSZeroRect];backdrop.wantsLayer=YES;backdrop.layer.masksToBounds=YES;artwork=[[NSImageView alloc] initWithFrame:NSZeroRect];artwork.imageScaling=NSImageScaleAxesIndependently;[backdrop addSubview:artwork];[host addSubview:backdrop positioned:NSWindowBelow relativeTo:nil];objc_setAssociatedObject(host,&BackdropKey,backdrop,OBJC_ASSOCIATION_RETAIN_NONATOMIC);objc_setAssociatedObject(host,&ArtworkKey,artwork,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
     NSRect backdropFrame=[host convertRect:ConvertWebRect(handle,container,board) fromView:container];if(!NSEqualRects(backdrop.frame,backdropFrame))backdrop.frame=backdropFrame;
-    CGColorRef backdropColor=(dark?[NSColor colorWithWhite:.14 alpha:1]:[NSColor colorWithWhite:.84 alpha:1]).CGColor;if(!backdrop.layer.backgroundColor||!CGColorEqualToColor(backdrop.layer.backgroundColor,backdropColor))backdrop.layer.backgroundColor=backdropColor;
+    CGColorRef backdropColor=(systemNative?NSColor.windowBackgroundColor:dark?[NSColor colorWithWhite:.14 alpha:1]:[NSColor colorWithWhite:.84 alpha:1]).CGColor;if(!backdrop.layer.backgroundColor||!CGColorEqualToColor(backdrop.layer.backgroundColor,backdropColor))backdrop.layer.backgroundColor=backdropColor;
     NSRect artworkFrame=[backdrop convertRect:ConvertWebRect(handle,container,art) fromView:container];if(!NSEqualRects(artwork.frame,artworkFrame))artwork.frame=artworkFrame;if(image)artwork.image=image;
     NSMutableArray<NSGlassEffectView *> *glasses=[NSMutableArray array];for(NSView *view in host.subviews)if([view isKindOfClass:NSClassFromString(@"NSGlassEffectView")])[glasses addObject:(NSGlassEffectView *)view];
     while(glasses.count>count){[glasses.lastObject removeFromSuperview];[glasses removeLastObject];}
@@ -187,7 +188,7 @@ static char SlidersKey;
 @end
 static napi_value SetSliders(napi_env env,napi_callback_info info){
  if(!Supported()||![NSThread isMainThread])return NapiBool(env,false);
- size_t argc=4;napi_value argv[4];napi_get_cb_info(env,info,&argc,argv,nullptr,nullptr);
+ size_t argc=5;napi_value argv[5];napi_get_cb_info(env,info,&argc,argv,nullptr,nullptr);
  if(argc<1)return NapiBool(env,false);void *data=nullptr;size_t len=0;bool isBuffer=false;
  if(napi_is_buffer(env,argv[0],&isBuffer)!=napi_ok||!isBuffer||napi_get_buffer_info(env,argv[0],&data,&len)!=napi_ok||len!=sizeof(void *))return NapiBool(env,false);
  void *pointer=nullptr;std::memcpy(&pointer,data,sizeof(pointer));if(!pointer)return NapiBool(env,false);
@@ -196,7 +197,8 @@ static napi_value SetSliders(napi_env env,napi_callback_info info){
   ChompSliderHost *host=objc_getAssociatedObject(container,&SlidersKey);
   if(argc==1||NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency){[host removeFromSuperview];objc_setAssociatedObject(container,&SlidersKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);return NapiBool(env,false);}
   bool isArray=false,dark=false;uint32_t count=0;napi_valuetype callbackType;
-  if(argc!=4||napi_is_array(env,argv[1],&isArray)!=napi_ok||!isArray||napi_get_array_length(env,argv[1],&count)!=napi_ok||count>96||napi_get_value_bool(env,argv[2],&dark)!=napi_ok||napi_typeof(env,argv[3],&callbackType)!=napi_ok||callbackType!=napi_function)return NapiBool(env,false);
+  if((argc!=4&&argc!=5)||napi_is_array(env,argv[1],&isArray)!=napi_ok||!isArray||napi_get_array_length(env,argv[1],&count)!=napi_ok||count>96||napi_get_value_bool(env,argv[2],&dark)!=napi_ok||napi_typeof(env,argv[3],&callbackType)!=napi_ok||callbackType!=napi_function)return NapiBool(env,false);
+  bool systemNative=false;if(argc==5&&napi_get_value_bool(env,argv[4],&systemNative)!=napi_ok)return NapiBool(env,false);
   NSMutableArray<NSDictionary *> *items=[NSMutableArray array];
   for(uint32_t i=0;i<count;i++){
    napi_value item,idValue,disabledValue;NSRect r;double low,high,value;bool disabled=false;char id[80];size_t written=0;
@@ -215,7 +217,7 @@ static napi_value SetSliders(napi_env env,napi_callback_info info){
    NSString *key=item[@"id"];[wanted addObject:key];ChompNativeSlider *slider=host.sliders[key];
    if(!slider){slider=[[ChompNativeSlider alloc]initWithFrame:NSZeroRect];slider.chompID=key;slider.continuous=YES;slider.controlSize=NSControlSizeRegular;slider.target=host;slider.action=@selector(sliderAction:);[slider setAccessibilityElement:NO];__weak ChompSliderHost *weakHost=host;slider.chompEvent=^(ChompNativeSlider *sender,const char *phase){[weakHost emit:sender phase:phase];};host.sliders[key]=slider;[host addSubview:slider];}
    if(slider.chompTracking)continue;
-   slider.frame=[host convertRect:[item[@"frame"] rectValue] fromView:container];slider.minValue=[item[@"min"] doubleValue];slider.maxValue=[item[@"max"] doubleValue];slider.doubleValue=[item[@"value"] doubleValue];slider.enabled=![item[@"disabled"] boolValue];slider.trackFillColor=tint;
+   slider.frame=[host convertRect:[item[@"frame"] rectValue] fromView:container];slider.minValue=[item[@"min"] doubleValue];slider.maxValue=[item[@"max"] doubleValue];slider.doubleValue=[item[@"value"] doubleValue];slider.enabled=![item[@"disabled"] boolValue];slider.trackFillColor=systemNative?nil:tint;
   }
   for(NSString *key in host.sliders.allKeys)if(![wanted containsObject:key]&&!host.sliders[key].chompTracking){[host.sliders[key] removeFromSuperview];[host.sliders removeObjectForKey:key];}
   return NapiBool(env,true);

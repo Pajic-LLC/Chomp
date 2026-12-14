@@ -1,7 +1,7 @@
 'use strict';
 const {defaults,loadOptions}=require('./preferences.cjs');
 const sharedKeys=['autoUpdateChecks'];
-const editorKeys=['studioLayout','studioToolbar','studioView','studioToolbarLabels','studioToolbarOrientation','studioBrushSize','studioLoupeZoom','studioZoom','studioChecker'];
+const editorKeys=['studioLayout','studioToolbar','studioView','studioToolbarLabels','studioToolbarOrientation','studioBrushSize','studioLoupeZoom','studioGlassMode','studioGlassOpacity','studioGlassBlur','studioGlassTint','studioGlassReflections','studioZoom','studioChecker'];
 const converterKeys=['defaultQuality'];
 const converterWorkspaces=['compress','convert','vectorize','metadata','video'];
 // Pure migration preparation: no access to disk, app IDs or store entitlements.

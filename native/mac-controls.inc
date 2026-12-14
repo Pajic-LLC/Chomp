@@ -116,7 +116,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
   NSDictionary *payload=[NSJSONSerialization JSONObjectWithData:raw options:0 error:nullptr];if(![payload isKindOfClass:NSDictionary.class])return ControlIDs(env,@[]);
   NSArray *items=payload[@"controls"];if(![items isKindOfClass:NSArray.class]||items.count>200)return ControlIDs(env,@[]);
   if(!host){host=[[ChompControlHost alloc]initWithFrame:container.bounds];host.env=env;host.controls=[NSMutableDictionary dictionary];napi_ref ref=nullptr;if(napi_create_reference(env,argv[2],1,&ref)!=napi_ok)return ControlIDs(env,@[]);host.callbackRef=ref;host.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[container addSubview:host positioned:NSWindowAbove relativeTo:nil];objc_setAssociatedObject(container,&ControlsKey,host,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
-  host.frame=container.bounds;BOOL dark=[payload[@"dark"] boolValue];host.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];NSColor *teal=ControlColor(dark?@"#35d2b6":@"#007b68");NSMutableArray<NSString *> *accepted=[NSMutableArray array];
+  host.frame=container.bounds;BOOL dark=[payload[@"dark"] boolValue],systemNative=[payload[@"systemNative"] boolValue];host.appearance=[NSAppearance appearanceNamed:dark?NSAppearanceNameDarkAqua:NSAppearanceNameAqua];NSColor *teal=systemNative?nil:ControlColor(dark?@"#35d2b6":@"#007b68");NSMutableArray<NSString *> *accepted=[NSMutableArray array];
   for(NSDictionary *d in items){
    NSString *key=d[@"id"],*kind=d[@"kind"],*label=d[@"label"],*value=d[@"value"];NSView *view=host.controls[key];
    if(!view){
@@ -149,7 +149,7 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
     else{
      [b setButtonType:NSButtonTypeMomentaryPushIn];
      BOOL flat=[kind isEqual:@"tool"]||[kind isEqual:@"toolbar"];
-     if(flat){
+     if(flat&&!systemNative){
       // One NSGlassEffectView belongs to the rail or command group. Never
       // put an additional glass bezel around any of its glyph controls.
       b.bezelStyle=NSBezelStyleRegularSquare;b.bordered=NO;
@@ -162,11 +162,11 @@ static napi_value SetControls(napi_env env,napi_callback_info info){
       [action refreshToolHighlight];
       b.contentTintColor=selected?(dark?[NSColor colorWithWhite:.16 alpha:1]:NSColor.whiteColor):NSColor.labelColor;
      }else{
-      ((ChompActionButton *)b).chompFlatTool=NO;
+      ((ChompActionButton *)b).chompFlatTool=NO;b.layer.backgroundColor=NSColor.clearColor.CGColor;
       b.bezelStyle=sidebar&&!selected?NSBezelStyleAccessoryBar:NSBezelStyleGlass;
       b.bordered=!sidebar||selected;
       b.borderShape=iconOnly&&fabs(r.size.width-r.size.height)<2?NSControlBorderShapeCircle:NSControlBorderShapeCapsule;
-      BOOL primary=[d[@"primary"] boolValue];b.tintProminence=primary?NSTintProminencePrimary:NSTintProminenceAutomatic;b.bezelColor=primary?teal:nil;b.contentTintColor=primary?(dark?ControlColor(@"#102b25"):NSColor.whiteColor):selected?teal:nil;
+      BOOL primary=[d[@"primary"] boolValue];b.tintProminence=primary||systemNative&&selected?NSTintProminencePrimary:NSTintProminenceAutomatic;b.bezelColor=primary?teal:nil;b.contentTintColor=systemNative?nil:primary?(dark?ControlColor(@"#102b25"):NSColor.whiteColor):selected?teal:nil;
      }
      if(icon){NSData *png=[[NSData alloc]initWithBase64EncodedString:d[@"image"] options:0];NSImage *image=[[NSImage alloc]initWithData:png];if(!image){[view removeFromSuperview];[host.controls removeObjectForKey:key];continue;}image.size=NSMakeSize(18,18);[image setTemplate:YES];b.image=image;b.imagePosition=iconOnly?NSImageOnly:NSImageLeft;}}
    }else if([view isKindOfClass:NSSwitch.class]){[(NSSwitch *)view setContinuous:NO];[(NSSwitch *)view setState:[d[@"selected"] boolValue]?NSControlStateValueOn:NSControlStateValueOff];}

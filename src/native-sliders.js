@@ -28,7 +28,7 @@ export function installNativeSliders(api,root=document.documentElement){
    if(!enabled()){if(last||acknowledged.size)await api.setNativeSliders(null);clear();return;}
    for(const [id,input] of byId)if(!input.isConnected)byId.delete(id);
    const items=[];for(const input of root.querySelectorAll('input[type=range]')){const d=descriptor(input);if(d)items.push(d);if(items.length===96)break;}
-   const payload={sliders:items,dark:root.dataset.theme==='dark'},key=JSON.stringify(payload);
+   const payload={sliders:items,dark:root.dataset.theme==='dark',systemNative:root.dataset.glassMode==='system'},key=JSON.stringify(payload);
    if(key===last)return;
    const ok=await api.setNativeSliders(payload);
    if(!ok||currentEpoch!==epoch||!enabled()){clear();if(ok)await api.setNativeSliders(null);return;}
@@ -49,7 +49,7 @@ export function installNativeSliders(api,root=document.documentElement){
  root.addEventListener('input',schedule,true);root.addEventListener('change',schedule,true);
  window.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);window.addEventListener('focus',reset);window.addEventListener('blur',reset);
  const observer=new ResizeObserver(schedule);observer.observe(root);
- new MutationObserver(schedule).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open','disabled','inert','data-theme','data-glass','style','min','max','type']});
+ new MutationObserver(schedule).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open','disabled','inert','data-theme','data-glass','data-glass-mode','style','min','max','type']});
  for(const q of ['(prefers-reduced-transparency: reduce)','(forced-colors: active)'])matchMedia(q).addEventListener('change',reset);
  schedule();
 }
