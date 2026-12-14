@@ -35,6 +35,9 @@ def read_manifest(path):
         if item.get("alpha") is not None:
             if not item.get("alpha_review") or item["alpha_review"]!="approved": raise ValueError("Soft alpha annotation requires separate review")
             item["alpha"]=local(item["alpha"])
+        if item.get("people_instances") is not None:
+            if item.get("instances_review")!="approved": raise ValueError("Person instance annotations require review")
+            item["people_instances"]=local(item["people_instances"])
     if not all(counts.values()):
         raise ValueError("Require separate nonempty train, validation and test splits")
     return records
@@ -94,8 +97,21 @@ def corpus_digest(records):
     # Bind evaluation to image and annotation bytes, not merely paths in JSON.
     digest=hashlib.sha256()
     for row in records:
-        digest.update(json.dumps({k:v for k,v in row.items() if k not in ("image","mask","alpha")},sort_keys=True,ensure_ascii=False).encode())
-        for key in ("image","mask","alpha"):
+        digest.update(json.dumps({k:v for k,v in row.items() if k not in ("image","mask","alpha","people_instances")},sort_keys=True,ensure_ascii=False).encode())
+        for key in ("image","mask","alpha","people_instances"):
             digest.update(key.encode())
             if row.get(key): digest.update(hashlib.sha256(row[key].read_bytes()).digest())
     return digest.hexdigest()
+
+def load_people_instances(item,labels):
+    """Positive integer IDs identify individual reviewed people, zero is background."""
+    import numpy as np
+    from PIL import Image
+    if not item.get("people_instances"): return None
+    with Image.open(item["people_instances"]) as im:
+        if im.format!="PNG" or im.mode not in ("L","I","I;16","I;16B","I;16L"):
+            raise ValueError("Person instances must be an integer PNG")
+        ids=np.asarray(im,dtype=np.int32).copy()
+    if ids.shape!=labels.shape or ids.min()<0 or np.any((ids>0)&(labels!=1)) or np.any((labels==1)&(ids==0)):
+        raise ValueError("Person IDs must cover the complete labeled person class only")
+    return ids

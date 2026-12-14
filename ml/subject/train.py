@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.data import Dataset, DataLoader
-from dataset import read_manifest, load_pair, letterbox, load_alpha, letterbox_alpha, corpus_digest
+from dataset import read_manifest, load_pair, letterbox, load_alpha, load_people_instances, letterbox_alpha, corpus_digest
 from model import ChompSubject, ExportSubject, loss_fn, subject_logit
 
 class Corpus(Dataset):
@@ -61,6 +61,7 @@ def main():
     for item in records:
         image,labels=load_pair(item)
         load_alpha(item,image.size)
+        load_people_instances(item,labels)
         if item["split"]=="train": classes.update(np.unique(labels).tolist())
     if not {0,1,2,3}.issubset(classes): raise ValueError("Training split must contain background, people, animals and objects")
     args.output.mkdir(parents=True,exist_ok=False)

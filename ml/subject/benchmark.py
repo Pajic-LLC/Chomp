@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
-from dataset import read_manifest, load_pair, letterbox, load_alpha, corpus_digest
+from dataset import read_manifest, load_pair, letterbox, load_alpha, load_people_instances, corpus_digest
 
 def edge(mask, radius=1):
     im=Image.fromarray(mask.astype(np.uint8)*255)
@@ -69,7 +69,16 @@ def main():
             row["alphaMAE"]=float(np.abs(coverage-true_alpha).mean())
             band=(true_alpha>.01)&(true_alpha<.99)
             if band.any(): row["fractionalAlphaMAE"]=float(np.abs(coverage[band]-true_alpha[band]).mean())
-        if not (labels>0).any(): row["negativeFalsePositive"]=float(((coverage>=.5)&(labels!=255)).sum()/max(1,(labels!=255).sum()))
+        if not ((labels>0)&(labels!=255)).any(): row["negativeFalsePositive"]=float(((coverage>=.5)&(labels!=255)).sum()/max(1,(labels!=255).sum()))
+        instances=load_people_instances(item,labels)
+        if instances is not None:
+            ids=np.unique(instances); ids=ids[ids>0]
+            if len(ids):
+                pred=coverage>=.5
+                recalls=[float((pred&(instances==i)).sum()/(instances==i).sum()) for i in ids]
+                row["worstPersonInstanceRecall"]=min(recalls)
+                row["meanPersonInstanceRecall"]=float(np.mean(recalls))
+                if len(ids)>1: row["groupWorstPersonRecall"]=min(recalls)
         rows.append(row)
     keys={k for row in rows for k in row if k not in ("group","source","image")}
     report={"count":len(rows),"metrics":{k:float(np.mean([r[k] for r in rows if k in r])) for k in sorted(keys)},"images":rows,"manifestSha256":corpus_digest(records),"modelSha256":spec["sha256"] if args.model else None,"worstIou":min(r["iou"] for r in rows)}

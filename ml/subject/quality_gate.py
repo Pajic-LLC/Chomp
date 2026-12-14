@@ -42,6 +42,15 @@ def evaluate(candidate,baseline,minimum):
     people=[i for i in a if "personRecall" in a[i]]
     missed=[i for i in people if a[i]["personRecall"]<.70]
     if missed: failures.append("Major person omission in "+str(len(missed))+" images")
+    for k,floor,count in (("worstPersonInstanceRecall",.90,40),("groupWorstPersonRecall",.88,20)):
+        keys=[i for i in a if k in a[i]]
+        if set(keys)!={i for i in b if k in b[i]}: raise ValueError("Person instance coverage differs")
+        if len(keys)<count:
+            failures.append("Insufficient examples: "+k); continue
+        x,y=mean(a[i][k] for i in keys),mean(b[i][k] for i in keys)
+        result[k]={"candidate":x,"baseline":y,"delta":x-y,"count":len(keys)}
+        if x<floor or x<y-.02: failures.append("Target missed: "+k)
+        if any(a[i][k]<.70 for i in keys): failures.append("Entire or partial person missed: "+k)
     worst=sorted(a,key=lambda i:a[i]["iou"])[:20]
     return {"passed":not failures,"failures":failures,"metrics":result,
             "worst":[{"group":i[0],"image":i[1],"candidate":a[i]["iou"],"baseline":b[i]["iou"]} for i in worst]}
