@@ -1,0 +1,26 @@
+# Chomp-owned semantic subject model (development)
+
+The encoder/decoder in model.py is our own trainable architecture, with semantic supervision for people, animals, and intended objects. Its exported ONNX output is a single foreground logit compatible with the Chomp adapter. The model is **not trained or distributed yet**. No third-party model weights are represented as ours.
+
+## Dataset contract
+
+Use photographs and pixel-level annotations whose collection, training and commercial model distribution rights are documented. Each annotation is a grayscale or indexed PNG, same dimensions as the EXIF-normalized image: 0 background, 1 person, 2 animal, 3 other intended subject, 255 ignore/unlabeled. Annotate the intended foreground, not every incidental object. Include people in groups, full-body, tight crops, hair, limbs, occlusion, clutter, difficult lighting, similar foreground/background colors, animals, objects and negative scenes.
+
+Create a JSON manifest within a local corpus folder, with records containing image, mask, group, split (train, validation, test), rights and source. Related photos belong in the same split; duplicate exact images are rejected. Keep real photos and checkpoints outside Git. Rights fields are evidence references, not automatic legal approval.
+
+## Train and evaluate
+
+Use a dedicated Python environment with PyTorch, NumPy, Pillow, ONNX and ONNX Runtime. Resolve and lock the environment on the training workstation; do not add it to the desktop product runtime. Example:
+
+```sh
+cd ml/subject
+python train.py /local/corpus/manifest.json /local/chomp-subject-run --device mps --epochs 60 --batch 2
+python benchmark.py /local/corpus/manifest.json /local/heldout-report.json --model /local/chomp-subject-run
+python benchmark.py /local/corpus/manifest.json /local/native-report.json --native-helper ../../build/chomp-subject
+```
+
+Benchmark computes original-resolution mask IoU, boundary F1 and per-class recall on the untouched test split. Compare against manually generated Pixelmator Pro masks on the same photos (evaluate their exported masks independently). Report per-category and difficult-case failures, not just average accuracy. Suggested internal targets, not claimed results: mean IoU >= .85, person recall >= .92 and boundary F1 >= .75 with no systematic omitted limbs or entire people. Use a separate final test corpus after model selection.
+
+## Shipping gate
+
+Training writes commercialReview: pending. The existing adapter deliberately rejects this until rights, metrics, weights digest, native-runtime packaging, actual inference, memory/latency and license notices are reviewed. No automatic network downloads or user-image uploads. Add an approved checkpoint and pinned ONNX runtime to both platforms only after review. Apple Vision's people/instance fusion is the current macOS runtime; Windows still has the classical fallback until a reviewed model ships.

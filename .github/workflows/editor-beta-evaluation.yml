@@ -26,6 +26,8 @@ jobs:
       - name: Validate update helper shell syntax before building
         run: /bin/sh -n electron/mac-replace.sh
       - run: pnpm install --frozen-lockfile
+      - name: Check subject training and benchmark source syntax
+        run: python3 -m py_compile ml/subject/dataset.py ml/subject/model.py ml/subject/train.py ml/subject/benchmark.py
       - run: pnpm test
       - run: node scripts/test-installer-art.mjs
       - run: node --test tests/preferences.test.cjs

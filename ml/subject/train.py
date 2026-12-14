@@ -1,0 +1,84 @@
+"""Train and export a candidate, not an approved shipping checkpoint."""
+import argparse
+import hashlib
+import json
+import random
+from pathlib import Path
+import numpy as np
+import torch
+from torch.utils.data import Dataset, DataLoader
+from dataset import read_manifest, load_pair, letterbox
+from model import ChompSubject, ExportSubject, loss_fn, subject_logit
+
+class Corpus(Dataset):
+    def __init__(self,items,side,augment=False):
+        self.items,self.side,self.augment=items,side,augment
+    def __len__(self): return len(self.items)
+    def __getitem__(self,index):
+        rgb,labels,_=letterbox(*load_pair(self.items[index]),self.side)
+        if self.augment:
+            if random.random()<.5:
+                rgb,labels=rgb[:,:,::-1].copy(),labels[:,::-1].copy()
+            rgb=np.clip(rgb*random.uniform(.8,1.2)+random.uniform(-.15,.15),-1,1)
+        return torch.from_numpy(rgb),torch.from_numpy(labels.astype(np.int64))
+
+def validate(model,loader,device):
+    model.eval()
+    iou=[]; people=[]
+    with torch.no_grad():
+        for x,y in loader:
+            x,y=x.to(device),y.to(device)
+            pred=subject_logit(model(x))[:,0]>=0
+            valid=y!=255; true=(y>0)&valid
+            for p,t,v,labels in zip(pred,true,valid,y):
+                union=((p|t)&v).sum().item()
+                iou.append(((p&t)&v).sum().item()/union if union else 1.)
+                human=labels==1
+                if human.any(): people.append((p&human).sum().item()/human.sum().item())
+    return {"iou":float(np.mean(iou)), "personRecall":float(np.mean(people)) if people else None}
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("manifest"); ap.add_argument("output",type=Path); ap.add_argument("--size",type=int,default=512)
+    ap.add_argument("--epochs",type=int,default=60); ap.add_argument("--batch",type=int,default=4)
+    ap.add_argument("--device",choices=["cpu","cuda","mps"],default="cpu"); ap.add_argument("--seed",type=int,default=12012)
+    args=ap.parse_args()
+    if args.size<128 or args.size>1024 or args.size%16 or args.epochs<1 or args.batch<1: ap.error("Invalid training size/epochs/batch")
+    random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
+    records=read_manifest(args.manifest)
+    # Validate all rights declarations and annotation shape/class contract before training.
+    classes=set()
+    for item in records:
+        _,labels=load_pair(item)
+        if item["split"]=="train": classes.update(np.unique(labels).tolist())
+    if not {0,1,2,3}.issubset(classes): raise ValueError("Training split must contain background, people, animals and objects")
+    args.output.mkdir(parents=True,exist_ok=False)
+    train=DataLoader(Corpus([i for i in records if i["split"]=="train"],args.size,True),batch_size=args.batch,shuffle=True)
+    val=DataLoader(Corpus([i for i in records if i["split"]=="validation"],args.size),batch_size=1)
+    device=torch.device(args.device); model=ChompSubject().to(device)
+    opt=torch.optim.AdamW(model.parameters(),lr=3e-4,weight_decay=1e-4)
+    schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,args.epochs)
+    best=-1; history=[]
+    for epoch in range(args.epochs):
+        model.train(); losses=[]
+        for x,y in train:
+            opt.zero_grad(set_to_none=True); loss=loss_fn(model(x.to(device)),y.to(device))
+            if not torch.isfinite(loss): raise RuntimeError("Nonfinite training loss")
+            loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(),5.); opt.step(); losses.append(loss.item())
+        schedule.step(); score=validate(model,val,device)
+        history.append({"epoch":epoch+1,"loss":float(np.mean(losses)),**score}); print(json.dumps(history[-1]),flush=True)
+        if score["iou"]>best:
+            best=score["iou"]; torch.save(model.state_dict(),args.output/"checkpoint.pt")
+    model=ChompSubject()
+    model.load_state_dict(torch.load(args.output/"checkpoint.pt",map_location="cpu",weights_only=True))
+    wrapper=ExportSubject(model.eval())
+    artifact=args.output/"model.onnx"
+    torch.onnx.export(wrapper,torch.zeros(1,3,args.size,args.size),str(artifact),input_names=["rgb"],output_names=["alpha"],opset_version=17,dynamo=False)
+    import onnx
+    onnx.checker.check_model(str(artifact))
+    digest=hashlib.sha256(artifact.read_bytes()).hexdigest()
+    manifest={"schema":1,"id":"pajic-chomp-subject-v1","license":"Pajic proprietary; training-data rights review pending","provenance":"Chomp-owned architecture, locally trained; corpus manifest SHA-256 "+hashlib.sha256(Path(args.manifest).read_bytes()).hexdigest(),"commercialReview":"pending","sha256":digest,"width":args.size,"height":args.size,"input":"rgb","output":"alpha","activation":"logit","mean":[.5]*3,"std":[.5]*3,"resizeMode":"letterbox"}
+    (args.output/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    (args.output/"training-report.json").write_text(json.dumps({"seed":args.seed,"device":args.device,"history":history},indent=2)+"\n")
+    print("Candidate only. Run the held-out photo benchmark and review rights before approval.")
+if __name__=="__main__": main()
