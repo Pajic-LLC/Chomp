@@ -3,3 +3,5 @@ Chomp's shared ONNX adapter is implemented but no neural weights or ONNX runtime
 
 ## Beta 12 recognition pipeline
 On macOS, independently execute the general foreground-instance request and the accurate person segmentation request. Fuse their soft masks so a missed person is not excluded by general saliency. A failure of one request does not disable the other. Protect confident semantic coverage from the local color-matting pass. For reviewed neural models, use the declared resize mode; the Chomp training contract uses aspect-preserving letterbox, then removes padding before resampling to the source. The classical fallback remains nonsemantic. No own trained checkpoint is shipped yet; see the training and photo benchmark workflow in `ml/subject/README.md`. Apple Vision is an OS-provided ML model, not a Pajic-trained model.
+
+The v2 trainable architecture has independent scene context and full-resolution learned detail recovery; no v2 weights are bundled or approved. Training/export parity and smoke tests do not establish photographic quality.

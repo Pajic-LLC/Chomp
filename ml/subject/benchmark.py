@@ -27,7 +27,7 @@ def metrics(pred,labels):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("manifest"); ap.add_argument("report",type=Path); group=ap.add_mutually_exclusive_group(required=True)
-    group.add_argument("--model",type=Path); group.add_argument("--native-helper",type=Path)
+    group.add_argument("--model",type=Path); group.add_argument("--native-helper",type=Path); group.add_argument("--external-masks",type=Path,help="JSON mapping image IDs to reference application PNG masks")
     args=ap.parse_args(); records=[i for i in read_manifest(args.manifest) if i["split"]=="test"]
     if args.model:
         import onnxruntime as ort
@@ -36,6 +36,7 @@ def main():
         if hashlib.sha256(model.read_bytes()).hexdigest()!=spec["sha256"]: raise ValueError("Model hash mismatch")
         if spec["width"]!=spec["height"] or spec["resizeMode"]!="letterbox": raise ValueError("Unsupported benchmark model geometry")
         session=ort.InferenceSession(str(model),providers=["CPUExecutionProvider"])
+    external=json.loads(args.external_masks.read_text()) if args.external_masks else None
     rows=[]
     for item in records:
         image,labels=load_pair(item)
@@ -46,6 +47,14 @@ def main():
             alpha=1/(1+np.exp(-np.clip(logits,-80,80)))
             cropped=Image.fromarray(alpha[y:y+h,x:x+w].astype(np.float32))
             pred=np.asarray(cropped.resize(image.size,Image.Resampling.BILINEAR))>=.5
+        elif external is not None:
+            key=item["group"]+"/"+item["image"].name
+            if key not in external: raise ValueError("Missing external mask: "+key)
+            maskpath=(args.external_masks.resolve().parent/external[key]).resolve()
+            if not maskpath.is_relative_to(args.external_masks.resolve().parent): raise ValueError("External mask path escapes benchmark directory")
+            with Image.open(maskpath) as mask:
+                if mask.size!=image.size: raise ValueError("External mask must match original photo resolution")
+                pred=np.asarray(mask.convert("L"))>=128
         else:
             with tempfile.TemporaryDirectory() as tmp:
                 inp,out=Path(tmp)/"photo.png",Path(tmp)/"mask.png"
@@ -54,9 +63,9 @@ def main():
                 subprocess.run([str(args.native_helper.resolve()),str(inp),str(out)],check=True,timeout=120)
                 with Image.open(out) as mask:
                     pred=np.asarray(mask.convert("L").resize((labels.shape[1],labels.shape[0]),Image.Resampling.BILINEAR))>=128
-        rows.append({"group":item["group"],"source":item["source"],**metrics(pred,labels)})
-    keys={k for row in rows for k in row if k not in ("group","source")}
-    report={"count":len(rows),"metrics":{k:float(np.mean([r[k] for r in rows if k in r])) for k in sorted(keys)},"images":rows}
+        rows.append({"group":item["group"],"source":item["source"],"image":item["image"].name,**metrics(pred,labels)})
+    keys={k for row in rows for k in row if k not in ("group","source","image")}
+    report={"count":len(rows),"metrics":{k:float(np.mean([r[k] for r in rows if k in r])) for k in sorted(keys)},"images":rows,"manifestSha256":hashlib.sha256(Path(args.manifest).read_bytes()).hexdigest(),"modelSha256":spec["sha256"] if args.model else None,"worstIou":min(r["iou"] for r in rows)}
     args.report.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report["metrics"],indent=2))
 if __name__=="__main__": main()

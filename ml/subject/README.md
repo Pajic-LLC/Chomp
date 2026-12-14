@@ -24,3 +24,6 @@ Benchmark computes original-resolution mask IoU, boundary F1 and per-class recal
 ## Shipping gate
 
 Training writes commercialReview: pending. The existing adapter deliberately rejects this until rights, metrics, weights digest, native-runtime packaging, actual inference, memory/latency and license notices are reviewed. No automatic network downloads or user-image uploads. Add an approved checkpoint and pinned ONNX runtime to both platforms only after review. Apple Vision's people/instance fusion is the current macOS runtime; Windows still has the classical fallback until a reviewed model ships.
+
+## v2: scene understanding + detail recovery
+A five-stage residual encoder with multiscale dilated context and whole-image descriptor recognizes subjects globally. Auxiliary semantic supervision reinforces recognition; a full-resolution RGB detail branch learns boundary confidence and bounded residuals. Tversky loss emphasizes omitted foreground. The export still uses the existing single-channel foreground ONNX contract. Training now verifies actual ONNX/PyTorch numerical parity before producing candidate metadata. The held-out benchmark accepts aligned external masks (e.g. Pixelmator Pro) by group/image filename; these are evaluation-only, not training targets. Compare results against human ground truth, not against each other alone.
