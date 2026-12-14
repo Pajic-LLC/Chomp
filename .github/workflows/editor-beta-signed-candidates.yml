@@ -97,7 +97,8 @@ jobs:
             }
             $files = @(Get-ChildItem release -Recurse -File | Where-Object { $_.Name -eq 'Chomp.exe' -or $_.Name -eq 'dade-beta.exe' -or $_.Name -like 'Chomp-*-Setup.exe' })
             if ($files.Count -lt 3) { throw "Expected signed app, helper and installer" }
-            foreach ($file in $files) { if ((Get-AuthenticodeSignature $file.FullName).Status -ne 'Valid') { throw "Invalid signature: $($file.Name)" } }
+            $pins = (Get-Content electron/editor-update-trust.json -Raw | ConvertFrom-Json).windowsSignerThumbprints
+            foreach ($file in $files) { $signature = Get-AuthenticodeSignature $file.FullName; if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -notin $pins) { throw "Invalid or unpinned signature: $($file.Name)" } }
           } finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }
       - name: Build signed and notarized macOS installer
         if: runner.os == 'macOS'
@@ -112,6 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$CSC_LINK" && test -n "$CSC_KEY_PASSWORD" && test -n "$MAC_SIGN_IDENTITY" && test -n "$APPLE_ID" && test -n "$APPLE_APP_SPECIFIC_PASSWORD" && test -n "$APPLE_TEAM_ID"
+          test "$APPLE_TEAM_ID" = "$(node -p 'require("./electron/editor-update-trust.json").macTeamId')"
           export CSC_IDENTITY_AUTO_DISCOVERY=true
           node scripts/verify-deeds-resources.mjs
           node scripts/icons.mjs
@@ -126,6 +128,9 @@ jobs:
           codesign --verify --strict "$app/Contents/Resources/deeds/dade-mac-enclave"
           codesign -dv --verbose=4 "$app/Contents/Resources/deeds/dade-mac-enclave" 2>&1 | grep -q 'Authority=Developer ID Application'
           codesign -dv --verbose=4 "$app" 2>&1 | grep -q 'Authority=Developer ID Application'
+          for signed in "$app" "$app/Contents/Resources/deeds/dade-beta" "$app/Contents/Resources/deeds/dade-mac-enclave"; do
+            codesign -dv --verbose=4 "$signed" 2>&1 | grep -Fx "TeamIdentifier=$APPLE_TEAM_ID"
+          done
           codesign -dv --verbose=4 "$app/Contents/Resources/deeds/dade-beta" 2>&1 | grep -q 'Authority=Developer ID Application'
           xcrun stapler validate "$app"
           spctl --assess --type execute --verbose "$app"
