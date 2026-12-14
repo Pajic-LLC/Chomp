@@ -1,8 +1,5 @@
-# Chomp 3.0 Beta 12 — development candidate
+# Chomp 3.0 Beta 13 — development candidate
 
-- Windows Setup About is now a discreet accessible text hyperlink.
-- macOS Select Subject independently recognizes people and foreground objects, preserving both masks and protecting semantic confidence during local edge refinement.
-- Chomp semantic model input preserves source aspect ratio and uses approved local model assets only.
-- Own model training and photographic validation infrastructure added; no trained checkpoint or claimed benchmark result yet.
+Based on the successfully validated and published Beta 12 application tree. Focus: launch stabilization, regressions, reliability and user-reported issues. Chomp Subject v3 training remains deferred until reviewed photographic data is available; no untrained weights bundled.
 
-Nonpublishing candidate; Beta 11 remains available through the updater.
+Nonpublishing candidate. Beta 12 remains available through the Beta updater channel. No commercial release authorized.

@@ -1,7 +1,7 @@
 name: Chomp subject model development smoke
 on:
   push:
-    branches: [release-readiness/3.0-beta.12-candidate]
+    branches: [release-readiness/3.0-beta.13-candidate]
     paths: ['ml/subject/**', '.github/workflows/subject-model-development.yml']
   workflow_dispatch:
 permissions:
