@@ -569,3 +569,8 @@
 :root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row:has(>select){flex-wrap:wrap;gap:7px}
 :root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row>select{width:auto;min-width:min(100%,140px);max-width:100%;flex:1 1 160px}
 :root[data-product=editor] .studio-workspace :is(.studio-text-context,.studio-inline) select{max-width:100%;min-width:0;flex:1 1 120px}
+
+/* Override older two-column inspector rules only for select rows; numeric
+   and color controls retain their intentionally compact layouts. */
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label:has(>select):not(.studio-color-field){display:flex!important;flex-direction:column!important;align-items:stretch!important;grid-template-columns:none!important;}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label>select{width:100%!important;max-width:100%!important;min-width:0!important;flex:none!important;}

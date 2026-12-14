@@ -88,6 +88,8 @@ static BOOL ConfigurePopup(ChompPopUpButton *p,NSArray<NSDictionary *> *options,
  if(selected>=0){if(p.indexOfSelectedItem!=selected)[p selectItemAtIndex:selected];}
  else [p selectItem:nil];
  [p synchronizeTitleAndSelectedItem];
+ // Let the open menu reveal complete option labels even if the control is narrow.
+ CGFloat width=p.frame.size.width;NSDictionary *attributes=@{NSFontAttributeName:[NSFont menuFontOfSize:0]};for(NSDictionary *option in options)width=MAX(width,ceil([option[@"label"] sizeWithAttributes:attributes].width)+44);CGFloat screenWidth=p.window.screen?p.window.screen.visibleFrame.size.width:1024;p.menu.minimumWidth=MIN(width,MAX(120,screenWidth-32));
  // Only acknowledge a rendered popup if AppKit actually has all items and
  // the selected title/index matches the editor's source of truth.
  for(NSUInteger i=0;i<options.count;i++){NSMenuItem *item=[p itemAtIndex:(NSInteger)i];if(![item.title isEqualToString:options[i][@"label"]]||item.enabled==[options[i][@"disabled"] boolValue])return NO;}
