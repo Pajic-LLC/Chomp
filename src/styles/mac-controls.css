@@ -560,3 +560,12 @@
 :root[data-product=editor] .studio-color-adjustments #s-adjust-geometry-result:not([hidden]){display:grid;gap:5px;margin:0;min-width:0}
 :root[data-product=editor] .studio-color-adjustments #s-adjust-depth-preview{display:block;width:min(112px,100%);height:auto;aspect-ratio:1;justify-self:center;border-radius:8px;border:1px solid var(--studio-edge)}
 :root[data-product=editor] .studio-color-adjustments #s-adjust-geometry-result figcaption{font-size:11px;color:var(--muted);line-height:1.35;text-align:center}
+
+/* Dropdowns use real available width. Long option labels get their own row
+   instead of competing for a fixed 48% share of a floating inspector. */
+:root[data-product=editor] :is(.studio-workspace,.studio-canvas-edit-panel,.studio-adjustment-dialog,.chomp-dialog) label:has(>select){display:flex;flex-direction:column;align-items:stretch;white-space:normal;gap:4px;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+:root[data-product=editor] :is(.studio-workspace,.studio-canvas-edit-panel,.studio-adjustment-dialog,.chomp-dialog) label>select{width:100%;max-width:100%;min-width:0;flex:0 0 auto;box-sizing:border-box}
+:root[data-product=editor] .studio-workspace.studio-mac-layout .studio-inspector :is(.studio-options,.studio-node-controls) label:has(>select){display:flex;flex-direction:column;align-items:stretch;width:100%}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row:has(>select){flex-wrap:wrap;gap:7px}
+:root[data-product=editor][data-platform=darwin] .mac-settings-overlay .pref-row>select{width:auto;min-width:min(100%,140px);max-width:100%;flex:1 1 160px}
+:root[data-product=editor] .studio-workspace :is(.studio-text-context,.studio-inline) select{max-width:100%;min-width:0;flex:1 1 120px}
