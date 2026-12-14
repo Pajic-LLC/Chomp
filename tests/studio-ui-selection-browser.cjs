@@ -12,6 +12,28 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  const box=await label.boundingBox();
  await page.mouse.move(box.x+2,box.y+3);await page.mouse.down();await page.mouse.move(box.x+Math.min(box.width-2,100),box.y+3,{steps:12});await page.mouse.up();
  assert.equal(await page.evaluate(()=>getSelection().toString()),'','Dragging inspector labels must not select UI text');
+ // Transform only the selection, with the actual artwork and layer stack unchanged.
+ await page.locator('#s-zoom').fill('400');await page.locator('#s-zoom').press('Enter');
+ await page.locator('[data-tool="select"]').first().click();
+ const art=page.locator('canvas[aria-label="Artwork canvas"]'),r=await art.boundingBox();
+ const pos=(x,y)=>[r.x+r.width*x,r.y+r.height*y],drag=async(a,b)=>{await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(...b,{steps:8});await page.mouse.up();};
+ const snapshot=()=>art.evaluate(el=>el.toDataURL());
+ const before=await snapshot(),layersBefore=await page.locator('#s-layer-count').textContent();
+ await drag(pos(.2,.2),pos(.45,.45));
+ const count=await page.locator('#s-selection-count').textContent();
+ assert.notEqual(count,'No selection');
+ await page.mouse.move(...pos(.32,.32));await expect.poll(()=>art.evaluate(el=>getComputedStyle(el).cursor)).toBe('move');
+ await drag(pos(.32,.32),pos(.55,.55));
+ await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
+ await expect(page.locator('#s-warp-w')).toBeVisible();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#s-selection-count')).toHaveText(count);
+ assert.equal(await snapshot(),before,'Moving the selection must not alter artwork pixels');
+ assert.equal(await page.locator('#s-layer-count').textContent(),layersBefore);
+ await expect(page.locator('#s-select-boundary')).toBeEnabled();
+ await page.locator('#s-select-boundary').click();await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
+ await page.keyboard.press('Escape');await expect(page.locator('#s-selection-count')).toHaveText(count);
+ assert.equal(await snapshot(),before,'Cancelling a boundary edit must not alter artwork');
  await page.keyboard.press('Control+,');await page.locator('[data-settings-section=toolbar]').click();
  assert.equal(await computed(page.locator('.toolbar-section-head h3').first()),'none');
  const search=page.locator('#pref-toolbar-search');await search.fill('Brush');assert.equal(await computed(search),'text');await search.press('Control+a');await expect.poll(()=>search.evaluate(el=>el.selectionEnd-el.selectionStart)).toBe(5);
