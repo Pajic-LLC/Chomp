@@ -85,12 +85,15 @@ def main():
             best=rank; torch.save(model.state_dict(),args.output/"checkpoint.pt")
     model=ChompSubject()
     model.load_state_dict(torch.load(args.output/"checkpoint.pt",map_location="cpu",weights_only=True))
-    wrapper=ExportSubject(model.eval())
+    wrapper=ExportSubject(model).eval()
     artifact=args.output/"model.onnx"
     torch.onnx.export(wrapper,torch.zeros(1,3,args.size,args.size),str(artifact),input_names=["rgb"],output_names=["alpha"],opset_version=17,dynamo=False)
     import onnx
     onnx.checker.check_model(str(artifact))
     import onnxruntime as ort
+    # The exporter restores the wrapper's original mode. Keep every nested
+    # BatchNorm layer in eval mode for the parity reference.
+    wrapper.eval()
     probe=torch.randn(1,3,args.size,args.size)
     with torch.no_grad(): expected=wrapper(probe).numpy()
     actual=ort.InferenceSession(str(artifact),providers=["CPUExecutionProvider"]).run(["alpha"],{"rgb":probe.numpy()})[0]
