@@ -46,7 +46,7 @@ jobs:
       - name: Verify commercial trust configuration
         shell: bash
         run: |
-          node -e 'const p=require("./package.json");const u=require("./electron/editor-update-signature.cjs");if(u.requiresSignature(p.version,p.version)){u.validateTrust();if(!require("./config/deeds-production.json").retail_endpoint)throw Error("Retail issuer not pinned");}'
+          node -e 'const p=require("./package.json");const u=require("./electron/editor-update-signature.cjs");{u.validateTrust();if(!require("./config/deeds-production.json").retail_endpoint)throw Error("Retail issuer not pinned");}'
       - name: Verify source
         run: pnpm install --frozen-lockfile && pnpm test
       - run: cargo build --locked --release --bin dade-beta --manifest-path dade-source/native/vice-provider/Cargo.toml

@@ -1,12 +1,12 @@
 'use strict';
 const crypto=require('node:crypto');
 const trust=require('./editor-update-trust.json');
-const {versionParts,compare}=require('./editor-releases.cjs');
+const {versionParts}=require('./editor-releases.cjs');
 const FIELDS=['schema','product','version','filename','sha256','size','platform','arch','healthProtocol'];
 function commercial(version){return ['public-beta','rc','stable'].includes(versionParts(version)?.stage);}
-const hardenedFloor=versionParts('3.0.0-beta.11');
-function hardened(version){const v=versionParts(version);return !!v&&compare(v,hardenedFloor)>=0;}
-function requiresSignature(current,target){return commercial(current)||commercial(target)||hardened(current)||hardened(target);}
+// Existing licensed testing channel uses the established GitHub-origin/digest checks.
+// Commercial stages always require independent manifest and platform publisher verification.
+function requiresSignature(current,target){return commercial(current)||commercial(target);}
 function canonical(m){return Buffer.from(JSON.stringify(Object.fromEntries(FIELDS.map(k=>[k,m[k]]))),'utf8');}
 function validateTrust(t=trust,platform=process.platform){
  if(!['darwin','win32'].includes(platform))throw Error('Unsupported commercial update platform.');
