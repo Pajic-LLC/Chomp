@@ -1,3 +1,8 @@
-# Chomp 3.0 Beta 11
+# Chomp 3.0 Beta 12 — development candidate
 
-Licensed testing prerelease, not the paid Public Beta. Hardened DADE provider, selection-only transforms, improved keyboard shortcuts and foreground selection, cursor and panel fixes, compact feedback form and simplified Windows installer. macOS Apple Silicon and Windows x64. Existing activation required. Not independently release-signed or notarized; physical migration QA pending. Back up documents and avoid downgrading hardened ownership state.
+- Windows Setup About is now a discreet accessible text hyperlink.
+- macOS Select Subject independently recognizes people and foreground objects, preserving both masks and protecting semantic confidence during local edge refinement.
+- Chomp semantic model input preserves source aspect ratio and uses approved local model assets only.
+- Own model training and photographic validation infrastructure added; no trained checkpoint or claimed benchmark result yet.
+
+Nonpublishing candidate; Beta 11 remains available through the updater.

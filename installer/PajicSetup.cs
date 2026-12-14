@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -252,7 +253,15 @@ internal sealed class SetupWindow : Window {
         BuildPage(content);
         var footer=new Grid{Margin=new Thickness(0,16,0,0)};
         footer.ColumnDefinitions.Add(new ColumnDefinition());footer.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-        var about=Pill("About",false,true);about.HorizontalAlignment=HorizontalAlignment.Left;about.FontSize=11;about.Padding=new Thickness(4,2,4,2);about.Click+=(s,e)=>MessageBox.Show(this,"Chomp\n"+VersionLabel()+"\n\nPajic LLC","About Chomp",MessageBoxButton.OK,MessageBoxImage.Information);Place(footer,about);
+        var about=Text("",11,colors.Muted);about.HorizontalAlignment=HorizontalAlignment.Left;about.VerticalAlignment=VerticalAlignment.Center;
+        var aboutLink=new Hyperlink(new Run("About")){Foreground=colors.Muted,TextDecorations=null,Cursor=Cursors.Hand};
+        AutomationProperties.SetName(aboutLink,"About Chomp");
+        aboutLink.MouseEnter+=(s,e)=>{aboutLink.Foreground=colors.Ink;aboutLink.TextDecorations=TextDecorations.Underline;};
+        aboutLink.MouseLeave+=(s,e)=>{if(!aboutLink.IsKeyboardFocused){aboutLink.Foreground=colors.Muted;aboutLink.TextDecorations=null;}};
+        aboutLink.GotKeyboardFocus+=(s,e)=>{aboutLink.Foreground=colors.Ink;aboutLink.TextDecorations=TextDecorations.Underline;};
+        aboutLink.LostKeyboardFocus+=(s,e)=>{if(!aboutLink.IsMouseOver){aboutLink.Foreground=colors.Muted;aboutLink.TextDecorations=null;}};
+        aboutLink.Click+=(s,e)=>MessageBox.Show(this,"Chomp\n"+VersionLabel()+"\n\nPajic LLC","About Chomp",MessageBoxButton.OK,MessageBoxImage.Information);
+        about.Inlines.Add(aboutLink);Place(footer,about);
         var florida=Text("Made in Florida",11,colors.Muted);florida.VerticalAlignment=VerticalAlignment.Center;Place(footer,florida,0,1);Place(layout,footer,2);
         if(animate&&SystemParameters.ClientAreaAnimation&&!highContrast){content.Opacity=0;content.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(140)));}
     }

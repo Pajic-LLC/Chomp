@@ -25,3 +25,5 @@ assert.match(pkg.scripts['dist:win'],/installer-art\.mjs.*electron-builder/);
 const nsh=await fs.readFile(pkg.build.nsis.include,'utf8');
 for(const name of ['customWelcomePage','customFinishPage','customUnWelcomePage'])assert.ok(nsh.includes('!macro '+name));
 console.log('Pajic Windows installer assets, bitmap encoding and integration checks passed.');
+
+const setup=await fs.readFile('installer/PajicSetup.cs','utf8');assert.match(setup,/new Hyperlink\(new Run\("About"\)\)/);assert.doesNotMatch(setup,/Pill\("About"/);
