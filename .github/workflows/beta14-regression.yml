@@ -28,7 +28,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --check src/studio.js
+      - run: node --check src/studio.js && node --check electron/main.cjs && node --check electron/preload.cjs && node --check src/window-controls.js
       - run: pnpm test
       - if: runner.os == 'Linux'
         run: pnpm exec playwright install chromium --with-deps
@@ -41,6 +41,7 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           for i in {1..60}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/studio-window-controls-browser.cjs
           node tests/studio-ui-selection-browser.cjs
           node tests/studio-live-deformation-browser.cjs
           node tests/studio-tool-panels-browser.cjs
