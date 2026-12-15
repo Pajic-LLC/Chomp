@@ -17,7 +17,12 @@ export function brushLiquifySegment(field,from,to,options){
  if(!validLiquify(field)||!Array.isArray(from)||!Array.isArray(to)||from.length!==2||to.length!==2||![...from,...to,options.radius,options.aspect].every(Number.isFinite)||options.radius<=0||options.aspect<=0)return field;
  const ax=Math.max(1,options.aspect),ay=1/Math.min(1,options.aspect),dx=to[0]-from[0],dy=to[1]-from[1],distance=Math.hypot(dx*ax,dy*ay);
  if(distance<1e-8)return field;
- const original=field,registered=registerLiquifyRegion(field,options);field=registered.field;options=registered.options;const fine=options.regionIndex!==undefined||needsFine(field,options.radius,options.aspect),step=Math.max(options.radius*.22,options.pixelStep||0),n=Math.min(fine?1024:96,Math.max(1,Math.ceil(distance/step)));if(fine)field={...field,dabs:field.dabs.slice()};
+ const original=field,registered=registerLiquifyRegion(field,options);field=registered.field;options=registered.options;
+ // A moving brush must transport the pixels at its center, rather than repeatedly
+ // attenuate the displacement until the subject falls behind the cursor. Keep
+ // these dabs at source-pixel resolution, independently of the legacy 49x49 grid.
+ if(options.kind==='push'&&options.strength>0){const step=Math.max(options.radius*.24,1e-7),n=Math.max(1,Math.ceil(distance/step));if(n>20000)throw Error('Liquify segment exceeds the editable stroke budget.');let next={...field,dabs:[...(field.dabs||[])]};for(let i=1;i<=n;i++){const t=i/n,x=from[0]+dx*t,y=from[1]+dy*t;if(x<0||x>1||y<0||y>1)continue;next=appendFineDab(next,{...options,kind:'drag',x,y,dx:dx/n,dy:dy/n},true);}return next.dabs.length===(original.dabs?.length||0)?original:next;}
+ const fine=options.regionIndex!==undefined||needsFine(field,options.radius,options.aspect),step=Math.max(options.radius*.22,options.pixelStep||0),n=Math.min(fine?1024:96,Math.max(1,Math.ceil(distance/step)));if(fine)field={...field,dabs:field.dabs.slice()};
  for(let i=1;i<=n;i++){const t=(i-.5)/n,x=from[0]+dx*t,y=from[1]+dy*t;if(x<0||x>1||y<0||y>1)continue;
   // Push integrates displacement. Other brushes integrate travelled distance.
   const strength=options.kind==='push'?options.strength:options.strength*Math.min(1,distance/n/step);
