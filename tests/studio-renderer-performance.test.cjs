@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+test('unadjusted raster layers bypass the browser filter pipeline',async()=>{const {rasterDisplayFilter}=await import('../src/studio-renderer.js');assert.equal(rasterDisplayFilter({}),'none');assert.equal(rasterDisplayFilter({brightness:100,contrast:100,saturation:100,blur:0,sepia:0}),'none');assert.equal(rasterDisplayFilter({brightness:80,saturation:120,blur:3}),'brightness(80%) saturate(120%) blur(3px)');assert.equal(rasterDisplayFilter({brightness:0,sepia:100}),'brightness(0%) sepia(100%)');});
