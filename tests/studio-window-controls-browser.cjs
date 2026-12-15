@@ -23,7 +23,7 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.evaluate(()=>window.emitWindowState({maximized:true}));await expect(controls.getByRole('button',{name:'Restore window'})).toBeVisible();
  await controls.getByRole('button',{name:'Minimize window'}).click();await controls.getByRole('button',{name:'Close window'}).click();
  assert.deepEqual(await page.evaluate(()=>window.actions),['maximize','maximize','minimize','close']);
- await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(controls.getByRole('button',{name:'Close window'})).toHaveCSS('color','rgb(245, 245, 248)');
+ await page.mouse.move(20,70);await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(controls.getByRole('button',{name:'Close window'})).toHaveCSS('color','rgb(245, 245, 248)');
  await page.evaluate(()=>document.documentElement.dataset.platform='darwin');await expect(bar).toBeHidden();
  console.log('PASS Windows caption layout, DPI geometry, actions, OS state sync, and Mac layout isolation');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
