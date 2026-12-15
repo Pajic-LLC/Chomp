@@ -21,7 +21,7 @@ export function brushLiquifySegment(field,from,to,options){
  // A moving brush must transport the pixels at its center, rather than repeatedly
  // attenuate the displacement until the subject falls behind the cursor. Keep
  // these dabs at source-pixel resolution, independently of the legacy 49x49 grid.
- if(options.kind==='push'&&options.strength>0){const step=Math.max(options.radius*.24,1e-7),n=Math.max(1,Math.ceil(distance/step));if(n>20000)throw Error('Liquify segment exceeds the editable stroke budget.');let next={...field,dabs:[...(field.dabs||[])]};for(let i=1;i<=n;i++){const t=i/n,x=from[0]+dx*t,y=from[1]+dy*t;if(x<0||x>1||y<0||y>1)continue;next=appendFineDab(next,{...options,kind:'drag',x,y,dx:dx/n,dy:dy/n},true);}return next.dabs.length===(original.dabs?.length||0)?original:next;}
+ if(options.kind==='push'&&options.strength>0){const next={...field,dabs:[...(field.dabs||[])]};return appendFineDab(next,{...options,kind:'drag',x:to[0],y:to[1],dx,dy},true);}
  const fine=options.regionIndex!==undefined||needsFine(field,options.radius,options.aspect),step=Math.max(options.radius*.22,options.pixelStep||0),n=Math.min(fine?1024:96,Math.max(1,Math.ceil(distance/step)));if(fine)field={...field,dabs:field.dabs.slice()};
  for(let i=1;i<=n;i++){const t=(i-.5)/n,x=from[0]+dx*t,y=from[1]+dy*t;if(x<0||x>1||y<0||y>1)continue;
   // Push integrates displacement. Other brushes integrate travelled distance.
