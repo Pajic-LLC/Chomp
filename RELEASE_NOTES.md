@@ -1,12 +1,12 @@
-# Chomp 3.0 Beta 13
+# Chomp 3.0 Beta 14
 
 Licensed testing prerelease on the existing Beta channel. Chomp Convert is unchanged.
 
-- Platform-aware keyboard shortcut hints, tooltips and editing prompts.
-- Full-width tool-property dropdowns and expanded native popup menus.
-- Select and Mask: visible zoom-aware Refine Edge Brush, live localized refinement and stroke undo/redo.
-- Color picker lens defaults to 3×, adjustable from 1–16× in Editing preferences.
-- macOS Liquid Glass preferences: Chomp, System native and Custom with opacity, blur, tint and reflections. Unsupported Electron surfaces use plain fallback styling in System native mode.
-- Hardened DADE retained; proprietary Subject v3 training remains deferred until approved photographic data is available.
+- Windows: custom Chomp minimize, maximize, restore and close controls with dedicated title-bar space, responsive layout and light/dark styling. macOS retains native traffic lights.
+- Move tool: move selected pixels directly, with live previews, cancellation, selection-aware undo/redo and raster expansion. Existing selection-boundary editing is retained.
+- Liquify: continuous long-distance push with source-coordinate deformation, compact stroke storage, improved small-brush precision and optimized inverse mapping.
+- Rendering: coalesced brush and retouch updates, reduced redundant overlays and preview work, and a fast path for unadjusted rasters.
 
-Not the paid Public Beta or a commercial release. Apple Silicon macOS packages are ad hoc signed and not notarized; Windows x64 setup is not Authenticode signed. Physical macOS appearance, activation migration and platform QA remain outstanding. Back up important documents before updating.
+Native Windows Snap Layout hover menus are not provided by the custom caption buttons. Masked or deformed layers have direct selected-pixel movement restrictions. Native performance and display-scaling QA remain outstanding.
+
+Not the paid Public Beta or a commercial release. Apple Silicon macOS packages are ad hoc signed and not notarized; Windows x64 setup is not Authenticode signed. Back up important documents before updating.
