@@ -1,0 +1,46 @@
+name: Beta 14 selection and rendering regression
+on:
+  push:
+    branches: [beta-fixes/3.0.0-beta.14]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beta14-selection-rendering
+  cancel-in-progress: true
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --check src/studio.js
+      - run: pnpm test
+      - if: runner.os == 'Linux'
+        run: pnpm exec playwright install chromium --with-deps
+      - if: runner.os == 'Windows'
+        run: pnpm exec playwright install chromium
+      - name: Selection, brush and deformation regressions
+        shell: bash
+        run: |
+          pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort > chomp-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..60}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/studio-ui-selection-browser.cjs
+          node tests/studio-live-deformation-browser.cjs
+          node tests/studio-tool-panels-browser.cjs
