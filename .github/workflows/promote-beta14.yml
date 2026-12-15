@@ -1,0 +1,106 @@
+name: Chomp Beta 14 verified artifact promotion
+on:
+  push:
+    branches: [beta-release/3.0.0-beta.14]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chomp-beta14-verified-promotion
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/beta-release/3.0.0-beta.14'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Await exact candidate validation and verify provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: 2c695cf09b9e0301b8945d1b662866100fe96fff
+          CANDIDATE_RUN: '49516381279'
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          git diff --name-only "$SOURCE_SHA" "$GITHUB_SHA" | while IFS= read -r changed; do
+            case "$changed" in
+              .github/workflows/promote-beta14.yml|RELEASE_NOTES.md) ;;
+              *) echo "::error::Source differs from validated build: $changed"; exit 1 ;;
+            esac
+          done
+          for i in $(seq 1 180); do
+            gh api "repos/$GH_REPO/actions/runs/$CANDIDATE_RUN" > "$RUNNER_TEMP/candidate-run.json"
+            jq -e --arg sha "$SOURCE_SHA" '.head_sha==$sha and .head_branch=="release-readiness/3.0-beta.14-candidate" and .event=="push" and .path==".github/workflows/editor-beta-evaluation.yml"' "$RUNNER_TEMP/candidate-run.json" >/dev/null
+            if [[ "$(jq -r .status "$RUNNER_TEMP/candidate-run.json")" == completed ]]; then
+              jq -e '.conclusion=="success"' "$RUNNER_TEMP/candidate-run.json" >/dev/null || { echo "::error::Candidate checks did not pass; publication blocked"; exit 1; }
+              break
+            fi
+            sleep 30
+          done
+          jq -e '.status=="completed" and .conclusion=="success"' "$RUNNER_TEMP/candidate-run.json" >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$CANDIDATE_RUN/jobs?per_page=100" > "$RUNNER_TEMP/beta-jobs.json"
+          jq -e '.total_count==9 and all(.jobs[]; .conclusion=="success") and ([.jobs[].name]|sort)==(["regression","windows-interaction-regression","native-subject-build","windows-installer","neural-relight (ubuntu-latest)","neural-relight (windows-2022)","neural-relight (macos-26)","build (macos-26)","build (windows-2022)"]|sort)' "$RUNNER_TEMP/beta-jobs.json" >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$CANDIDATE_RUN/artifacts?per_page=100" > "$RUNNER_TEMP/beta-artifacts.json"
+          mkdir beta-assets
+          download_verified() {
+            local name="$1"
+            local artifact id digest zip
+            artifact="$(jq -ce --arg name "$name" '[.artifacts[]|select(.name==$name and .expired==false)]|if length==1 then .[0] else error("Missing or duplicate artifact") end' "$RUNNER_TEMP/beta-artifacts.json")"
+            id="$(jq -r .id <<< "$artifact")"
+            digest="$(jq -r .digest <<< "$artifact")"
+            [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            zip="$RUNNER_TEMP/$id.zip"
+            gh api "repos/$GH_REPO/actions/artifacts/$id" | jq -e --arg name "$name" --arg sha "$SOURCE_SHA" --arg digest "$digest" --argjson run "$CANDIDATE_RUN" '.name==$name and .expired==false and .digest==$digest and .workflow_run.id==$run and .workflow_run.head_sha==$sha' >/dev/null
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$zip"
+            echo "${digest#sha256:}  $zip" | sha256sum -c -
+            python3 -c 'import zipfile,sys,pathlib,stat; z=zipfile.ZipFile(sys.argv[1]); dest=pathlib.Path("beta-assets"); allowed=set(sys.argv[2:]); names=z.namelist(); assert set(names)==allowed and len(names)==len(allowed),names; assert all(not stat.S_ISLNK(i.external_attr>>16) for i in z.infolist()); assert all(not (dest/n).exists() for n in names); z.extractall(dest)' "$zip" "${@:2}"
+          }
+          download_verified evaluation-beta14-macos-26 Chomp-3.0.0-beta.14-mac-arm64.dmg Chomp-3.0.0-beta.14-mac-arm64.zip editor-licenses-macOS-arm64.tar.gz
+          download_verified evaluation-beta14-windows-2022 Chomp-3.0.0-beta.14-win-x64-Setup.exe editor-licenses-Windows-x64.tar.gz
+      - name: Create, verify and publish licensed beta prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: 2c695cf09b9e0301b8945d1b662866100fe96fff
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v3.0.0-beta.14
+          current="$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.14" --jq .object.sha)"
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Candidate branch moved; refusing stale assets"; exit 1; }
+          cd beta-assets
+          for file in Chomp-3.0.0-beta.14-win-x64-Setup.exe Chomp-3.0.0-beta.14-mac-arm64.dmg Chomp-3.0.0-beta.14-mac-arm64.zip; do
+            [[ -s "$file" ]] || { echo "::error::Missing candidate asset: $file"; ls -lh; exit 1; }
+          done
+          sha256sum Chomp-3.0.0-beta.14-* > SHA256SUMS.txt
+          if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/beta-existing.json" 2>/dev/null; then
+            [[ "$(jq -r .isDraft "$RUNNER_TEMP/beta-existing.json")" == true ]] || { echo "::error::Refusing to modify a published release"; exit 1; }
+            [[ "$(jq -r .targetCommitish "$RUNNER_TEMP/beta-existing.json")" == "$SOURCE_SHA" ]] || { echo "::error::Existing draft targets a different commit; review before replacing"; exit 1; }
+          else
+            gh release create "$tag" --draft --prerelease --latest=false --target "$SOURCE_SHA" --title "Chomp 3.0 Beta 14 — private evaluation" --notes "Licensed Beta 14 testing prerelease; commercial sales disabled. Pending automated verification before publication."
+          fi
+          gh release upload "$tag" --clobber Chomp-3.0.0-beta.14-* editor-licenses-*.tar.gz SHA256SUMS.txt
+          gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft and .isPrerelease)|.url'
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.0.0-beta.14" and .draft==true) | .id')"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/beta14-remote.json"
+          jq -e --arg sha "$SOURCE_SHA" '.draft==true and .prerelease==true and .target_commitish==$sha' "$RUNNER_TEMP/beta14-remote.json" >/dev/null
+          for file in *; do
+            digest="$(sha256sum "$file" | cut -d' ' -f1)"
+            size="$(wc -c < "$file" | tr -d ' ')"
+            jq -e --arg name "$file" --arg digest "sha256:$digest" --argjson size "$size" '[.assets[]|select(.name==$name and .state=="uploaded" and .size==$size and .digest==$digest)]|length==1' "$RUNNER_TEMP/beta14-remote.json" >/dev/null
+          done
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/beta-release/3.0.0-beta.14" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          cp ../RELEASE_NOTES.md "$RUNNER_TEMP/beta14-notes.txt"
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -f name="Chomp 3.0 Beta 14" -F body=@"$RUNNER_TEMP/beta14-notes.txt" > "$RUNNER_TEMP/beta14-published.json"
+          jq -e '.draft==false and .prerelease==true and .tag_name=="v3.0.0-beta.14"' "$RUNNER_TEMP/beta14-published.json" >/dev/null
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' | grep -Fx "$SOURCE_SHA"
