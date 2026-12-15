@@ -3,13 +3,13 @@
 // never becomes the resolution of the saved deformation.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const MAX_FINE_DABS=20000;
-export const fineKinds=['push','expand','contract','twirl','restore','freeze','thaw'];
+export const fineKinds=['push','drag','expand','contract','twirl','restore','freeze','thaw'];
 export function validFineDabs(d,regionCount=0){return Array.isArray(d)&&d.length<=MAX_FINE_DABS&&d.every(v=>Array.isArray(v)&&(v.length===9||v.length===10&&Number.isInteger(v[9])&&v[9]>=0&&v[9]<regionCount)&&fineKinds.includes(v[0])&&v.slice(1).every(Number.isFinite)&&v[1]>=0&&v[1]<=1&&v[2]>=0&&v[2]<=1&&Math.abs(v[3])<=2&&Math.abs(v[4])<=2&&v[5]>0&&v[5]<=1&&v[6]>0&&v[6]<=1&&v[7]>0&&v[7]<=1&&Math.abs(v[8])===1);}
 export function appendFineDab(field,{kind,x,y,dx=0,dy=0,radius=.15,strength=.4,aspect=1,direction=1,regionIndex},batch=false){
  const rx=radius/Math.max(1,aspect),ry=radius*Math.min(1,aspect);
  const d=[kind,x,y,clamp(dx,-rx*.5,rx*.5),clamp(dy,-ry*.5,ry*.5),rx,ry,clamp(strength,0,1),direction<0?-1:1];
  if(regionIndex!==undefined)d.push(regionIndex);
- if(!validFineDabs([d],field.regions?.length||0)||kind==='push'&&!dx&&!dy)return field;
+ if(!validFineDabs([d],field.regions?.length||0)||(kind==='push'||kind==='drag')&&!dx&&!dy)return field;
  if(field.dabs.length>=MAX_FINE_DABS)throw Error('Liquify stroke capacity reached. Rasterize a copy to continue reshaping.');
  if(batch){field.dabs.push(d);return field;}return {...field,dabs:[...field.dabs,d]};
 }
@@ -31,12 +31,12 @@ export function compileFineField(w,h,dabs,base,baseProtection=()=>0,regionCovera
   const staged=new Float32Array(pw*ph*3),changed=new Uint8Array(pw*ph);
   for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
    const u=(x+.5)/w,v=(y+.5)/h,nx=(u-cx)/rx,ny=(v-cy)/ry,r2=nx*nx+ny*ny;
-   if(r2>=1)continue;const coverage=regionIndex===undefined?1:regionCoverage(regionIndex,u,v);if(coverage<=0)continue;const weight=(1-r2)**2*strength*coverage,i=(y-top)*pw+x-left;
+   if(r2>=1)continue;const coverage=regionIndex===undefined?1:regionCoverage(regionIndex,u,v);if(coverage<=0)continue;const r=Math.sqrt(r2),core=.12+.38*strength,edgeWeight=kind==='drag'?1-Math.min(1,Math.max(0,(r-core)/(1-core))):0,weight=(kind==='drag'?edgeWeight*edgeWeight*(3-2*edgeWeight)*Math.pow(edgeWeight,1-strength):(1-r2)**2*strength)*coverage,i=(y-top)*pw+x-left;
    read(x,y,old);let ox=old[0],oy=old[1],f=old[2];
    if(kind==='freeze'||kind==='thaw')f=clamp(f+(kind==='freeze'?weight:-weight),0,1);
    else {const t=weight*(1-f);if(t<=0)continue;
     if(kind==='restore'){ox+=(u-ox)*t;oy+=(v-oy)*t;}
-    else {let sx=u,sy=v;if(kind==='push'){sx-=dx*t;sy-=dy*t;}else if(kind==='expand'||kind==='contract'){const z=1+(kind==='expand'?-1:1)*t*.15;sx=cx+(u-cx)*z;sy=cy+(v-cy)*z;}else if(kind==='twirl'){const angle=-t*.22*direction;sx=cx+(nx*Math.cos(angle)-ny*Math.sin(angle))*rx;sy=cy+(nx*Math.sin(angle)+ny*Math.cos(angle))*ry;}
+    else {let sx=u,sy=v;if(kind==='push'||kind==='drag'){sx-=dx*t;sy-=dy*t;}else if(kind==='expand'||kind==='contract'){const z=1+(kind==='expand'?-1:1)*t*.15;sx=cx+(u-cx)*z;sy=cy+(v-cy)*z;}else if(kind==='twirl'){const angle=-t*.22*direction;sx=cx+(nx*Math.cos(angle)-ny*Math.sin(angle))*rx;sy=cy+(nx*Math.sin(angle)+ny*Math.cos(angle))*ry;}
      if(regionIndex!==undefined){const allowed=regionCoverage(regionIndex,clamp(sx,0,1-1e-12),clamp(sy,0,1-1e-12));sx=u+(sx-u)*allowed;sy=v+(sy-v)*allowed;}sample(sx,sy,mapped);ox=mapped[0];oy=mapped[1];
     }
    }
