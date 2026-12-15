@@ -7,9 +7,20 @@ export const fineKinds=['push','drag','expand','contract','twirl','restore','fre
 export function validFineDabs(d,regionCount=0){return Array.isArray(d)&&d.length<=MAX_FINE_DABS&&d.every(v=>Array.isArray(v)&&(v.length===9||v.length===10&&Number.isInteger(v[9])&&v[9]>=0&&v[9]<regionCount)&&fineKinds.includes(v[0])&&v.slice(1).every(Number.isFinite)&&v[1]>=0&&v[1]<=1&&v[2]>=0&&v[2]<=1&&Math.abs(v[3])<=2&&Math.abs(v[4])<=2&&v[5]>0&&v[5]<=1&&v[6]>0&&v[6]<=1&&v[7]>0&&v[7]<=1&&Math.abs(v[8])===1);}
 export function appendFineDab(field,{kind,x,y,dx=0,dy=0,radius=.15,strength=.4,aspect=1,direction=1,regionIndex},batch=false){
  const rx=radius/Math.max(1,aspect),ry=radius*Math.min(1,aspect);
- const d=[kind,x,y,clamp(dx,-rx*.5,rx*.5),clamp(dy,-ry*.5,ry*.5),rx,ry,clamp(strength,0,1),direction<0?-1:1];
+ const d=[kind,x,y,kind==='drag'?dx:clamp(dx,-rx*.5,rx*.5),kind==='drag'?dy:clamp(dy,-ry*.5,ry*.5),rx,ry,clamp(strength,0,1),direction<0?-1:1];
  if(regionIndex!==undefined)d.push(regionIndex);
  if(!validFineDabs([d],field.regions?.length||0)||(kind==='push'||kind==='drag')&&!dx&&!dy)return field;
+ // Join collinear adjacent segments with the same brush, without mutating
+ // the previous field (undo snapshots retain the old segment).
+ const last=field.dabs.at(-1);
+ if(kind==='drag'&&last?.[0]==='drag'&&last.length===d.length&&last.slice(5).every((v,i)=>v===d[i+5])&&Math.hypot(last[1]-x+dx,last[2]-y+dy)<1e-9){
+  const length=Math.hypot(last[3],last[4])*Math.hypot(dx,dy);
+  if(length>0&&last[3]*dx+last[4]*dy>0&&Math.abs(last[3]*dy-last[4]*dx)<length*1e-5){
+   const joined=[...d];joined[3]+=last[3];joined[4]+=last[4];if(validFineDabs([joined],field.regions?.length||0)){
+    if(batch){field.dabs[field.dabs.length-1]=joined;return field;}return {...field,dabs:[...field.dabs.slice(0,-1),joined]};
+   }
+  }
+ }
  if(field.dabs.length>=MAX_FINE_DABS)throw Error('Liquify stroke capacity reached. Rasterize a copy to continue reshaping.');
  if(batch){field.dabs.push(d);return field;}return {...field,dabs:[...field.dabs,d]};
 }
@@ -30,9 +41,13 @@ export function compileFineField(w,h,dabs,base,baseProtection=()=>0,regionCovera
   const index=new Map(),geometry=[];
   for(let k=first;k<end;k++){
    const [,cx,cy,dx,dy,radiusX,radiusY,strength,,region]=dabs[k],rx=Math.max(radiusX,.75/w),ry=Math.max(radiusY,.75/h),core=.12+.38*strength;
-   geometry.push({cx,cy,dx,dy,rx,ry,strength,core,region});
-   const left=Math.max(0,Math.floor((cx-rx)*w/edge)),right=Math.min(cols-1,Math.floor((cx+rx)*w/edge)),top=Math.max(0,Math.floor((cy-ry)*h/edge)),bottom=Math.min(Math.ceil(h/edge)-1,Math.floor((cy+ry)*h/edge));
-   for(let ty=top;ty<=bottom;ty++)for(let tx=left;tx<=right;tx++){const key=ty*cols+tx;let list=index.get(key);if(!list)index.set(key,list=[]);list.push(k-first);}
+   const n=Math.max(1,Math.ceil(Math.hypot(dx/rx,dy/ry)/.24));
+   for(let j=1;j<=n;j++){
+   const x=cx-dx*(1-j/n),y=cy-dy*(1-j/n),id=geometry.length;
+   geometry.push({cx:x,cy:y,dx:dx/n,dy:dy/n,rx,ry,strength,core,region});
+   const left=Math.max(0,Math.floor((x-rx)*w/edge)),right=Math.min(cols-1,Math.floor((x+rx)*w/edge)),top=Math.max(0,Math.floor((y-ry)*h/edge)),bottom=Math.min(Math.ceil(h/edge)-1,Math.floor((y+ry)*h/edge));
+   for(let ty=top;ty<=bottom;ty++)for(let tx=left;tx<=right;tx++){const key=ty*cols+tx;let list=index.get(key);if(!list)index.set(key,list=[]);list.push(id);}
+   }
   }
   const pending=[],protection=new Float64Array(3);
   for(const [key] of index){
