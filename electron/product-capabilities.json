@@ -23,6 +23,9 @@
     "onAppearance"
   ],
   "editor": [
+    "getWindowState",
+    "windowAction",
+    "onWindowState",
     "studioSave",
     "studioSaveProject",
     "studioDirty",
