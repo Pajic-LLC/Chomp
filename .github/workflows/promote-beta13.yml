@@ -26,8 +26,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_SHA: f4640beacbc0eddaf682525da966dc3874a84215
-          CANDIDATE_RUN: '49396495747'
+          SOURCE_SHA: 17e3836e23fd04f33059ffec6004008dcecb9273
+          CANDIDATE_RUN: '49397901018'
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
@@ -70,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_SHA: f4640beacbc0eddaf682525da966dc3874a84215
+          SOURCE_SHA: 17e3836e23fd04f33059ffec6004008dcecb9273
         shell: bash
         run: |
           set -euo pipefail
