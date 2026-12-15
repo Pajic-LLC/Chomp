@@ -37,7 +37,52 @@ export function compileFineField(w,h,dabs,base,baseProtection=()=>0,regionCovera
  // previous field. Repeatedly interpolating a pixel grid erases small features
  // over long strokes, even when the brush center moves exactly with the pointer.
  let protectionActive=hasBaseProtection;
+ // Unrestricted strokes can be composed in the moving brush's longitudinal
+ // coordinate. Skip empty space and whole runs inside the translating core
+ // instead of replaying every virtual dab for every output pixel.
+ function applyFreeDragRun(first,end){
+  const index=new Map(),segments=[];
+  for(let k=first;k<end;k++){
+   const [,cx,cy,dx,dy,radiusX,radiusY,strength]=dabs[k],rx=Math.max(radiusX,.75/w),ry=Math.max(radiusY,.75/h),length=Math.hypot(dx/rx,dy/ry);
+   if(!length)continue;
+   const n=Math.max(1,Math.ceil(length/.24)),step=length/n,vx=dx/rx/length,vy=dy/ry/length,core=.12+.38*strength,id=segments.length;
+   segments.push({cx,cy,dx,dy,rx,ry,n,step,vx,vy,core,strength});
+   const count=Math.max(1,Math.ceil(Math.max(Math.abs(dx)*w,Math.abs(dy)*h)/(edge*.5))),padX=Math.abs(dx)/count,padY=Math.abs(dy)/count;
+   for(let j=0;j<=count;j++){
+    const x=cx-dx*(1-j/count),y=cy-dy*(1-j/count);
+    const left=Math.max(0,Math.floor((x-rx-padX)*w/edge)),right=Math.min(cols-1,Math.floor((x+rx+padX)*w/edge)),top=Math.max(0,Math.floor((y-ry-padY)*h/edge)),bottom=Math.min(Math.ceil(h/edge)-1,Math.floor((y+ry+padY)*h/edge));
+    for(let ty=top;ty<=bottom;ty++)for(let tx=left;tx<=right;tx++){const key=ty*cols+tx;let list=index.get(key);if(!list)index.set(key,list=[]);if(list.at(-1)!==id)list.push(id);}
+   }
+  }
+  const pending=[];
+  for(const [key] of index){
+   const tx=key%cols*edge,ty=Math.floor(key/cols)*edge,tw=Math.min(edge,w-tx),th=Math.min(edge,h-ty),data=new Float32Array(tw*th*3),changed=new Uint8Array(tw*th);
+   for(let j=0;j<th;j++)for(let i=0;i<tw;i++){
+    const x=tx+i,y=ty+j,u=(x+.5)/w,v=(y+.5)/h;let sx=u,sy=v,limit=segments.length-1;
+    while(limit>=0){
+     const ix=Math.floor(clamp(sx*w,0,w-1)/edge),iy=Math.floor(clamp(sy*h,0,h-1)/edge),list=index.get(iy*cols+ix);if(!list)break;
+     let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>1;if(list[mid]<=limit)lo=mid+1;else hi=mid;}if(!lo)break;
+     const id=list[lo-1],g=segments[id];limit=id-1;
+     const nx=(sx-g.cx)/g.rx,ny=(sy-g.cy)/g.ry,perp=nx*g.vy-ny*g.vx,b2=perp*perp;
+     if(b2>=1)continue;const reach=Math.sqrt(1-b2);let z=nx*g.vx+ny*g.vy;if(z>=reach)continue;
+     const skip=Math.max(0,Math.ceil((-reach-z)/g.step));if(skip>=g.n)continue;z+=skip*g.step;
+     let remaining=g.n-skip,travel=0;
+     while(remaining>0&&z<reach){
+      const r2=z*z+b2;
+      if(r2<=g.core*g.core){travel+=remaining;break;}
+      const e=1-clamp((Math.sqrt(r2)-g.core)/(1-g.core),0,1),t=e*e*(3-2*e)*Math.pow(e,1-g.strength);
+      travel+=t;z+=g.step*(1-t);remaining--;
+     }
+     sx=clamp(sx-g.dx*travel/g.n,0,1);sy=clamp(sy-g.dy*travel/g.n,0,1);
+    }
+    if(sx===u&&sy===v)continue;read(x,y,old);sample(sx,sy,mapped);const p=j*tw+i;changed[p]=1;data[p*3]=mapped[0];data[p*3+1]=mapped[1];data[p*3+2]=old[2];
+   }
+   pending.push({tx,ty,tw,th,data,changed});
+  }
+  for(const {tx,ty,tw,th,data,changed} of pending)for(let j=0;j<th;j++)for(let i=0;i<tw;i++){const p=j*tw+i;if(changed[p])write(tx+i,ty+j,data[p*3],data[p*3+1],data[p*3+2]);}
+ }
  function applyDragRun(first,end){
+  if(!protectionActive&&dabs.slice(first,end).every(d=>d.length===9)){applyFreeDragRun(first,end);return;}
   const index=new Map(),geometry=[];
   for(let k=first;k<end;k++){
    const [,cx,cy,dx,dy,radiusX,radiusY,strength,,region]=dabs[k],rx=Math.max(radiusX,.75/w),ry=Math.max(radiusY,.75/h),core=.12+.38*strength;
