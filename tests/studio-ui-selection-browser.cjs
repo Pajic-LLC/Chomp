@@ -34,6 +34,33 @@ const {chromium,expect}=require('@playwright/test'),assert=require('node:assert/
  await page.locator('#s-select-boundary').click();await expect(page.locator('#s-warp-scope')).toHaveText('Selection boundary');
  await page.keyboard.press('Escape');await expect(page.locator('#s-selection-count')).toHaveText(count);
  assert.equal(await snapshot(),before,'Cancelling a boundary edit must not alter artwork');
+ // Move tool must move the artwork, not just its selection boundary or layer.
+ await page.locator('[data-tool="move"]').first().click();
+ const moveRect=await art.boundingBox(),mp=(x,y)=>[moveRect.x+moveRect.width*x,moveRect.y+moveRect.height*y];
+ const pixel=async(x,y)=>art.evaluate((el,[x,y])=>Array.from(el.getContext('2d').getImageData(x,y,1,1).data),[x,y]);
+ await page.mouse.move(...mp(.55,.55));await expect.poll(()=>art.evaluate(el=>getComputedStyle(el).cursor)).toBe('move');
+ await page.mouse.down();await page.mouse.move(...mp(.8,.55),{steps:12});
+ await expect.poll(async()=>(await pixel(35,35))[3]).toBe(0);
+ await page.keyboard.press('Escape');await page.mouse.up();
+ await expect.poll(snapshot).toBe(before);
+ await drag(mp(.55,.55),mp(.8,.55));
+ await expect.poll(async()=>(await pixel(35,35))[3]).toBe(0);
+ assert.equal((await pixel(51,35))[3],255);
+ assert.equal((await pixel(10,10))[3],255,'Unselected pixels must stay fixed');
+ const moved=await snapshot();
+ assert.notEqual(moved,before);assert.equal(await page.locator('#s-layer-count').textContent(),layersBefore);
+ await expect(page.locator('#s-selection-count')).toHaveText(count);
+ await page.keyboard.press('Control+z');await expect.poll(snapshot).toBe(before);
+ await expect(page.locator('#s-selection-count')).toHaveText(count);
+ await page.keyboard.press('Control+Shift+z');await expect.poll(snapshot).toBe(moved);
+ await expect(page.locator('#s-selection-count')).toHaveText(count);
+ // Drag past the source raster edge without changing the layer count or
+ // discarding selected pixels, then undo the expanded raster in one step.
+ await drag(mp(.8,.55),mp(.97,.55));
+ await expect(page.locator('#s-selection-count')).toHaveText(count);
+ assert.equal(await page.locator('#s-layer-count').textContent(),layersBefore);
+ await page.keyboard.press('Control+z');await expect.poll(snapshot).toBe(moved);
+ await page.keyboard.press('Control+z');await expect.poll(snapshot).toBe(before);
  await page.keyboard.press('Control+,');await page.locator('[data-settings-section=toolbar]').click();
  assert.equal(await computed(page.locator('.toolbar-section-head h3').first()),'none');
  const search=page.locator('#pref-toolbar-search');await search.fill('Brush');assert.equal(await computed(search),'text');await search.press('Control+a');await expect.poll(()=>search.evaluate(el=>el.selectionEnd-el.selectionStart)).toBe(5);
