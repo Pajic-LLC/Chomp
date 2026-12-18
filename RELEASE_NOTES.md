@@ -1,3 +1,8 @@
+# Chomp 3.0 Beta 15
+
+- Open HEIC/HEIF photos as editable raster layers from Open Artwork, drag and drop, Add Image Layer, or paste a copied photo file. The bundled offline decoder reads the primary still at its full dimensions without a separately installed HEVC extension. HEIC export, Live Photo playback, and auxiliary depth/HDR layers are not included.
+- Existing licensed Beta distribution and updater channel are unchanged. Apple Silicon macOS builds are ad hoc signed and not notarized; Windows x64 setup is not Authenticode signed. This is not a paid launch.
+
 # Chomp 3.0 Beta 14
 
 Licensed testing prerelease on the existing Beta channel. Chomp Convert is unchanged.

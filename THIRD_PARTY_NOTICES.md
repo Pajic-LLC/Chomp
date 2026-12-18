@@ -34,3 +34,20 @@ Chomp uses Depth Anything V2 Small by Lihe Yang and contributors (Apache-2.0), t
 - https://github.com/microsoft/onnxruntime
 
 All trademarks and copyrights belong to their respective holders. Nothing in these notices alters the terms of an applicable component license.
+
+## HEIC/HEIF import
+
+The replaceable, unmodified libheif-js 1.23.7 ESM/WASM module uses libheif
+and libde265. Its LGPL terms are in licenses/heif-decoder-LICENSE.txt.
+The corresponding decoder, wrapper and upstream build recipe sources are in
+licenses/heif-sources/. Their own license and copyright notices apply.
+You may modify that library and reverse engineer for debugging such modifications.
+The module can be rebuilt with the included upstream repositories and their
+scripts/install.js and Emscripten build recipe; use the resulting
+libheif-wasm/libheif-bundle.mjs as the standalone dist/assets/libheif-bundle-*.mjs
+in a local unpacked editor. The proprietary editor license does not limit these rights.
+
+- https://github.com/catdad-experiments/libheif-js/tree/58e826020e6d52021d9351427a4c037cbc554212
+- https://github.com/catdad-experiments/libheif-emscripten/tree/v1.23.7
+- https://github.com/strukturag/libheif/tree/12a259a5882dd99d45ec5fc77e296a3b620d1e2e
+- https://github.com/strukturag/libde265/tree/v1.0.15
